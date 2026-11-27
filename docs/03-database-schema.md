@@ -405,23 +405,33 @@ Semua 10 tabel mengaktifkan `ALTER TABLE ... ENABLE ROW LEVEL SECURITY;`.
 
 ### Pola Policy RLS Wajib (Modern Supabase)
 ```sql
+-- Defense-in-depth: cabut hak akses langsung anon pada tabel sensitif
+REVOKE ALL ON TABLE
+  public.admin_users,
+  public.blocked_dates,
+  public.customers,
+  public.bookings,
+  public.payments,
+  public.rate_limit_events
+FROM anon;
+
 -- Contoh benar untuk tabel Admin-only (bookings, customers, payments, blocked_dates)
 CREATE POLICY "admin_select_bookings" ON public.bookings
   FOR SELECT TO authenticated
-  USING (private.is_admin());
+  USING ((SELECT private.is_admin()));
 
 CREATE POLICY "admin_insert_bookings" ON public.bookings
   FOR INSERT TO authenticated
-  WITH CHECK (private.is_admin());
+  WITH CHECK ((SELECT private.is_admin()));
 
 CREATE POLICY "admin_update_bookings" ON public.bookings
   FOR UPDATE TO authenticated
-  USING (private.is_admin())
-  WITH CHECK (private.is_admin());
+  USING ((SELECT private.is_admin()))
+  WITH CHECK ((SELECT private.is_admin()));
 
 CREATE POLICY "admin_delete_bookings" ON public.bookings
   FOR DELETE TO authenticated
-  USING (private.is_admin());
+  USING ((SELECT private.is_admin()));
 ```
 
 ---
