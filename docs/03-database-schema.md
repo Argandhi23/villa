@@ -1,0 +1,486 @@
+# 03 — Database Schema, RLS, RPC & Seed Blueprint: Villa Pondok Rummi
+
+**Database:** PostgreSQL (Supabase Cloud)  
+**Konvensi:** Semua tabel berada di schema `public` dengan **Row Level Security (RLS) wajib aktif**. Helper internal berada di schema non-exposed `private`. Tidak ada `auth.role()`, tidak ada otorisasi via `user_metadata`, dan tidak ada akses `anon` ke tabel PII.
+
+---
+
+## 1. Entity-Relationship Diagram (ERD)
+
+```mermaid
+erDiagram
+  villa_settings {
+    smallint id PK
+    text name
+    bigint weekday_price
+    bigint weekend_price
+    smallint[] weekend_nights
+    smallint dp_percentage
+    smallint hold_hours
+    text bank_name
+    text bank_account_number
+    text whatsapp_number
+  }
+
+  villa_facilities {
+    uuid id PK
+    text name
+    text icon_name
+    boolean is_featured
+    integer sort_order
+    boolean is_active
+  }
+
+  villa_gallery {
+    uuid id PK
+    text storage_path
+    text category
+    text alt_text
+    boolean is_cover
+    integer sort_order
+  }
+
+  special_rates {
+    date rate_date PK
+    bigint nightly_price
+    text label
+  }
+
+  blocked_dates {
+    uuid id PK
+    date start_date
+    date end_date
+    daterange blocked_range
+    text reason
+  }
+
+  customers {
+    uuid id PK
+    text full_name
+    text whatsapp_number UK
+    text email
+    text address
+    text internal_notes
+  }
+
+  bookings {
+    uuid id PK
+    text booking_code UK
+    uuid customer_id FK
+    date check_in
+    date check_out
+    daterange stay_range
+    integer guest_count
+    booking_status status
+    timestamptz hold_expires_at
+    bigint subtotal_amount
+    bigint discount_amount
+    bigint extra_charge_amount
+    bigint total_amount
+    bigint dp_amount
+  }
+
+  payments {
+    uuid id PK
+    uuid booking_id FK
+    payment_type payment_type
+    payment_status status
+    bigint amount
+    text payment_method
+    date payment_date
+    text proof_path
+  }
+
+  admin_users {
+    uuid user_id PK
+    text full_name
+    timestamptz created_at
+  }
+
+  rate_limit_events {
+    bigint id PK
+    text action_key
+    text actor_hash
+    timestamptz created_at
+  }
+
+  customers ||--o{ bookings : "memiliki"
+  bookings ||--o{ payments : "mencatat"
+```
+
+---
+
+## 2. Extensions, Schemas & Enums
+
+```sql
+-- Extensions
+CREATE EXTENSION IF NOT EXISTS btree_gist;
+CREATE EXTENSION IF NOT EXISTS pgcrypto;
+CREATE EXTENSION IF NOT EXISTS pg_cron;
+
+-- Non-exposed schema for internal security helpers
+CREATE SCHEMA IF NOT EXISTS private;
+REVOKE ALL ON SCHEMA private FROM PUBLIC;
+GRANT USAGE ON SCHEMA private TO authenticated, service_role;
+
+-- Enums
+CREATE TYPE public.booking_status AS ENUM (
+  'awaiting_payment',
+  'awaiting_confirmation',
+  'confirmed',
+  'completed',
+  'cancelled',
+  'expired'
+);
+
+CREATE TYPE public.payment_type AS ENUM (
+  'dp',
+  'pelunasan',
+  'tambahan',
+  'refund'
+);
+
+CREATE TYPE public.payment_status AS ENUM (
+  'pending_verification',
+  'verified',
+  'rejected'
+);
+
+CREATE TYPE public.gallery_category AS ENUM (
+  'exterior',
+  'living_room',
+  'bedroom',
+  'pool',
+  'kitchen',
+  'bathroom',
+  'other'
+);
+```
+
+---
+
+## 3. Table DDL Blueprint (10 Tabel)
+
+```sql
+-- Helper trigger for updated_at
+CREATE OR REPLACE FUNCTION public.set_updated_at()
+RETURNS trigger
+LANGUAGE plpgsql
+SET search_path = ''
+AS $$
+BEGIN
+  NEW.updated_at := now();
+  RETURN NEW;
+END;
+$$;
+
+-- 1. Admin Users (Single Role)
+CREATE TABLE public.admin_users (
+  user_id uuid PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
+  full_name text NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+
+-- Security helper in non-exposed schema
+CREATE OR REPLACE FUNCTION private.is_admin()
+RETURNS boolean
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+  SELECT EXISTS (
+    SELECT 1
+    FROM public.admin_users
+    WHERE user_id = (SELECT auth.uid())
+  );
+$$;
+REVOKE ALL ON FUNCTION private.is_admin() FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION private.is_admin() TO authenticated, service_role;
+
+-- 2. Villa Settings (Singleton row id = 1)
+CREATE TABLE public.villa_settings (
+  id smallint PRIMARY KEY DEFAULT 1 CHECK (id = 1),
+  name text NOT NULL,
+  tagline text NOT NULL,
+  short_description text NOT NULL,
+  full_description text NOT NULL,
+  address text NOT NULL,
+  maps_url text,
+  max_guests smallint NOT NULL CHECK (max_guests BETWEEN 1 AND 50),
+  bedrooms smallint NOT NULL CHECK (bedrooms >= 1),
+  bathrooms smallint NOT NULL CHECK (bathrooms >= 1),
+  check_in_time text NOT NULL DEFAULT '14:00',
+  check_out_time text NOT NULL DEFAULT '12:00',
+  timezone text NOT NULL DEFAULT 'Asia/Jakarta',
+  weekday_price bigint NOT NULL CHECK (weekday_price >= 0),
+  weekend_price bigint NOT NULL CHECK (weekend_price >= 0),
+  weekend_nights smallint[] NOT NULL DEFAULT '{5,6}', -- 0=Min .. 6=Sab (default Jumat & Sabtu)
+  dp_percentage smallint NOT NULL DEFAULT 50 CHECK (dp_percentage BETWEEN 10 AND 100),
+  hold_hours smallint NOT NULL DEFAULT 24 CHECK (hold_hours BETWEEN 1 AND 168),
+  max_nights_online smallint NOT NULL DEFAULT 30 CHECK (max_nights_online BETWEEN 1 AND 90),
+  bank_name text NOT NULL,
+  bank_account_number text NOT NULL,
+  bank_account_holder text NOT NULL,
+  payment_notes text,
+  whatsapp_number text NOT NULL CHECK (whatsapp_number ~ '^628[0-9]{7,13}$'),
+  contact_email text,
+  instagram_handle text,
+  booking_policy text NOT NULL,
+  cancellation_policy text NOT NULL,
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+
+-- 3. Villa Facilities
+CREATE TABLE public.villa_facilities (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  name text NOT NULL,
+  description text,
+  icon_name text NOT NULL DEFAULT 'check',
+  is_featured boolean NOT NULL DEFAULT false,
+  sort_order integer NOT NULL DEFAULT 0,
+  is_active boolean NOT NULL DEFAULT true,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+
+-- 4. Villa Gallery
+CREATE TABLE public.villa_gallery (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  storage_path text NOT NULL UNIQUE,
+  category public.gallery_category NOT NULL DEFAULT 'other',
+  caption text,
+  alt_text text NOT NULL,
+  is_cover boolean NOT NULL DEFAULT false,
+  sort_order integer NOT NULL DEFAULT 0,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+-- Ensure at most one cover image
+CREATE UNIQUE INDEX villa_gallery_single_cover_idx
+  ON public.villa_gallery (is_cover) WHERE (is_cover = true);
+
+-- 5. Special Rates (Peak Season / Date Override)
+CREATE TABLE public.special_rates (
+  rate_date date PRIMARY KEY,
+  nightly_price bigint NOT NULL CHECK (nightly_price >= 0),
+  label text NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+
+-- 6. Blocked Dates (Maintenance / Owner Use)
+CREATE TABLE public.blocked_dates (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  start_date date NOT NULL,
+  end_date date NOT NULL, -- exclusive (checkout-style) OR inclusive converted consistently; we use [start_date, end_date) half-open!
+  blocked_range daterange GENERATED ALWAYS AS (daterange(start_date, end_date, '[)')) STORED,
+  reason text NOT NULL,
+  created_by uuid REFERENCES auth.users(id) ON DELETE SET NULL,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  CHECK (end_date > start_date)
+);
+CREATE INDEX blocked_dates_range_gist_idx ON public.blocked_dates USING gist (blocked_range);
+
+-- 7. Customers (CRM Directory)
+CREATE TABLE public.customers (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  full_name text NOT NULL,
+  whatsapp_number text NOT NULL UNIQUE CHECK (whatsapp_number ~ '^628[0-9]{7,13}$'),
+  email text,
+  address text,
+  internal_notes text,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+
+-- 8. Bookings (Core Reservation + Immutable Financial Snapshot)
+CREATE TABLE public.bookings (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  booking_code text NOT NULL UNIQUE,
+  customer_id uuid NOT NULL REFERENCES public.customers(id) ON DELETE RESTRICT,
+  guest_name text NOT NULL,
+  guest_whatsapp text NOT NULL CHECK (guest_whatsapp ~ '^628[0-9]{7,13}$'),
+  guest_email text,
+  check_in date NOT NULL,
+  check_out date NOT NULL,
+  stay_range daterange GENERATED ALWAYS AS (daterange(check_in, check_out, '[)')) STORED,
+  nights_count integer NOT NULL CHECK (nights_count >= 1),
+  guest_count smallint NOT NULL CHECK (guest_count >= 1),
+  special_requests text,
+  status public.booking_status NOT NULL DEFAULT 'awaiting_payment',
+  source text NOT NULL DEFAULT 'website' CHECK (source IN ('website', 'admin_manual')),
+  hold_expires_at timestamptz,
+  requester_ip_hash text,
+  price_breakdown jsonb NOT NULL DEFAULT '[]'::jsonb,
+  subtotal_amount bigint NOT NULL CHECK (subtotal_amount >= 0),
+  discount_amount bigint NOT NULL DEFAULT 0 CHECK (discount_amount >= 0 AND discount_amount <= subtotal_amount),
+  discount_reason text,
+  extra_charge_amount bigint NOT NULL DEFAULT 0 CHECK (extra_charge_amount >= 0),
+  extra_charge_note text,
+  total_amount bigint GENERATED ALWAYS AS (subtotal_amount - discount_amount + extra_charge_amount) STORED,
+  dp_percentage_snapshot smallint NOT NULL CHECK (dp_percentage_snapshot BETWEEN 10 AND 100),
+  dp_amount bigint NOT NULL CHECK (dp_amount >= 0),
+  cancellation_reason text,
+  admin_notes text,
+  confirmed_at timestamptz,
+  completed_at timestamptz,
+  cancelled_at timestamptz,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now(),
+  CHECK (check_out > check_in),
+  CONSTRAINT bookings_no_overlap
+    EXCLUDE USING gist (stay_range WITH &&)
+    WHERE (status IN ('awaiting_payment', 'awaiting_confirmation', 'confirmed'))
+);
+
+CREATE INDEX bookings_customer_id_idx ON public.bookings (customer_id);
+CREATE INDEX bookings_status_idx ON public.bookings (status);
+CREATE INDEX bookings_check_in_idx ON public.bookings (check_in);
+CREATE INDEX bookings_hold_expiry_idx
+  ON public.bookings (hold_expires_at)
+  WHERE (status = 'awaiting_payment' AND hold_expires_at IS NOT NULL);
+CREATE INDEX bookings_active_hold_wa_idx
+  ON public.bookings (guest_whatsapp)
+  WHERE (status = 'awaiting_payment');
+CREATE INDEX bookings_active_hold_ip_idx
+  ON public.bookings (requester_ip_hash)
+  WHERE (status = 'awaiting_payment' AND requester_ip_hash IS NOT NULL);
+
+-- 9. Payments (Ledger: DP, Pelunasan, Tambahan, Refund)
+CREATE TABLE public.payments (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  booking_id uuid NOT NULL REFERENCES public.bookings(id) ON DELETE CASCADE,
+  payment_type public.payment_type NOT NULL,
+  status public.payment_status NOT NULL DEFAULT 'pending_verification',
+  amount bigint NOT NULL CHECK (amount > 0),
+  payment_method text NOT NULL DEFAULT 'Transfer Bank',
+  payment_date date NOT NULL DEFAULT (now() AT TIME ZONE 'Asia/Jakarta')::date,
+  proof_path text,
+  sender_note text,
+  rejection_reason text,
+  admin_notes text,
+  verified_by uuid REFERENCES auth.users(id) ON DELETE SET NULL,
+  verified_at timestamptz,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE INDEX payments_booking_id_idx ON public.payments (booking_id);
+CREATE INDEX payments_status_idx ON public.payments (status);
+CREATE INDEX payments_verified_date_idx
+  ON public.payments (payment_date)
+  WHERE (status = 'verified');
+
+-- 10. Rate Limit Events (Server-Only Anti-Abuse)
+CREATE TABLE public.rate_limit_events (
+  id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  action_key text NOT NULL,
+  actor_hash text NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX rate_limit_events_lookup_idx
+  ON public.rate_limit_events (action_key, actor_hash, created_at DESC);
+```
+
+*(Tambahkan trigger `BEFORE UPDATE` `set_updated_at()` pada `villa_settings`, `villa_facilities`, `special_rates`, `customers`, `bookings`, dan `payments` pada migrasi Phase 1.)*
+
+---
+
+## 4. Row Level Security (RLS) Policies
+
+Semua 10 tabel mengaktifkan `ALTER TABLE ... ENABLE ROW LEVEL SECURITY;`.
+
+| Tabel | `anon` | `authenticated` (Admin via `private.is_admin()`) |
+| :--- | :--- | :--- |
+| `villa_settings` | `SELECT` (`true`) | `SELECT`, `UPDATE` (`USING` + `WITH CHECK`) |
+| `villa_facilities` | `SELECT` (`is_active = true`) | `SELECT`, `INSERT`, `UPDATE`, `DELETE` |
+| `villa_gallery` | `SELECT` (`true`) | `SELECT`, `INSERT`, `UPDATE`, `DELETE` |
+| `special_rates` | `SELECT` (`true`) | `SELECT`, `INSERT`, `UPDATE`, `DELETE` |
+| `blocked_dates` | **NONE** (via RPC publik saja) | `SELECT`, `INSERT`, `UPDATE`, `DELETE` |
+| `customers` | **NONE** | `SELECT`, `INSERT`, `UPDATE`, `DELETE` |
+| `bookings` | **NONE** | `SELECT`, `INSERT`, `UPDATE`, `DELETE` |
+| `payments` | **NONE** | `SELECT`, `INSERT`, `UPDATE`, `DELETE` |
+| `admin_users` | **NONE** | `SELECT` (`user_id = (SELECT auth.uid())`) saja |
+| `rate_limit_events` | **NONE** | **NONE** (`service_role` / RPC internal saja) |
+
+### Pola Policy RLS Wajib (Modern Supabase)
+```sql
+-- Contoh benar untuk tabel Admin-only (bookings, customers, payments, blocked_dates)
+CREATE POLICY "admin_select_bookings" ON public.bookings
+  FOR SELECT TO authenticated
+  USING (private.is_admin());
+
+CREATE POLICY "admin_insert_bookings" ON public.bookings
+  FOR INSERT TO authenticated
+  WITH CHECK (private.is_admin());
+
+CREATE POLICY "admin_update_bookings" ON public.bookings
+  FOR UPDATE TO authenticated
+  USING (private.is_admin())
+  WITH CHECK (private.is_admin());
+
+CREATE POLICY "admin_delete_bookings" ON public.bookings
+  FOR DELETE TO authenticated
+  USING (private.is_admin());
+```
+
+---
+
+## 5. Atomic RPC Functions & Concurrency Lock
+
+Semua mutasi tanggal memakai transaksi tunggal dengan `PERFORM pg_advisory_xact_lock(72301);` (kunci properti tunggal Villa Pondok Rummi) dan selalu memanggil `PERFORM private.expire_stale_holds();` terlebih dahulu.
+
+| Fungsi RPC | Akses Eksekusi | Tanggung Jawab Atomik |
+| :--- | :--- | :--- |
+| `private.expire_stale_holds()` | Internal / `pg_cron` | `UPDATE bookings SET status = 'expired' WHERE status = 'awaiting_payment' AND hold_expires_at <= now()` |
+| `public.get_public_availability(p_from date, p_to date)` | `anon`, `authenticated`, `service_role` (`SECURITY DEFINER`) | Lazy expire stale holds -> mengembalikan daftar tanggal tidak tersedia (`unavailable_date`, `reason_type`: `'booked'` atau `'blocked'`) tanpa PII tamu. |
+| `public.create_guest_booking(...)` | **`service_role` ONLY** (`REVOKE` dari `PUBLIC`/`anon`/`authenticated`) | Acquire advisory lock -> lazy expire -> cek rate limit & maks 1 active `awaiting_payment` hold per WA & IP hash -> validasi tanggal vs `blocked_dates` & `bookings` -> hitung `price_breakdown` + `subtotal_amount` + `dp_amount` dari DB -> upsert `customers` -> generate kode `VPR-YYMM-XXXX` -> insert `bookings`. |
+| `public.record_guest_payment_proof(...)` | **`service_role` ONLY** | Verifikasi `booking_code` + `whatsapp_number` + cek maks 5 bukti/booking -> insert `payments` (`pending_verification`) -> jika `bookings.status = 'awaiting_payment'`, update ke `awaiting_confirmation` & `hold_expires_at = NULL`. |
+| `public.create_admin_booking(...)` | `authenticated` (`private.is_admin()` guard) | Sama seperti guest booking namun mendukung `discount_amount`/`discount_reason`, `extra_charge_amount`/`extra_charge_note`, status awal `awaiting_payment` atau `confirmed`, dan opsional pencatatan DP langsung. |
+| `public.reschedule_booking(p_booking_id, p_new_check_in, p_new_check_out, p_recalculate_price, p_reason)` | `authenticated` (`private.is_admin()` guard) | Acquire advisory lock -> lazy expire -> cek bentrok `bookings` (kecuali `id = p_booking_id`) & `blocked_dates` -> update `check_in`/`check_out`, hitung ulang `price_breakdown`/`subtotal_amount`/`dp_amount` (jika `p_recalculate_price = true`) -> kembalikan `overpaid_amount` bila pembayaran terverifikasi melebihi total baru. |
+| `public.verify_payment(p_payment_id, p_verified_amount, p_payment_method, p_admin_notes)` | `authenticated` (`private.is_admin()` guard) | Update `payments` ke `verified` -> hitung `net_paid_amount` -> jika `bookings.status IN ('awaiting_payment', 'awaiting_confirmation')` dan `net_paid_amount >= dp_amount`, ubah booking ke `confirmed` (`confirmed_at = now()`, `hold_expires_at = NULL`). |
+| `public.reject_payment(p_payment_id, p_rejection_reason)` | `authenticated` (`private.is_admin()` guard) | Update `payments` ke `rejected` -> jika booking `awaiting_confirmation` dan tidak ada `payments` lain berstatus `pending_verification`, kembalikan booking ke `awaiting_payment` dengan `hold_expires_at = now() + (villa_settings.hold_hours || ' hours')::interval`. |
+| `public.get_financial_report(p_start date, p_end date)` | `authenticated` (`private.is_admin()` guard) | Menghitung 4 KPI resmi periode: `verified_cash_received` (basis `payment_date`, `refund` minus), `booking_count` & `gross_booking_value` (basis `check_in`, `confirmed`+`completed`), `occupied_nights` & `occupancy_rate` (irisan malam aktual `[p_start, p_end]`), dan `outstanding_balance`. |
+
+---
+
+## 6. Storage Buckets & Policies
+
+1. **`villa-gallery` (Public Bucket — Foto Villa):**
+   - `SELECT`: `TO anon, authenticated` (`bucket_id = 'villa-gallery'`).
+   - `INSERT`, `UPDATE`, `DELETE`: `TO authenticated` (`bucket_id = 'villa-gallery' AND private.is_admin()`). *(Wajib lengkap `SELECT` + `INSERT` + `UPDATE` agar upsert file tidak gagal diam-diam.)*
+2. **`payment-proofs` (Private Bucket — Bukti Transfer):**
+   - `public = false`.
+   - `SELECT`, `INSERT`, `UPDATE`, `DELETE`: `TO authenticated` (`bucket_id = 'payment-proofs' AND private.is_admin()`).
+   - **ZERO policy untuk `anon`!** Unggahan tamu & pembuatan Signed URL dilakukan melalui Server Action tervalidasi menggunakan `src/lib/supabase/admin.ts`.
+
+---
+
+## 7. Scheduled Maintenance (`pg_cron`)
+
+```sql
+-- Setiap 15 menit: kedaluwarsakan hold yang lewat batas + bersihkan log rate limit > 24 jam
+SELECT cron.schedule(
+  'pondok-rummi-maintenance',
+  '*/15 * * * *',
+  $$
+    SELECT private.expire_stale_holds();
+    DELETE FROM public.rate_limit_events WHERE created_at < now() - interval '24 hours';
+  $$
+);
+```
+
+---
+
+## 8. Initial Seed Data (Bahasa Indonesia Realistis)
+
+Saat Phase 1, jalankan seed awal untuk:
+- `villa_settings` (`id = 1`):
+  - `name`: `'Villa Pondok Rummi'`
+  - `tagline`: `'Ketenangan tropis privat untuk berkumpul bersama keluarga dan sahabat.'`
+  - `max_guests`: `10`, `bedrooms`: `3`, `bathrooms`: `3`
+  - `weekday_price`: `1750000`, `weekend_price`: `2250000`, `weekend_nights`: `'{5,6}'`
+  - `dp_percentage`: `50`, `hold_hours`: `24`, `check_in_time`: `'14:00'`, `check_out_time`: `'12:00'`
+  - Placeholder rekening & WA (`'BCA'`, `'1234567890'`, `'Pengelola Villa Pondok Rummi'`, `'6281234567890'`) — siap diubah langsung dari `/admin/pengaturan`.
+- `villa_facilities`: 8 fasilitas awal (mis. Kolam Renang Privat, 3 Kamar Tidur AC, Ruang Keluarga Luas, Dapur Lengkap, Wi-Fi Cepat, Parkir 3 Mobil, Area BBQ & Taman, Water Heater — 6 ditandai `is_featured = true`).
+- Catatan seed Admin pertama: buat user via Supabase Dashboard -> Auth -> Users, lalu jalankan `INSERT INTO public.admin_users (user_id, full_name) VALUES ('<auth-user-uuid>', 'Pengelola Pondok Rummi');`.
