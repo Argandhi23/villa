@@ -23,8 +23,9 @@ Read `docs/01-prd.md` and `docs/03-database-schema.md` for full specs before wri
 
 ## 2. Atomic Workflows (Never Reimplement in App-Layer Non-Atomic Queries)
 
-1. **Guest Booking (`createGuestBookingAction` -> RPC `create_guest_booking`):**
-   - Public form collects ONLY: `checkIn`, `checkOut`, `fullName`, `whatsapp` (normalized to `628...`), optional `email`, `guestCount`, optional `specialRequests`, policy checkbox, and hidden **honeypot** field. **No** guest `extraBedCount` or `paymentScheme` selector (extra charges/discounts are Admin-only).
+0. **Public Availability (`get_public_availability(p_from, p_to)` RPC):** Lazily expires stale holds and returns unavailable dates (`'booked' | 'blocked'`) with zero guest PII.
+1. **Guest Booking (`createGuestBookingAction` -> RPC `create_guest_booking`) & Admin Manual Booking (`create_admin_booking`):**
+   - Public form collects ONLY: `checkIn`, `checkOut`, `fullName`, `whatsapp` (normalized to `628...`), optional `email`, `guestCount`, optional `specialRequests`, policy checkbox, and hidden **honeypot** field. **No** guest `extraBedCount` or `paymentScheme` selector (extra charges/discounts are Admin-only via `create_admin_booking` or Admin booking edit).
    - Server hashes client IP with `RATE_LIMIT_SALT` (`requester_ip_hash`), never storing raw IP.
    - RPC runs under `pg_advisory_xact_lock(72301)`, executes `private.expire_stale_holds()`, enforces sliding-window rate limit (5/15m) + **max 1 concurrent `awaiting_payment` hold per `guest_whatsapp` AND per `requester_ip_hash`**, reads `villa_settings.hold_hours`/`dp_percentage`/`weekday_price`/`weekend_price`/`weekend_nights` + `special_rates` in DB (never pass `p_hold_hours` or prices from client), checks `blocked_dates` & GiST overlap, upserts `customers`, generates `VPR-YYMM-XXXX`.
 2. **Proof Upload (`record_guest_payment_proof` RPC):**
