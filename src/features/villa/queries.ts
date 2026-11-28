@@ -1,0 +1,219 @@
+import "server-only";
+
+import { cache } from "react";
+import { unstable_cache } from "next/cache";
+import { createClient } from "@supabase/supabase-js";
+import type { Database } from "@/types/database";
+import {
+  VILLA_CACHE_TAGS,
+  type PublicVillaFacility,
+  type PublicVillaGalleryItem,
+  type PublicVillaSettings,
+  type PublicVillaStorefrontData,
+} from "@/features/villa/types";
+
+const PUBLIC_VILLA_REVALIDATE_SECONDS = 3600;
+
+/**
+ * Stateless public Supabase client tanpa cookie untuk fungsi `unstable_cache`.
+ * Hanya menggunakan publishable/anon key sehingga tetap tunduk penuh pada RLS `anon`
+ * (baca-saja untuk tabel katalog publik `villa_settings`, `villa_facilities`, `villa_gallery`).
+ */
+function createPublicCacheSupabaseClient() {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const key =
+    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ??
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+
+  if (!url || !key) {
+    throw new Error(
+      "Konfigurasi Supabase publik belum lengkap. Pastikan NEXT_PUBLIC_SUPABASE_URL dan NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY telah diisi."
+    );
+  }
+
+  return createClient<Database>(url, key, {
+    auth: {
+      autoRefreshToken: false,
+      persistSession: false,
+    },
+  });
+}
+
+const fetchCachedVillaSettings = unstable_cache(
+  async (): Promise<PublicVillaSettings | null> => {
+    const supabase = createPublicCacheSupabaseClient();
+
+    const { data, error } = await supabase
+      .from("villa_settings")
+      .select(
+        "name, tagline, short_description, full_description, address, maps_url, max_guests, bedrooms, bathrooms, check_in_time, check_out_time, timezone, weekday_price, weekend_price, weekend_nights, dp_percentage, hold_hours, max_nights_online, whatsapp_number, contact_email, instagram_handle, booking_policy, cancellation_policy"
+      )
+      .eq("id", 1)
+      .maybeSingle();
+
+    if (error) {
+      throw new Error(
+        `Gagal memuat informasi pengaturan villa: ${error.message}`
+      );
+    }
+
+    if (!data) {
+      return null;
+    }
+
+    return {
+      name: data.name,
+      tagline: data.tagline,
+      short_description: data.short_description,
+      full_description: data.full_description,
+      address: data.address,
+      maps_url: data.maps_url,
+      max_guests: Number(data.max_guests),
+      bedrooms: Number(data.bedrooms),
+      bathrooms: Number(data.bathrooms),
+      check_in_time: data.check_in_time,
+      check_out_time: data.check_out_time,
+      timezone: data.timezone,
+      weekday_price: Number(data.weekday_price),
+      weekend_price: Number(data.weekend_price),
+      weekend_nights: (data.weekend_nights ?? [5, 6]).map(Number),
+      dp_percentage: Number(data.dp_percentage),
+      hold_hours: Number(data.hold_hours),
+      max_nights_online: Number(data.max_nights_online),
+      whatsapp_number: data.whatsapp_number,
+      contact_email: data.contact_email,
+      instagram_handle: data.instagram_handle,
+      booking_policy: data.booking_policy,
+      cancellation_policy: data.cancellation_policy,
+    };
+  },
+  ["public-villa-settings-v1"],
+  {
+    revalidate: PUBLIC_VILLA_REVALIDATE_SECONDS,
+    tags: [VILLA_CACHE_TAGS.settings],
+  }
+);
+
+const fetchCachedVillaFacilities = unstable_cache(
+  async (): Promise<PublicVillaFacility[]> => {
+    const supabase = createPublicCacheSupabaseClient();
+
+    const { data, error } = await supabase
+      .from("villa_facilities")
+      .select("id, name, description, icon_name, is_featured, sort_order")
+      .eq("is_active", true)
+      .order("sort_order", { ascending: true })
+      .order("created_at", { ascending: true });
+
+    if (error) {
+      throw new Error(`Gagal memuat daftar fasilitas villa: ${error.message}`);
+    }
+
+    return (data ?? []).map((row) => ({
+      id: row.id,
+      name: row.name,
+      description: row.description,
+      icon_name: row.icon_name,
+      is_featured: Boolean(row.is_featured),
+      sort_order: Number(row.sort_order),
+    }));
+  },
+  ["public-villa-facilities-v1"],
+  {
+    revalidate: PUBLIC_VILLA_REVALIDATE_SECONDS,
+    tags: [VILLA_CACHE_TAGS.facilities],
+  }
+);
+
+const fetchCachedVillaGallery = unstable_cache(
+  async (): Promise<PublicVillaGalleryItem[]> => {
+    const supabase = createPublicCacheSupabaseClient();
+
+    const { data, error } = await supabase
+      .from("villa_gallery")
+      .select(
+        "id, storage_path, category, caption, alt_text, is_cover, sort_order"
+      )
+      .order("is_cover", { ascending: false })
+      .order("sort_order", { ascending: true })
+      .order("created_at", { ascending: true });
+
+    if (error) {
+      throw new Error(`Gagal memuat galeri foto villa: ${error.message}`);
+    }
+
+    const items: PublicVillaGalleryItem[] = [];
+    for (const row of data ?? []) {
+      const storagePath = row.storage_path?.trim();
+      if (!storagePath) {
+        continue;
+      }
+
+      const { data: publicUrlData } = supabase.storage
+        .from("villa-gallery")
+        .getPublicUrl(storagePath);
+
+      if (!publicUrlData?.publicUrl) {
+        continue;
+      }
+
+      items.push({
+        id: row.id,
+        storage_path: storagePath,
+        public_url: publicUrlData.publicUrl,
+        category: row.category,
+        caption: row.caption,
+        alt_text: row.alt_text,
+        is_cover: Boolean(row.is_cover),
+        sort_order: Number(row.sort_order),
+      });
+    }
+
+    return items;
+  },
+  ["public-villa-gallery-v1"],
+  {
+    revalidate: PUBLIC_VILLA_REVALIDATE_SECONDS,
+    tags: [VILLA_CACHE_TAGS.gallery],
+  }
+);
+
+/**
+ * Mengambil pengaturan publik villa (ter-cache tag `villa-settings` + dedup per request).
+ */
+export const getPublicVillaSettings = cache(async () =>
+  fetchCachedVillaSettings()
+);
+
+/**
+ * Mengambil seluruh fasilitas aktif villa (ter-cache tag `villa-facilities` + dedup per request).
+ */
+export const getPublicVillaFacilities = cache(async () =>
+  fetchCachedVillaFacilities()
+);
+
+/**
+ * Mengambil seluruh foto galeri villa (ter-cache tag `villa-gallery` + dedup per request).
+ */
+export const getPublicVillaGallery = cache(async () =>
+  fetchCachedVillaGallery()
+);
+
+/**
+ * Mengambil data storefront publik lengkap secara paralel (tanpa waterfall).
+ */
+export const getPublicVillaStorefrontData = cache(
+  async (): Promise<PublicVillaStorefrontData> => {
+    const [settings, facilities, gallery] = await Promise.all([
+      getPublicVillaSettings(),
+      getPublicVillaFacilities(),
+      getPublicVillaGallery(),
+    ]);
+
+    return {
+      settings,
+      facilities,
+      gallery,
+    };
+  }
+);
