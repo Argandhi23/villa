@@ -59,7 +59,7 @@ export function PublicNavbar({ villaName, whatsappUrl }: PublicNavbarProps) {
       <div className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between gap-4 px-5 sm:px-8">
         <Link
           href="/"
-          className="min-w-0 truncate font-serif text-[1.375rem] leading-none font-semibold tracking-[-0.02em] text-foreground transition-opacity duration-150 hover:opacity-80 focus-visible:rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="min-w-0 truncate py-2 font-serif text-[1.375rem] leading-none font-semibold tracking-[-0.02em] text-foreground transition-opacity duration-150 hover:opacity-80 focus-visible:rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           {villaName}
         </Link>

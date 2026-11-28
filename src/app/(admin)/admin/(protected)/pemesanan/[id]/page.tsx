@@ -40,6 +40,7 @@ import {
   formatDateRangeId,
   formatDateTimeWib,
   formatRupiah,
+  getIndonesianTimeZoneAbbr,
 } from "@/lib/format";
 import { formatWhatsappDisplay } from "@/lib/phone";
 
@@ -194,8 +195,10 @@ export default async function AdminBookingDetailPage({
                 <span>Jadwal Menginap &amp; Rincian Biaya</span>
               </CardTitle>
               <CardDescription className="tabular-nums">
-                Check-in pukul {detail.villa.check_in_time} WIB &bull; Check-out
-                pukul {detail.villa.check_out_time} WIB
+                Check-in pukul {detail.villa.check_in_time}{" "}
+                {getIndonesianTimeZoneAbbr(detail.villa.timezone)} &bull;
+                Check-out pukul {detail.villa.check_out_time}{" "}
+                {getIndonesianTimeZoneAbbr(detail.villa.timezone)}
               </CardDescription>
             </CardHeader>
 
@@ -353,10 +356,7 @@ export default async function AdminBookingDetailPage({
           <AdminBookingPaymentsCard booking={detail} />
 
           {/* Edit Diskon & Biaya Tambahan */}
-          <AdminAdjustmentsCard
-            key={`${detail.updated_at}-${detail.discount_amount}-${detail.extra_charge_amount}`}
-            booking={detail}
-          />
+          <AdminAdjustmentsCard booking={detail} />
         </div>
 
         {/* Kolom Kanan (5 cols): Data Tamu, 4 Preset WhatsApp, Catatan Internal */}
@@ -465,7 +465,6 @@ export default async function AdminBookingDetailPage({
 
           {/* Catatan Internal Pengelola & Riwayat Reschedule */}
           <AdminNotesCard
-            key={detail.admin_notes ?? ""}
             bookingId={detail.id}
             initialNotes={detail.admin_notes}
           />

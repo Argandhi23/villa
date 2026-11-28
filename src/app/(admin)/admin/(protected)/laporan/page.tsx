@@ -58,7 +58,6 @@ export default async function AdminReportsPage({
         data-print-hidden="true"
         className="print-hidden print:hidden flex flex-col gap-1"
       >
-        <p className="type-micro">Analitik &amp; Pelaporan</p>
         <h1 className="text-2xl font-semibold tracking-tight text-foreground">
           Laporan Pemesanan &amp; Pendapatan
         </h1>

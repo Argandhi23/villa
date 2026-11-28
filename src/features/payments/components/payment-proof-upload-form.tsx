@@ -40,7 +40,7 @@ import { Separator } from "@/components/ui/separator";
 import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
 import { formatRupiah } from "@/lib/format";
-import { MAX_PROOF_FILE_SIZE_BYTES } from "@/lib/security";
+import { MAX_PROOF_FILE_SIZE_BYTES } from "@/lib/proof-constants";
 import {
   buildGuestProofUploadedWhatsAppUrl,
   buildWhatsAppUrl,

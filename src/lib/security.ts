@@ -1,15 +1,17 @@
 import { createHash, randomUUID } from "node:crypto";
+import {
+  MAX_PROOF_FILE_SIZE_BYTES,
+  MAX_PROOF_UPLOADS_PER_BOOKING,
+  type AllowedProofExtension,
+  type AllowedProofMime,
+} from "@/lib/proof-constants";
 
-export const MAX_PROOF_FILE_SIZE_BYTES = 5 * 1024 * 1024; // 5 MB
-export const MAX_PROOF_UPLOADS_PER_BOOKING = 5;
-
-export type AllowedProofMime =
-  | "image/jpeg"
-  | "image/png"
-  | "image/webp"
-  | "application/pdf";
-
-export type AllowedProofExtension = "jpg" | "png" | "webp" | "pdf";
+export {
+  MAX_PROOF_FILE_SIZE_BYTES,
+  MAX_PROOF_UPLOADS_PER_BOOKING,
+  type AllowedProofExtension,
+  type AllowedProofMime,
+};
 
 const MIME_TO_ALLOWED_EXTENSIONS: Record<AllowedProofMime, readonly string[]> = {
   "image/jpeg": ["jpg", "jpeg"],

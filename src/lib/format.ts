@@ -126,7 +126,23 @@ export function formatDateRangeId(
 }
 
 /**
- * Memformat timestamp lengkap ke zona waktu WIB (Asia/Jakarta).
+ * Mengembalikan singkatan zona waktu Indonesia (WIB / WITA / WIT) dari IANA timezone.
+ */
+export function getIndonesianTimeZoneAbbr(
+  timeZone?: string | null
+): "WIB" | "WITA" | "WIT" {
+  const normalized = timeZone?.trim();
+  if (normalized === "Asia/Makassar" || normalized === "Asia/Ujung_Pandang") {
+    return "WITA";
+  }
+  if (normalized === "Asia/Jayapura") {
+    return "WIT";
+  }
+  return "WIB";
+}
+
+/**
+ * Memformat timestamp lengkap ke zona waktu Indonesia (default WIB / Asia/Jakarta).
  * Contoh: "12 Des 2026, 14.30 WIB"
  */
 export function formatDateTimeWib(
@@ -152,7 +168,7 @@ export function formatDateTimeWib(
     timeZone,
   }).format(date);
 
-  return `${datePart}, ${timePart} WIB`;
+  return `${datePart}, ${timePart} ${getIndonesianTimeZoneAbbr(timeZone)}`;
 }
 
 /**

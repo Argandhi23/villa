@@ -53,7 +53,7 @@ export function AdminSettingsWorkspace({
       className="gap-5"
       data-testid="admin-settings-tabs"
     >
-      <TabsList className="h-auto w-full flex-wrap justify-start gap-1 p-1 sm:w-fit">
+      <TabsList className="w-full flex-wrap justify-start gap-1 p-1 sm:w-fit">
         <TabsTrigger
           value="identitas"
           className="flex-none py-1.5"

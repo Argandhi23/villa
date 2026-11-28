@@ -335,6 +335,7 @@ export function BookingFlowClient({
             weekendNights={settings.weekend_nights}
             checkInTime={settings.check_in_time}
             checkOutTime={settings.check_out_time}
+            timeZone={settings.timezone}
             unavailableDates={availability.unavailableDates}
             specialRates={availability.specialRates}
             checkIn={checkIn}

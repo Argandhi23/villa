@@ -271,7 +271,7 @@ export default async function HomePage() {
             <div>
               <Link
                 href="/galeri#informasi-menginap"
-                className="inline-flex items-center gap-1.5 text-sm font-medium text-primary underline-offset-4 transition-colors duration-150 hover:underline focus-visible:rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="inline-flex min-h-8 items-center gap-1.5 py-1.5 text-sm font-medium text-primary underline-offset-4 transition-colors duration-150 hover:underline focus-visible:rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <span>Lihat lokasi lengkap, fasilitas &amp; kebijakan</span>
                 <ArrowRightIcon
@@ -302,7 +302,7 @@ export default async function HomePage() {
             {facilities.length > 0 ? (
               <Link
                 href="/galeri#fasilitas"
-                className="inline-flex w-fit items-center gap-1.5 text-sm font-medium text-primary underline-offset-4 transition-colors duration-150 hover:underline tabular-nums focus-visible:rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="inline-flex min-h-8 w-fit items-center gap-1.5 py-1.5 text-sm font-medium text-primary underline-offset-4 transition-colors duration-150 hover:underline tabular-nums focus-visible:rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <span>Lihat semua fasilitas ({facilities.length})</span>
                 <ArrowRightIcon
@@ -483,7 +483,7 @@ export default async function HomePage() {
             <div className="pt-2">
               <Link
                 href="/galeri#kebijakan"
-                className="inline-flex items-center gap-1.5 text-sm font-medium text-primary underline-offset-4 transition-colors duration-150 hover:underline focus-visible:rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="inline-flex min-h-8 items-center gap-1.5 py-1.5 text-sm font-medium text-primary underline-offset-4 transition-colors duration-150 hover:underline focus-visible:rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <span>Baca seluruh kebijakan menginap &amp; pembatalan</span>
                 <ArrowRightIcon

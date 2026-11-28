@@ -98,12 +98,13 @@ export function BookingPricingSummary({
               src={coverPhoto.public_url}
               alt={coverPhoto.alt_text}
               fill
+              priority
               sizes="(min-width: 1024px) 380px, 100vw"
               className="object-cover"
             />
           </div>
         ) : null}
-        <CardTitle>{settings.name}</CardTitle>
+        <CardTitle as="h2">{settings.name}</CardTitle>
         <CardDescription className="tabular-nums">
           {settings.bedrooms} Kamar Tidur &bull; {settings.bathrooms} Kamar
           Mandi &bull; Maks. {settings.max_guests} Tamu
@@ -112,7 +113,7 @@ export function BookingPricingSummary({
 
       <CardContent className="flex flex-col gap-4 max-lg:pb-(--card-spacing)">
         {/* Ringkasan Jadwal & Tamu */}
-        <div className="flex flex-col gap-2.5 rounded-md border border-border bg-secondary/45 px-3.5 py-3 text-sm">
+        <div className="-mx-(--card-spacing) -mt-(--card-spacing) flex flex-col gap-2.5 border-b border-border bg-secondary/45 px-(--card-spacing) py-3.5 text-sm">
           <div className="flex items-start justify-between gap-3">
             <span className="inline-flex items-center gap-2 text-muted-foreground">
               <CalendarIcon strokeWidth={1.5} className="size-4 shrink-0" />
@@ -272,7 +273,7 @@ export function BookingPricingSummary({
               </span>
             </div>
 
-            <div className="flex flex-col gap-1.5 rounded-md border border-border bg-secondary px-3.5 py-3">
+            <div className="-mx-(--card-spacing) flex flex-col gap-1.5 border-y border-border bg-secondary/55 px-(--card-spacing) py-3">
               <div className="flex items-baseline justify-between gap-3">
                 <span className="text-sm font-medium text-foreground">
                   Nominal DP Minimal ({pricing.dp_percentage_snapshot}%)
@@ -293,7 +294,7 @@ export function BookingPricingSummary({
             </div>
           </div>
         ) : (
-          <div className="flex flex-col gap-3 rounded-md border border-dashed border-border bg-background/70 px-4 py-4">
+          <div className="flex flex-col gap-3 border-b border-border pb-4">
             <p className="text-sm leading-relaxed text-muted-foreground">
               Pilih tanggal check-in dan check-out pada kalender untuk melihat
               rincian harga per malam, total biaya, dan nominal DP minimal.

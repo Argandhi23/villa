@@ -18,7 +18,11 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
-import { formatDateId, formatRupiah } from "@/lib/format";
+import {
+  formatDateId,
+  formatRupiah,
+  getIndonesianTimeZoneAbbr,
+} from "@/lib/format";
 import {
   INDONESIAN_WEEKDAY_SHORT,
   addDaysIso,
@@ -51,6 +55,7 @@ interface AvailabilityCalendarProps {
   weekendNights: readonly number[];
   checkInTime: string;
   checkOutTime: string;
+  timeZone?: string;
   unavailableDates: readonly UnavailableDateEntry[];
   specialRates: readonly PublicSpecialRate[];
   checkIn: string | null;
@@ -72,6 +77,7 @@ export function AvailabilityCalendar({
   weekendNights,
   checkInTime,
   checkOutTime,
+  timeZone,
   unavailableDates,
   specialRates,
   checkIn,
@@ -354,7 +360,7 @@ export function AvailabilityCalendar({
   return (
     <Card>
       <CardHeader className="border-b border-border">
-        <CardTitle className="flex items-center gap-2">
+        <CardTitle as="h2" className="flex items-center gap-2">
           <CalendarDaysIcon
             strokeWidth={1.5}
             className="size-4 text-primary"
@@ -365,11 +371,11 @@ export function AvailabilityCalendar({
         <CardDescription>
           Check-in mulai pukul{" "}
           <span className="tabular-nums font-medium text-foreground">
-            {checkInTime} WIB
+            {checkInTime} {getIndonesianTimeZoneAbbr(timeZone)}
           </span>{" "}
           &bull; Check-out pukul{" "}
           <span className="tabular-nums font-medium text-foreground">
-            {checkOutTime} WIB
+            {checkOutTime} {getIndonesianTimeZoneAbbr(timeZone)}
           </span>{" "}
           &bull; Maks.{" "}
           <span className="tabular-nums">{maxNightsOnline} malam</span>
@@ -391,13 +397,11 @@ export function AvailabilityCalendar({
 
       <CardContent className="flex flex-col gap-5">
         {/* Ringkasan tanggal terpilih */}
-        <div className="grid grid-cols-2 gap-3">
+        <div className="-mx-(--card-spacing) -mt-(--card-spacing) grid grid-cols-2 divide-x divide-border border-b border-border bg-secondary/35">
           <div
             className={cn(
-              "flex flex-col gap-0.5 rounded-md border px-3.5 py-2.5 transition-colors",
-              checkIn
-                ? "border-primary/40 bg-secondary/50"
-                : "border-border bg-background/60"
+              "flex flex-col gap-0.5 px-(--card-spacing) py-3 transition-colors",
+              checkIn && "bg-secondary/65"
             )}
           >
             <span className="text-xs font-medium text-muted-foreground">
@@ -412,12 +416,12 @@ export function AvailabilityCalendar({
 
           <div
             className={cn(
-              "flex flex-col gap-0.5 rounded-md border px-3.5 py-2.5 transition-colors",
+              "flex flex-col gap-0.5 px-(--card-spacing) py-3 transition-colors",
               checkOut
-                ? "border-primary/40 bg-secondary/50"
+                ? "bg-secondary/65"
                 : checkIn
-                  ? "border-primary bg-card"
-                  : "border-border bg-background/60"
+                  ? "bg-card"
+                  : undefined
             )}
           >
             <span className="text-xs font-medium text-muted-foreground">

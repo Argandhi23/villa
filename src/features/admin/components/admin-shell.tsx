@@ -180,7 +180,7 @@ function AdminNavContent({
               {adminName}
             </span>
             {adminEmail ? (
-              <span className="truncate text-[0.6875rem] text-muted-foreground">
+              <span className="truncate text-xs text-muted-foreground">
                 {adminEmail}
               </span>
             ) : null}
@@ -247,13 +247,13 @@ export function AdminShell({
         className="print-hidden hidden w-60 shrink-0 flex-col border-r border-sidebar-border bg-sidebar lg:sticky lg:top-0 lg:flex lg:h-screen"
       >
         <div className="flex flex-col gap-0.5 border-b border-sidebar-border px-5 py-4">
-          <p className="type-micro">Panel Pengelola</p>
           <Link
             href="/admin"
-            className="truncate text-base font-semibold tracking-tight text-foreground"
+            className="truncate text-base font-semibold tracking-tight text-foreground focus-visible:rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             {villaName}
           </Link>
+          <p className="text-xs text-muted-foreground">Panel Pengelola</p>
         </div>
 
         <AdminNavContent
@@ -309,7 +309,7 @@ export function AdminShell({
             <span className="truncate text-sm font-semibold text-foreground">
               {mobileTitle}
             </span>
-            <span className="truncate text-[0.6875rem] text-muted-foreground">
+            <span className="truncate text-xs text-muted-foreground">
               {villaName}
             </span>
           </div>

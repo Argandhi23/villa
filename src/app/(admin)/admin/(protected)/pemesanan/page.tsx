@@ -129,7 +129,6 @@ export default async function AdminBookingsPage({
       {/* Header */}
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <div className="flex flex-col gap-1">
-          <p className="type-micro">Operasional Reservasi</p>
           <h1 className="text-2xl font-semibold tracking-tight text-foreground">
             Manajemen Pemesanan
           </h1>

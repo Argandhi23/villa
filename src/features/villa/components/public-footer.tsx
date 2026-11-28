@@ -67,7 +67,7 @@ export function PublicFooter({ settings }: PublicFooterProps) {
                     href={mapsUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="ml-6.5 inline-flex w-fit items-center gap-1 text-sm font-medium text-primary underline-offset-4 transition-colors duration-150 hover:underline focus-visible:rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    className="ml-6.5 inline-flex min-h-7 w-fit items-center gap-1 py-1 text-sm font-medium text-primary underline-offset-4 transition-colors duration-150 hover:underline focus-visible:rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   >
                     <span>Buka di Google Maps</span>
                     <ArrowUpRightIcon
@@ -82,13 +82,13 @@ export function PublicFooter({ settings }: PublicFooterProps) {
           </div>
 
           {/* Navigasi Cepat */}
-          <div className="flex flex-col gap-3 md:col-span-3">
+          <div className="flex flex-col gap-2.5 md:col-span-3">
             <h2 className="text-sm font-semibold text-foreground">Navigasi</h2>
-            <ul className="flex flex-col gap-2.5 text-sm text-muted-foreground">
+            <ul className="flex flex-col gap-1 text-sm text-muted-foreground">
               <li>
                 <Link
                   href="/"
-                  className="transition-colors duration-150 hover:text-foreground"
+                  className="inline-flex min-h-7 items-center py-1 transition-colors duration-150 hover:text-foreground focus-visible:rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   Beranda
                 </Link>
@@ -96,7 +96,7 @@ export function PublicFooter({ settings }: PublicFooterProps) {
               <li>
                 <Link
                   href="/galeri"
-                  className="transition-colors duration-150 hover:text-foreground"
+                  className="inline-flex min-h-7 items-center py-1 transition-colors duration-150 hover:text-foreground focus-visible:rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   Galeri &amp; Fasilitas
                 </Link>
@@ -104,7 +104,7 @@ export function PublicFooter({ settings }: PublicFooterProps) {
               <li>
                 <Link
                   href="/booking"
-                  className="transition-colors duration-150 hover:text-foreground"
+                  className="inline-flex min-h-7 items-center py-1 transition-colors duration-150 hover:text-foreground focus-visible:rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   Cek Ketersediaan &amp; Booking
                 </Link>
@@ -113,7 +113,7 @@ export function PublicFooter({ settings }: PublicFooterProps) {
                 <Link
                   href="/cek-pesanan"
                   prefetch={false}
-                  className="transition-colors duration-150 hover:text-foreground"
+                  className="inline-flex min-h-7 items-center py-1 transition-colors duration-150 hover:text-foreground focus-visible:rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   Cek Status Pesanan
                 </Link>
@@ -150,9 +150,9 @@ export function PublicFooter({ settings }: PublicFooterProps) {
               </div>
             ) : null}
 
-            <ul className="flex flex-col gap-2 text-sm text-muted-foreground">
+            <ul className="flex flex-col gap-1 text-sm text-muted-foreground">
               {settings ? (
-                <li className="flex items-center gap-2.5 tabular-nums">
+                <li className="flex min-h-7 items-center gap-2.5 py-1 tabular-nums">
                   <ClockIcon
                     aria-hidden={true}
                     strokeWidth={1.5}
@@ -169,7 +169,7 @@ export function PublicFooter({ settings }: PublicFooterProps) {
                 <li>
                   <a
                     href={`mailto:${settings.contact_email}`}
-                    className="inline-flex items-center gap-2.5 transition-colors duration-150 hover:text-foreground"
+                    className="inline-flex min-h-7 items-center gap-2.5 py-1 transition-colors duration-150 hover:text-foreground focus-visible:rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   >
                     <MailIcon
                       aria-hidden={true}
@@ -187,7 +187,7 @@ export function PublicFooter({ settings }: PublicFooterProps) {
                     href={instagramUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-2.5 transition-colors duration-150 hover:text-foreground"
+                    className="inline-flex min-h-7 items-center gap-2.5 py-1 transition-colors duration-150 hover:text-foreground focus-visible:rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   >
                     <AtSignIcon
                       aria-hidden={true}

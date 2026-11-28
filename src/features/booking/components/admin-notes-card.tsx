@@ -27,10 +27,17 @@ export function AdminNotesCard({
   initialNotes,
 }: AdminNotesCardProps) {
   const router = useRouter();
-  const [notes, setNotes] = useState(initialNotes ?? "");
+  const normalizedInitial = initialNotes ?? "";
+  const [prevInitialNotes, setPrevInitialNotes] = useState(normalizedInitial);
+  const [notes, setNotes] = useState(normalizedInitial);
   const [isSaving, setIsSaving] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [savedFeedback, setSavedFeedback] = useState(false);
+
+  if (normalizedInitial !== prevInitialNotes) {
+    setPrevInitialNotes(normalizedInitial);
+    setNotes(normalizedInitial);
+  }
 
   const hasChanges = notes.trim() !== (initialNotes ?? "").trim();
 

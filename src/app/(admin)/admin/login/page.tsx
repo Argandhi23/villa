@@ -59,9 +59,8 @@ export default async function AdminLoginPage({
     <main className="flex min-h-screen flex-col items-center justify-center bg-background px-5 py-12">
       <div className="flex w-full max-w-md flex-col gap-6">
         <div className="flex flex-col items-start gap-1.5">
-          <p className="type-micro">Panel Pengelola</p>
           <h1 className="text-2xl font-semibold tracking-tight text-foreground">
-            Villa Pondok Rummi
+            Panel Pengelola Villa Pondok Rummi
           </h1>
           <p className="text-sm leading-relaxed text-muted-foreground">
             Masuk menggunakan akun pengelola terdaftar untuk mengelola pemesanan,
@@ -71,7 +70,7 @@ export default async function AdminLoginPage({
 
         <Card>
           <CardHeader className="border-b border-border">
-            <CardTitle>Masuk Akun Pengelola</CardTitle>
+            <CardTitle as="h2">Masuk Akun Pengelola</CardTitle>
             <CardDescription>
               Akses tertutup khusus pengelola internal.
             </CardDescription>
@@ -86,7 +85,7 @@ export default async function AdminLoginPage({
           <div className="flex items-center justify-between gap-4 text-xs text-muted-foreground">
             <Link
               href="/"
-              className="inline-flex items-center gap-1.5 font-medium text-muted-foreground transition-colors hover:text-foreground"
+              className="inline-flex min-h-7 items-center gap-1.5 py-1 font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               <ArrowLeftIcon strokeWidth={1.5} className="size-3.5" />
               <span>Kembali ke Website</span>

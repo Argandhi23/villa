@@ -45,6 +45,8 @@ interface AdminAdjustmentsCardProps {
 
 export function AdminAdjustmentsCard({ booking }: AdminAdjustmentsCardProps) {
   const router = useRouter();
+  const serverKey = `${booking.discount_amount}|${booking.discount_reason ?? ""}|${booking.extra_charge_amount}|${booking.extra_charge_note ?? ""}`;
+  const [prevServerKey, setPrevServerKey] = useState(serverKey);
   const [discountInput, setDiscountInput] = useState(
     String(booking.discount_amount)
   );
@@ -57,6 +59,14 @@ export function AdminAdjustmentsCard({ booking }: AdminAdjustmentsCardProps) {
   const [extraChargeNote, setExtraChargeNote] = useState(
     booking.extra_charge_note ?? ""
   );
+
+  if (serverKey !== prevServerKey) {
+    setPrevServerKey(serverKey);
+    setDiscountInput(String(booking.discount_amount));
+    setDiscountReason(booking.discount_reason ?? "");
+    setExtraChargeInput(String(booking.extra_charge_amount));
+    setExtraChargeNote(booking.extra_charge_note ?? "");
+  }
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -191,7 +201,10 @@ export function AdminAdjustmentsCard({ booking }: AdminAdjustmentsCardProps) {
                   max={booking.subtotal_amount}
                   step={50000}
                   value={discountInput}
-                  onChange={(e) => setDiscountInput(e.target.value)}
+                  onChange={(e) => {
+                    setDiscountInput(e.target.value);
+                    if (successMessage) setSuccessMessage(null);
+                  }}
                   disabled={isClosed || isSubmitting}
                   aria-invalid={
                     Boolean(fieldErrors.discountAmount) ||
@@ -218,7 +231,10 @@ export function AdminAdjustmentsCard({ booking }: AdminAdjustmentsCardProps) {
                   id="adj-discount-reason"
                   placeholder="Contoh: Diskon tamu langganan"
                   value={discountReason}
-                  onChange={(e) => setDiscountReason(e.target.value)}
+                  onChange={(e) => {
+                    setDiscountReason(e.target.value);
+                    if (successMessage) setSuccessMessage(null);
+                  }}
                   disabled={isClosed || isSubmitting}
                 />
               </Field>
@@ -237,7 +253,10 @@ export function AdminAdjustmentsCard({ booking }: AdminAdjustmentsCardProps) {
                   min={0}
                   step={50000}
                   value={extraChargeInput}
-                  onChange={(e) => setExtraChargeInput(e.target.value)}
+                  onChange={(e) => {
+                    setExtraChargeInput(e.target.value);
+                    if (successMessage) setSuccessMessage(null);
+                  }}
                   disabled={isClosed || isSubmitting}
                   aria-invalid={
                     Boolean(fieldErrors.extraChargeAmount) || undefined
@@ -257,7 +276,10 @@ export function AdminAdjustmentsCard({ booking }: AdminAdjustmentsCardProps) {
                   id="adj-extra-charge-note"
                   placeholder="Contoh: Extra bed 2 unit / late check-out 2 jam"
                   value={extraChargeNote}
-                  onChange={(e) => setExtraChargeNote(e.target.value)}
+                  onChange={(e) => {
+                    setExtraChargeNote(e.target.value);
+                    if (successMessage) setSuccessMessage(null);
+                  }}
                   disabled={isClosed || isSubmitting}
                 />
               </Field>

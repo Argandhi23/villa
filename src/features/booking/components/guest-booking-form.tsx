@@ -106,7 +106,7 @@ export function GuestBookingForm({
   return (
     <Card>
       <CardHeader className="border-b border-border">
-        <CardTitle className="flex items-center gap-2">
+        <CardTitle as="h2" className="flex items-center gap-2">
           <UserRoundIcon
             strokeWidth={1.5}
             className="size-4 text-primary"
@@ -373,18 +373,16 @@ export function GuestBookingForm({
             </Field>
           </FieldGroup>
 
-          <Separator />
-
           {/* Ringkasan Kebijakan Pemesanan & Pembatalan */}
-          <div className="flex flex-col gap-3 rounded-md border border-border bg-secondary/45 p-4 text-xs leading-relaxed text-muted-foreground">
-            <div className="flex flex-col gap-1">
+          <div className="-mx-(--card-spacing) flex flex-col gap-3.5 border-y border-border bg-secondary/40 px-(--card-spacing) py-4 text-xs leading-relaxed text-muted-foreground">
+            <div className="flex max-w-[54ch] flex-col gap-1">
               <p className="font-semibold text-foreground">
                 Kebijakan Pemesanan
               </p>
               <p className="whitespace-pre-line">{settings.booking_policy}</p>
             </div>
             <Separator />
-            <div className="flex flex-col gap-1">
+            <div className="flex max-w-[54ch] flex-col gap-1">
               <p className="font-semibold text-foreground">
                 Kebijakan Pembatalan &amp; Perubahan Jadwal
               </p>

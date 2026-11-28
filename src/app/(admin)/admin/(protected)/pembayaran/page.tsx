@@ -85,7 +85,6 @@ export default async function AdminPaymentsPage({
       {/* Header */}
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <div className="flex flex-col gap-1">
-          <p className="type-micro">Buku Besar Keuangan</p>
           <h1 className="text-2xl font-semibold tracking-tight text-foreground">
             Manajemen Pembayaran
           </h1>

@@ -24,7 +24,11 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
-import { formatDateId, formatRupiah } from "@/lib/format";
+import {
+  formatDateId,
+  formatRupiah,
+  getIndonesianTimeZoneAbbr,
+} from "@/lib/format";
 import { formatWhatsappDisplay } from "@/lib/phone";
 import { buildGuestNewBookingWhatsAppUrl } from "@/lib/whatsapp";
 import type { PublicVillaBookingSettings } from "@/features/availability/types";
@@ -411,7 +415,8 @@ export function BookingConfirmationView({
                     includeWeekday: true,
                     shortMonth: true,
                   })}{" "}
-                  ({settings.check_in_time} WIB)
+                  ({settings.check_in_time}{" "}
+                  {getIndonesianTimeZoneAbbr(settings.timezone)})
                 </dd>
               </div>
               <div className="flex justify-between gap-3">
@@ -421,7 +426,8 @@ export function BookingConfirmationView({
                     includeWeekday: true,
                     shortMonth: true,
                   })}{" "}
-                  ({settings.check_out_time} WIB)
+                  ({settings.check_out_time}{" "}
+                  {getIndonesianTimeZoneAbbr(settings.timezone)})
                 </dd>
               </div>
               <div className="flex justify-between gap-3">

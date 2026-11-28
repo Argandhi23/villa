@@ -3,7 +3,11 @@ import {
   diffDaysIso,
   formatWeekendNightsLabel,
 } from "@/features/availability/calendar-utils";
-import { getTodayJakartaIso, parseIsoDateStrict } from "@/lib/format";
+import {
+  getIndonesianTimeZoneAbbr,
+  getTodayJakartaIso,
+  parseIsoDateStrict,
+} from "@/lib/format";
 import { buildWhatsAppUrl } from "@/lib/whatsapp";
 import type {
   GalleryCategory,
@@ -293,21 +297,7 @@ export function buildGalleryInquiryWhatsAppUrl(
   }
 }
 
-/**
- * Mengembalikan singkatan zona waktu Indonesia (WIB / WITA / WIT) dari IANA timezone.
- */
-export function getIndonesianTimeZoneAbbr(
-  timeZone?: string | null
-): "WIB" | "WITA" | "WIT" {
-  const normalized = timeZone?.trim();
-  if (normalized === "Asia/Makassar" || normalized === "Asia/Ujung_Pandang") {
-    return "WITA";
-  }
-  if (normalized === "Asia/Jayapura") {
-    return "WIT";
-  }
-  return "WIB";
-}
+export { getIndonesianTimeZoneAbbr };
 
 /**
  * Mengembalikan tanggal hari ini (YYYY-MM-DD) berdasarkan zona waktu villa

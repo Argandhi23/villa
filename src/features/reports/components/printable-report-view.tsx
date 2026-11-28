@@ -93,9 +93,9 @@ export function PrintableReportView({
       >
         <div className="flex items-start justify-between gap-4">
           <div className="flex flex-col gap-0.5">
-            <h1 className="text-lg font-semibold tracking-tight text-foreground">
+            <p className="text-lg font-semibold tracking-tight text-foreground">
               {report.villaName} — Laporan Pemesanan &amp; Pendapatan
-            </h1>
+            </p>
             {report.villaAddress ? (
               <p className="text-xs text-muted-foreground">
                 {report.villaAddress}
@@ -146,7 +146,7 @@ export function PrintableReportView({
                 {formatRupiah(summary.verified_refund)}
               </span>
             </p>
-            <p className="text-[0.6875rem] text-muted-foreground">
+            <p className="text-xs text-muted-foreground">
               Basis kas (tanggal bayar terverifikasi)
             </p>
           </CardContent>
@@ -174,7 +174,7 @@ export function PrintableReportView({
               </span>{" "}
               pemesanan (Dikonfirmasi &amp; Selesai)
             </p>
-            <p className="text-[0.6875rem] text-muted-foreground">
+            <p className="text-xs text-muted-foreground">
               Berdasarkan tanggal check-in periode ini
             </p>
           </CardContent>
@@ -206,7 +206,7 @@ export function PrintableReportView({
               </span>{" "}
               malam periode
             </p>
-            <p className="text-[0.6875rem] text-muted-foreground">
+            <p className="text-xs text-muted-foreground">
               Irisan malam aktual terisi (Dikonfirmasi &amp; Selesai)
             </p>
           </CardContent>
@@ -234,7 +234,7 @@ export function PrintableReportView({
             <p className="text-xs text-muted-foreground">
               Sisa tagihan belum lunas pada pesanan periode ini
             </p>
-            <p className="text-[0.6875rem] text-muted-foreground">
+            <p className="text-xs text-muted-foreground">
               Total tagihan dikurangi kas terverifikasi
             </p>
           </CardContent>

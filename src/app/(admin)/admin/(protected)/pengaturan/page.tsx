@@ -39,7 +39,6 @@ export default async function AdminPengaturanPage({
     <div className="flex flex-col gap-6">
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <div className="flex flex-col gap-1">
-          <p className="type-micro">Konfigurasi Properti</p>
           <h1 className="text-2xl font-semibold tracking-tight text-foreground">
             Pengaturan Informasi Villa
           </h1>

@@ -241,6 +241,8 @@ export function VillaGalleryShowcase({
                           src={photo.public_url}
                           alt={photo.alt_text}
                           fill
+                          priority={index === 0}
+                          loading={index > 0 && index < 3 ? "eager" : undefined}
                           sizes="(min-width: 1024px) 368px, (min-width: 640px) calc(50vw - 44px), calc(100vw - 40px)"
                           className="object-cover transition-transform duration-300 group-hover:scale-[1.02]"
                         />

@@ -64,7 +64,6 @@ export default async function AdminDashboardPage() {
       {/* Header */}
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <div className="flex flex-col gap-1">
-          <p className="type-micro">Ringkasan Operasional</p>
           <h1 className="text-2xl font-semibold tracking-tight text-foreground">
             Dashboard
           </h1>
@@ -312,7 +311,7 @@ export default async function AdminDashboardPage() {
 
           <CardContent>
             {pendingProofQueue.length === 0 ? (
-              <div className="flex flex-col items-center gap-1.5 rounded-md border border-dashed border-border bg-background/60 px-4 py-8 text-center">
+              <div className="flex flex-col items-center gap-1.5 px-4 py-8 text-center">
                 <p className="text-sm font-medium text-foreground">
                   Antrean verifikasi bersih
                 </p>
@@ -416,7 +415,7 @@ export default async function AdminDashboardPage() {
 
           <CardContent>
             {upcomingReservations.length === 0 ? (
-              <div className="flex flex-col items-center gap-1.5 rounded-md border border-dashed border-border bg-background/60 px-4 py-8 text-center">
+              <div className="flex flex-col items-center gap-1.5 px-4 py-8 text-center">
                 <p className="text-sm font-medium text-foreground">
                   Belum ada reservasi mendatang
                 </p>

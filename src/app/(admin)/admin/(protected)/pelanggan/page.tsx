@@ -86,7 +86,6 @@ export default async function AdminCustomersPage({
     <div className="flex flex-col gap-6">
       {/* Header */}
       <div className="flex flex-col gap-1">
-        <p className="type-micro">Direktori Tamu &amp; CRM</p>
         <h1 className="text-2xl font-semibold tracking-tight text-foreground">
           Manajemen Data Pelanggan
         </h1>

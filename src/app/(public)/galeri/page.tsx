@@ -264,12 +264,12 @@ export default async function GaleriPage() {
             {settings.contact_email || (settings.instagram_handle && instagramUrl) ? (
               <>
                 <Separator />
-                <ul className="flex flex-col gap-2.5 text-sm text-muted-foreground">
+                <ul className="flex flex-col gap-1 text-sm text-muted-foreground">
                   {settings.contact_email ? (
                     <li>
                       <a
                         href={`mailto:${settings.contact_email}`}
-                        className="inline-flex items-center gap-2.5 transition-colors duration-150 hover:text-foreground"
+                        className="inline-flex min-h-7 items-center gap-2.5 py-1 transition-colors duration-150 hover:text-foreground focus-visible:rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                       >
                         <MailIcon
                           aria-hidden={true}
@@ -287,7 +287,7 @@ export default async function GaleriPage() {
                         href={instagramUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-2.5 transition-colors duration-150 hover:text-foreground"
+                        className="inline-flex min-h-7 items-center gap-2.5 py-1 transition-colors duration-150 hover:text-foreground focus-visible:rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                       >
                         <AtSignIcon
                           aria-hidden={true}

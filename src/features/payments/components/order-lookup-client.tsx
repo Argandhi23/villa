@@ -40,7 +40,11 @@ import {
 import { Input } from "@/components/ui/input";
 import { Separator } from "@/components/ui/separator";
 import { Spinner } from "@/components/ui/spinner";
-import { formatDateId, formatRupiah } from "@/lib/format";
+import {
+  formatDateId,
+  formatRupiah,
+  getIndonesianTimeZoneAbbr,
+} from "@/lib/format";
 import { formatWhatsappDisplay } from "@/lib/phone";
 import {
   buildGuestNewBookingWhatsAppUrl,
@@ -151,7 +155,7 @@ export function OrderLookupClient({
       <div className="mx-auto flex w-full max-w-lg flex-col gap-6">
         <Card>
           <CardHeader className="border-b border-border">
-            <CardTitle className="flex items-center gap-2">
+            <CardTitle as="h2" className="flex items-center gap-2">
               <SearchCheckIcon
                 strokeWidth={1.5}
                 className="size-4 text-primary"
@@ -198,7 +202,7 @@ export function OrderLookupClient({
                     required
                     disabled={isSearching}
                     aria-invalid={Boolean(codeError) || undefined}
-                    className="font-medium tracking-wide uppercase tabular-nums"
+                    className="font-medium tracking-wide uppercase tabular-nums placeholder:normal-case placeholder:tracking-normal"
                     value={bookingCodeInput}
                     onChange={(event) => {
                       setBookingCodeInput(event.target.value.toUpperCase());
@@ -545,7 +549,8 @@ export function OrderLookupClient({
                       includeWeekday: true,
                       shortMonth: true,
                     })}{" "}
-                    ({order.villa.check_in_time} WIB)
+                    ({order.villa.check_in_time}{" "}
+                    {getIndonesianTimeZoneAbbr(order.villa.timezone)})
                   </dd>
                 </div>
                 <div className="flex justify-between gap-3">
@@ -555,7 +560,8 @@ export function OrderLookupClient({
                       includeWeekday: true,
                       shortMonth: true,
                     })}{" "}
-                    ({order.villa.check_out_time} WIB)
+                    ({order.villa.check_out_time}{" "}
+                    {getIndonesianTimeZoneAbbr(order.villa.timezone)})
                   </dd>
                 </div>
                 <div className="flex justify-between gap-3">

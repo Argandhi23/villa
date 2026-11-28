@@ -63,6 +63,7 @@ import {
   formatDateId,
   formatDateRangeId,
   formatRupiah,
+  getIndonesianTimeZoneAbbr,
 } from "@/lib/format";
 import { formatWhatsappDisplay } from "@/lib/phone";
 
@@ -222,7 +223,6 @@ export function AdminScheduleClient({ data }: AdminScheduleClientProps) {
       {/* Header Halaman */}
       <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-end">
         <div className="flex flex-col gap-1">
-          <p className="type-micro">Operasional Kalender</p>
           <h1 className="text-2xl font-semibold tracking-tight text-foreground">
             Manajemen Jadwal Villa
           </h1>
@@ -432,11 +432,11 @@ export function AdminScheduleClient({ data }: AdminScheduleClientProps) {
                     </span>
 
                     {cell.specialRate ? (
-                      <span className="truncate rounded-full border border-accent-terracotta/30 bg-accent-terracotta/10 px-1.5 py-0.5 text-[0.625rem] font-medium text-accent-terracotta">
+                      <span className="truncate rounded-full border border-accent-terracotta/30 bg-accent-terracotta/10 px-1.5 py-0.5 text-[0.6875rem] font-medium text-accent-terracotta">
                         Peak
                       </span>
                     ) : cell.effectiveRate.rate_type === "weekend" ? (
-                      <span className="text-[0.625rem] font-medium text-muted-foreground">
+                      <span className="text-[0.6875rem] font-medium text-muted-foreground">
                         Akhir Pekan
                       </span>
                     ) : null}
@@ -454,7 +454,7 @@ export function AdminScheduleClient({ data }: AdminScheduleClientProps) {
                         <span className="truncate font-semibold">
                           {formatGuestNameSnippet(cell.booking.guest_name)}
                         </span>
-                        <span className="truncate text-[0.625rem] opacity-85 tabular-nums">
+                        <span className="truncate text-[0.6875rem] opacity-85 tabular-nums">
                           {isCheckInDay
                             ? "Check-in"
                             : cell.booking.booking_code}
@@ -463,7 +463,7 @@ export function AdminScheduleClient({ data }: AdminScheduleClientProps) {
                     ) : primaryBlock ? (
                       <div className="flex flex-col gap-0.5 rounded-sm border border-status-neutral-border bg-status-neutral px-1.5 py-1 text-[0.6875rem] leading-tight text-status-neutral-foreground">
                         <span className="font-semibold">Diblokir</span>
-                        <span className="truncate text-[0.625rem]">
+                        <span className="truncate text-[0.6875rem]">
                           {primaryBlock.reason}
                         </span>
                       </div>
@@ -474,7 +474,7 @@ export function AdminScheduleClient({ data }: AdminScheduleClientProps) {
                     )}
 
                     {cell.specialRate ? (
-                      <span className="truncate text-[0.625rem] font-medium text-accent-terracotta">
+                      <span className="truncate text-[0.6875rem] font-medium text-accent-terracotta">
                         {cell.specialRate.label}
                       </span>
                     ) : null}
@@ -555,7 +555,7 @@ export function AdminScheduleClient({ data }: AdminScheduleClientProps) {
           </div>
 
           {selectedMobileDay ? (
-            <div className="flex flex-col gap-3 rounded-lg border border-border bg-secondary/35 p-4">
+            <div className="-mx-4 -mb-4 flex flex-col gap-3 border-t border-border bg-secondary/35 p-4">
               <div className="flex items-start justify-between gap-2">
                 <div className="flex flex-col gap-0.5">
                   <span className="text-sm font-semibold text-foreground tabular-nums">
@@ -884,7 +884,7 @@ export function AdminScheduleClient({ data }: AdminScheduleClientProps) {
                     <span className="tabular-nums">
                       {data.villa.check_out_time}
                     </span>{" "}
-                    WIB).
+                    {getIndonesianTimeZoneAbbr(data.villa.timezone)}).
                   </p>
                 ) : null}
 
