@@ -1,4 +1,5 @@
 import { createBrowserClient } from "@supabase/ssr";
+import type { Database } from "@/types/database";
 
 function getPublicSupabaseConfig() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -22,5 +23,5 @@ function getPublicSupabaseConfig() {
  */
 export function createBrowserSupabaseClient() {
   const { url, key } = getPublicSupabaseConfig();
-  return createBrowserClient(url, key);
+  return createBrowserClient<Database>(url, key);
 }

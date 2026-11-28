@@ -223,7 +223,7 @@ CREATE TABLE public.villa_settings (
   bank_account_number text NOT NULL,
   bank_account_holder text NOT NULL,
   payment_notes text,
-  whatsapp_number text NOT NULL CHECK (whatsapp_number ~ '^628[0-9]{7,13}$'),
+  whatsapp_number text NOT NULL CHECK (whatsapp_number ~ '^628[0-9]{7,12}$'),
   contact_email text,
   instagram_handle text,
   booking_policy text NOT NULL,
@@ -285,7 +285,7 @@ CREATE INDEX blocked_dates_range_gist_idx ON public.blocked_dates USING gist (bl
 CREATE TABLE public.customers (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   full_name text NOT NULL,
-  whatsapp_number text NOT NULL UNIQUE CHECK (whatsapp_number ~ '^628[0-9]{7,13}$'),
+  whatsapp_number text NOT NULL UNIQUE CHECK (whatsapp_number ~ '^628[0-9]{7,12}$'),
   email text,
   address text,
   internal_notes text,
@@ -299,7 +299,7 @@ CREATE TABLE public.bookings (
   booking_code text NOT NULL UNIQUE,
   customer_id uuid NOT NULL REFERENCES public.customers(id) ON DELETE RESTRICT,
   guest_name text NOT NULL,
-  guest_whatsapp text NOT NULL CHECK (guest_whatsapp ~ '^628[0-9]{7,13}$'),
+  guest_whatsapp text NOT NULL CHECK (guest_whatsapp ~ '^628[0-9]{7,12}$'),
   guest_email text,
   check_in date NOT NULL,
   check_out date NOT NULL,
@@ -328,6 +328,7 @@ CREATE TABLE public.bookings (
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now(),
   CHECK (check_out > check_in),
+  CHECK (nights_count = (check_out - check_in)),
   CONSTRAINT bookings_no_overlap
     EXCLUDE USING gist (stay_range WITH &&)
     WHERE (status IN ('awaiting_payment', 'awaiting_confirmation', 'confirmed'))
@@ -443,22 +444,23 @@ Semua mutasi tanggal memakai transaksi tunggal dengan `PERFORM pg_advisory_xact_
 | Fungsi RPC | Akses Eksekusi | Tanggung Jawab Atomik |
 | :--- | :--- | :--- |
 | `private.expire_stale_holds()` | Internal / `pg_cron` | `UPDATE bookings SET status = 'expired' WHERE status = 'awaiting_payment' AND hold_expires_at <= now()` |
-| `public.get_public_availability(p_from date, p_to date)` | `anon`, `authenticated`, `service_role` (`SECURITY DEFINER`) | Lazy expire stale holds -> mengembalikan daftar tanggal tidak tersedia (`unavailable_date`, `reason_type`: `'booked'` atau `'blocked'`) tanpa PII tamu. |
+| `public.get_public_availability(p_from date, p_to date)` | `anon`, `authenticated`, `service_role` (`SECURITY DEFINER`) | Clamp rentang maks 366 hari -> lazy expire stale holds (di bawah `pg_advisory_xact_lock(72301)` bila ada hold kedaluwarsa) -> mengembalikan daftar tanggal tidak tersedia (`unavailable_date`, `reason_type`: `'booked'` atau `'blocked'`) tanpa PII tamu. |
 | `public.create_guest_booking(...)` | **`service_role` ONLY** (`REVOKE` dari `PUBLIC`/`anon`/`authenticated`) | Acquire advisory lock -> lazy expire -> cek rate limit & maks 1 active `awaiting_payment` hold per WA & IP hash -> validasi tanggal vs `blocked_dates` & `bookings` -> hitung `price_breakdown` + `subtotal_amount` + `dp_amount` dari DB -> upsert `customers` -> generate kode `VPR-YYMM-XXXX` -> insert `bookings`. |
 | `public.record_guest_payment_proof(...)` | **`service_role` ONLY** | Verifikasi `booking_code` + `whatsapp_number` + cek maks 5 bukti/booking -> insert `payments` (`pending_verification`) -> jika `bookings.status = 'awaiting_payment'`, update ke `awaiting_confirmation` & `hold_expires_at = NULL`. |
-| `public.create_admin_booking(...)` | `authenticated` (`private.is_admin()` guard) | Sama seperti guest booking namun mendukung `discount_amount`/`discount_reason`, `extra_charge_amount`/`extra_charge_note`, status awal `awaiting_payment` atau `confirmed`, dan opsional pencatatan DP langsung. |
-| `public.reschedule_booking(p_booking_id, p_new_check_in, p_new_check_out, p_recalculate_price, p_reason)` | `authenticated` (`private.is_admin()` guard) | Acquire advisory lock -> lazy expire -> cek bentrok `bookings` (kecuali `id = p_booking_id`) & `blocked_dates` -> update `check_in`/`check_out`, hitung ulang `price_breakdown`/`subtotal_amount`/`dp_amount` (jika `p_recalculate_price = true`) -> kembalikan `overpaid_amount` bila pembayaran terverifikasi melebihi total baru. |
-| `public.verify_payment(p_payment_id, p_verified_amount, p_payment_method, p_admin_notes)` | `authenticated` (`private.is_admin()` guard) | Update `payments` ke `verified` -> hitung `net_paid_amount` -> jika `bookings.status IN ('awaiting_payment', 'awaiting_confirmation')` dan `net_paid_amount >= dp_amount`, ubah booking ke `confirmed` (`confirmed_at = now()`, `hold_expires_at = NULL`). |
-| `public.reject_payment(p_payment_id, p_rejection_reason)` | `authenticated` (`private.is_admin()` guard) | Update `payments` ke `rejected` -> jika booking `awaiting_confirmation` dan tidak ada `payments` lain berstatus `pending_verification`, kembalikan booking ke `awaiting_payment` dengan `hold_expires_at = now() + (villa_settings.hold_hours || ' hours')::interval`. |
-| `public.get_financial_report(p_start date, p_end date)` | `authenticated` (`private.is_admin()` guard) | Menghitung 4 KPI resmi periode: `verified_cash_received` (basis `payment_date`, `refund` minus), `booking_count` & `gross_booking_value` (basis `check_in`, `confirmed`+`completed`), `occupied_nights` & `occupancy_rate` (irisan malam aktual `[p_start, p_end]`), dan `outstanding_balance`. |
+| `public.create_admin_booking(...)` | `authenticated` (`SECURITY INVOKER` + `private.is_admin()` guard) | Sama seperti guest booking namun mendukung `discount_amount`/`discount_reason`, `extra_charge_amount`/`extra_charge_note`, status awal `awaiting_payment` atau `confirmed`, dan opsional pencatatan DP langsung. |
+| `public.reschedule_booking(p_booking_id, p_new_check_in, p_new_check_out, p_recalculate_price, p_reason)` | `authenticated` (`SECURITY INVOKER` + `private.is_admin()` guard) | Acquire advisory lock -> lazy expire -> cek bentrok `bookings` (kecuali `id = p_booking_id`) & `blocked_dates` -> update `check_in`/`check_out`/`nights_count`, hitung ulang `price_breakdown`/`subtotal_amount`/`dp_amount` (jika `p_recalculate_price = true`) -> kembalikan `overpaid_amount` bila pembayaran terverifikasi melebihi total baru. |
+| `public.verify_payment(p_payment_id, p_verified_amount, p_payment_method, p_admin_notes)` | `authenticated` (`SECURITY INVOKER` + `private.is_admin()` guard) | Update `payments` ke `verified` -> hitung `net_paid_amount` -> jika `bookings.status IN ('awaiting_payment', 'awaiting_confirmation')` dan `net_paid_amount >= dp_amount`, ubah booking ke `confirmed` (`confirmed_at = now()`, `hold_expires_at = NULL`). |
+| `public.reject_payment(p_payment_id, p_rejection_reason)` | `authenticated` (`SECURITY INVOKER` + `private.is_admin()` guard) | Update `payments` ke `rejected` -> jika booking `awaiting_confirmation` dan tidak ada `payments` lain berstatus `pending_verification`, kembalikan booking ke `awaiting_payment` dengan `hold_expires_at = now() + (villa_settings.hold_hours || ' hours')::interval`. |
+| `public.get_financial_report(p_start date, p_end date)` | `authenticated` (`SECURITY INVOKER` + `private.is_admin()` guard) | Menghitung 4 KPI resmi periode: `verified_cash_received` (basis `payment_date`, `refund` minus), `booking_count` & `gross_booking_value` (basis `check_in`, `confirmed`+`completed`), `occupied_nights` & `occupancy_rate` (irisan malam aktual `[p_start, p_end]`), dan `outstanding_balance`. |
+| `public.create_blocked_date(p_start_date date, p_end_date date, p_reason text)` | `authenticated` (`SECURITY INVOKER` + `private.is_admin()` guard) | Acquire advisory lock -> lazy expire -> cek bentrok terhadap booking aktif -> insert `blocked_dates` (dilengkapi trigger `BEFORE INSERT OR UPDATE` `blocked_dates_no_booking_overlap_trg` di level tabel sebagai defense-in-depth). |
 
 ---
 
 ## 6. Storage Buckets & Policies
 
 1. **`villa-gallery` (Public Bucket — Foto Villa):**
-   - `SELECT`: `TO anon, authenticated` (`bucket_id = 'villa-gallery'`).
-   - `INSERT`, `UPDATE`, `DELETE`: `TO authenticated` (`bucket_id = 'villa-gallery' AND private.is_admin()`). *(Wajib lengkap `SELECT` + `INSERT` + `UPDATE` agar upsert file tidak gagal diam-diam.)*
+   - `public = true` sehingga URL publik objek (`/storage/v1/object/public/villa-gallery/...`) terbaca langsung tanpa policy `SELECT` `anon` yang membuka enumerasi/listing bucket (`0025_public_bucket_allows_listing`).
+   - `SELECT`, `INSERT`, `UPDATE` (`USING` + `WITH CHECK`), `DELETE`: `TO authenticated` (`bucket_id = 'villa-gallery' AND (SELECT private.is_admin())`). *(Wajib lengkap `SELECT` + `INSERT` + `UPDATE` agar upsert file tidak gagal diam-diam.)*
 2. **`payment-proofs` (Private Bucket — Bukti Transfer):**
    - `public = false`.
    - `SELECT`, `INSERT`, `UPDATE`, `DELETE`: `TO authenticated` (`bucket_id = 'payment-proofs' AND private.is_admin()`).
