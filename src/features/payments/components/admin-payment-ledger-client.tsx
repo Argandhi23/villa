@@ -190,13 +190,13 @@ export function AdminPaymentLedgerClient({
         <Table data-testid="admin-payments-table">
           <TableHeader>
             <TableRow className="hover:bg-transparent">
-              <TableHead>Tanggal Bayar</TableHead>
-              <TableHead>Pemesanan &amp; Tamu</TableHead>
-              <TableHead>Jenis &amp; Metode</TableHead>
-              <TableHead className="text-right">Nominal</TableHead>
-              <TableHead>Bukti</TableHead>
-              <TableHead>Status</TableHead>
-              <TableHead className="text-right">Aksi</TableHead>
+              <TableHead className="px-3">Tanggal</TableHead>
+              <TableHead className="px-3">Pemesanan &amp; Tamu</TableHead>
+              <TableHead className="px-3">Jenis &amp; Metode</TableHead>
+              <TableHead className="px-3 text-right">Nominal</TableHead>
+              <TableHead className="px-3">Bukti</TableHead>
+              <TableHead className="px-3">Status</TableHead>
+              <TableHead className="px-3 text-right">Aksi</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -206,20 +206,20 @@ export function AdminPaymentLedgerClient({
                 data-testid="admin-payment-row"
                 data-payment-id={payment.id}
               >
-                <TableCell className="tabular-nums">
+                <TableCell className="px-3 tabular-nums">
                   <div className="flex flex-col gap-0.5">
                     <span className="font-medium text-foreground">
                       {formatDateId(payment.payment_date, { shortMonth: true })}
                     </span>
-                    <span className="text-xs text-muted-foreground">
+                    <span className="text-[0.6875rem] text-muted-foreground">
                       {formatDateTimeWib(payment.created_at, timeZone)}
                     </span>
                   </div>
                 </TableCell>
 
-                <TableCell>
-                  <div className="flex flex-col gap-1">
-                    <div className="flex items-center gap-2">
+                <TableCell className="px-3">
+                  <div className="flex flex-col gap-0.5">
+                    <div className="flex flex-wrap items-center gap-1.5">
                       <Link
                         href={`/admin/pemesanan/${payment.booking_id}#pembayaran`}
                         className="font-semibold text-foreground underline-offset-4 hover:text-primary hover:underline tabular-nums"
@@ -238,8 +238,8 @@ export function AdminPaymentLedgerClient({
                   </div>
                 </TableCell>
 
-                <TableCell className="whitespace-normal">
-                  <div className="flex max-w-[220px] flex-col gap-0.5">
+                <TableCell className="px-3 whitespace-normal">
+                  <div className="flex max-w-[180px] flex-col gap-0.5">
                     <span className="font-medium text-foreground">
                       {PAYMENT_TYPE_LABEL[payment.payment_type]}
                     </span>
@@ -259,7 +259,7 @@ export function AdminPaymentLedgerClient({
                   </div>
                 </TableCell>
 
-                <TableCell className="text-right tabular-nums">
+                <TableCell className="px-3 text-right tabular-nums">
                   <span
                     className={
                       payment.payment_type === "refund"
@@ -272,7 +272,7 @@ export function AdminPaymentLedgerClient({
                   </span>
                 </TableCell>
 
-                <TableCell>
+                <TableCell className="px-3">
                   {payment.has_proof && payment.proof_signed_url ? (
                     payment.proof_is_pdf ? (
                       <Button
@@ -311,8 +311,8 @@ export function AdminPaymentLedgerClient({
                   )}
                 </TableCell>
 
-                <TableCell className="whitespace-normal">
-                  <div className="flex max-w-[200px] flex-col gap-1">
+                <TableCell className="px-3 whitespace-normal">
+                  <div className="flex max-w-[160px] flex-col gap-1">
                     <PaymentStatusBadge status={payment.status} />
                     {payment.status === "rejected" &&
                     payment.rejection_reason ? (
@@ -323,7 +323,7 @@ export function AdminPaymentLedgerClient({
                   </div>
                 </TableCell>
 
-                <TableCell className="text-right">
+                <TableCell className="px-3 text-right">
                   {payment.status === "pending_verification" ? (
                     <div className="flex items-center justify-end gap-1.5">
                       <Button

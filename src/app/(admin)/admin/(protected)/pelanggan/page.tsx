@@ -126,15 +126,15 @@ export default async function AdminCustomersPage({
             <Table data-testid="admin-customers-table">
               <TableHeader>
                 <TableRow className="hover:bg-transparent">
-                  <TableHead>Nama Pelanggan</TableHead>
-                  <TableHead>Nomor WhatsApp</TableHead>
-                  <TableHead>Email</TableHead>
-                  <TableHead>Alamat</TableHead>
-                  <TableHead className="text-right">Jumlah Booking</TableHead>
-                  <TableHead className="text-right">
-                    Total Belanja Terverifikasi
+                  <TableHead className="px-3">Nama Pelanggan</TableHead>
+                  <TableHead className="px-3">Nomor WhatsApp</TableHead>
+                  <TableHead className="px-3">Email</TableHead>
+                  <TableHead className="px-3">Alamat</TableHead>
+                  <TableHead className="px-3 text-right">Booking</TableHead>
+                  <TableHead className="px-3 text-right">
+                    Belanja Terverifikasi
                   </TableHead>
-                  <TableHead className="text-right">Aksi</TableHead>
+                  <TableHead className="px-3 text-right">Aksi</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -150,7 +150,7 @@ export default async function AdminCustomersPage({
                       key={customer.id}
                       data-testid="admin-customer-row"
                     >
-                      <TableCell>
+                      <TableCell className="px-3">
                         <div className="flex flex-col gap-0.5">
                           <Link
                             href={`/admin/pelanggan/${customer.id}`}
@@ -164,7 +164,7 @@ export default async function AdminCustomersPage({
                                 strokeWidth={1.5}
                                 className="size-3 shrink-0"
                               />
-                              <span className="max-w-44 truncate">
+                              <span className="max-w-36 truncate">
                                 {customer.internal_notes}
                               </span>
                             </span>
@@ -172,8 +172,8 @@ export default async function AdminCustomersPage({
                         </div>
                       </TableCell>
 
-                      <TableCell>
-                        <div className="flex items-center gap-2">
+                      <TableCell className="px-3">
+                        <div className="flex items-center gap-1.5">
                           <span className="text-sm text-foreground tabular-nums">
                             {formatWhatsappDisplay(customer.whatsapp_number)}
                           </span>
@@ -202,34 +202,37 @@ export default async function AdminCustomersPage({
                         </div>
                       </TableCell>
 
-                      <TableCell>
-                        <span className="block max-w-44 truncate text-sm text-muted-foreground">
+                      <TableCell className="px-3">
+                        <span
+                          className="block max-w-36 truncate text-sm text-muted-foreground"
+                          title={customer.email ?? undefined}
+                        >
                           {customer.email || "—"}
                         </span>
                       </TableCell>
 
-                      <TableCell>
+                      <TableCell className="px-3">
                         <span
-                          className="block max-w-48 truncate text-sm text-muted-foreground"
+                          className="block max-w-36 truncate text-sm text-muted-foreground"
                           title={customer.address ?? undefined}
                         >
                           {customer.address || "—"}
                         </span>
                       </TableCell>
 
-                      <TableCell className="text-right">
+                      <TableCell className="px-3 text-right">
                         <Badge variant="secondary" className="tabular-nums">
                           {formatNumberId(customer.booking_count)} pesanan
                         </Badge>
                       </TableCell>
 
-                      <TableCell className="text-right">
+                      <TableCell className="px-3 text-right">
                         <span className="font-semibold text-foreground tabular-nums">
                           {formatRupiah(customer.verified_spend)}
                         </span>
                       </TableCell>
 
-                      <TableCell className="text-right">
+                      <TableCell className="px-3 text-right">
                         <Button
                           variant="outline"
                           size="sm"

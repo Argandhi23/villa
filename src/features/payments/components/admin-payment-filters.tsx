@@ -196,9 +196,9 @@ export function AdminPaymentFilters({
       {/* Form Filter Lanjutan */}
       <form
         onSubmit={handleSubmit}
-        className="grid grid-cols-1 gap-3 md:grid-cols-12 md:items-end"
+        className="grid grid-cols-1 gap-3 md:grid-cols-6 xl:grid-cols-12 xl:items-end"
       >
-        <Field className="gap-1 md:col-span-3">
+        <Field className="gap-1 md:col-span-6 xl:col-span-4">
           <FieldLabel
             htmlFor="admin-payment-search"
             className="text-xs font-medium text-muted-foreground"
@@ -222,7 +222,7 @@ export function AdminPaymentFilters({
           </div>
         </Field>
 
-        <Field className="gap-1 md:col-span-2">
+        <Field className="gap-1 md:col-span-3 xl:col-span-2">
           <FieldLabel
             htmlFor="admin-payment-type-filter"
             className="text-xs font-medium text-muted-foreground"
@@ -251,7 +251,7 @@ export function AdminPaymentFilters({
           </Select>
         </Field>
 
-        <Field className="gap-1 md:col-span-2">
+        <Field className="gap-1 md:col-span-3 xl:col-span-2">
           <FieldLabel
             htmlFor="admin-payment-method-filter"
             className="text-xs font-medium text-muted-foreground"
@@ -280,7 +280,7 @@ export function AdminPaymentFilters({
           </Select>
         </Field>
 
-        <Field className="gap-1 md:col-span-2">
+        <Field className="gap-1 md:col-span-3 xl:col-span-2">
           <FieldLabel
             htmlFor="admin-payment-from"
             className="text-xs font-medium text-muted-foreground"
@@ -296,7 +296,7 @@ export function AdminPaymentFilters({
           />
         </Field>
 
-        <Field className="gap-1 md:col-span-2">
+        <Field className="gap-1 md:col-span-3 xl:col-span-2">
           <FieldLabel
             htmlFor="admin-payment-to"
             className="text-xs font-medium text-muted-foreground"
@@ -312,7 +312,7 @@ export function AdminPaymentFilters({
           />
         </Field>
 
-        <div className="flex items-center gap-2 md:col-span-12 md:justify-end xl:col-span-1 xl:justify-end">
+        <div className="flex items-center gap-2 md:col-span-6 md:justify-end xl:col-span-12 xl:justify-end">
           <Button
             type="submit"
             variant="default"
