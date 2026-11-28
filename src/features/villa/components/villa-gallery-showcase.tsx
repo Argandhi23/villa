@@ -1,6 +1,12 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  useCallback,
+  useMemo,
+  useRef,
+  useState,
+  type KeyboardEvent as ReactKeyboardEvent,
+} from "react";
 import Image from "next/image";
 import {
   CameraIcon,
@@ -36,6 +42,7 @@ interface VillaGalleryShowcaseProps {
 }
 
 const SWIPE_THRESHOLD_PX = 48;
+const HORIZONTAL_DOMINANCE_RATIO = 1.25;
 
 export function VillaGalleryShowcase({
   photos,
@@ -49,8 +56,9 @@ export function VillaGalleryShowcase({
 
   const [selectedCategory, setSelectedCategory] =
     useState<GalleryFilterValue>("all");
-  const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
-  const touchStartXRef = useRef<number | null>(null);
+  const [lightboxOpen, setLightboxOpen] = useState(false);
+  const [lightboxIndex, setLightboxIndex] = useState(0);
+  const touchStartRef = useRef<{ x: number; y: number } | null>(null);
 
   const activeCategory: GalleryFilterValue = categoryTabs.some(
     (tab) => tab.value === selectedCategory
@@ -63,56 +71,74 @@ export function VillaGalleryShowcase({
     [photos, activeCategory]
   );
 
-  const isLightboxOpen =
-    lightboxIndex !== null &&
-    lightboxIndex >= 0 &&
-    lightboxIndex < visiblePhotos.length;
-
-  const currentPhoto = isLightboxOpen ? visiblePhotos[lightboxIndex] : null;
+  const safeIndex =
+    visiblePhotos.length > 0
+      ? Math.min(Math.max(0, lightboxIndex), visiblePhotos.length - 1)
+      : 0;
+  const isLightboxOpen = lightboxOpen && visiblePhotos.length > 0;
+  const displayedPhoto =
+    visiblePhotos.length > 0 ? visiblePhotos[safeIndex] : null;
   const canNavigate = visiblePhotos.length > 1;
 
+  const handleOpenLightbox = useCallback((index: number) => {
+    setLightboxIndex(index);
+    setLightboxOpen(true);
+  }, []);
+
   const handleCloseLightbox = useCallback(() => {
-    setLightboxIndex(null);
+    setLightboxOpen(false);
   }, []);
 
   const handlePreviousPhoto = useCallback(() => {
     setLightboxIndex((prev) => {
-      if (prev === null || visiblePhotos.length <= 1) {
-        return prev;
+      if (visiblePhotos.length <= 1) {
+        return 0;
       }
-      return (prev - 1 + visiblePhotos.length) % visiblePhotos.length;
+      const current = Math.min(Math.max(0, prev), visiblePhotos.length - 1);
+      return (current - 1 + visiblePhotos.length) % visiblePhotos.length;
     });
   }, [visiblePhotos.length]);
 
   const handleNextPhoto = useCallback(() => {
     setLightboxIndex((prev) => {
-      if (prev === null || visiblePhotos.length <= 1) {
-        return prev;
+      if (visiblePhotos.length <= 1) {
+        return 0;
       }
-      return (prev + 1) % visiblePhotos.length;
+      const current = Math.min(Math.max(0, prev), visiblePhotos.length - 1);
+      return (current + 1) % visiblePhotos.length;
     });
   }, [visiblePhotos.length]);
 
-  useEffect(() => {
-    if (!isLightboxOpen) {
-      return;
-    }
+  // Base UI DialogPopup memanggil event.stopPropagation() untuk COMPOSITE_KEYS (ArrowLeft/ArrowRight/Home/End)
+  // sehingga handler navigasi keyboard wajib dipasang langsung pada DialogContent, bukan window bubble listener.
+  const handleDialogKeyDown = useCallback(
+    (event: ReactKeyboardEvent<HTMLDivElement>) => {
+      if (
+        !canNavigate ||
+        event.altKey ||
+        event.ctrlKey ||
+        event.metaKey ||
+        event.shiftKey
+      ) {
+        return;
+      }
 
-    function handleKeyDown(event: KeyboardEvent) {
       if (event.key === "ArrowLeft") {
         event.preventDefault();
         handlePreviousPhoto();
       } else if (event.key === "ArrowRight") {
         event.preventDefault();
         handleNextPhoto();
+      } else if (event.key === "Home") {
+        event.preventDefault();
+        setLightboxIndex(0);
+      } else if (event.key === "End") {
+        event.preventDefault();
+        setLightboxIndex(visiblePhotos.length - 1);
       }
-    }
-
-    window.addEventListener("keydown", handleKeyDown);
-    return () => {
-      window.removeEventListener("keydown", handleKeyDown);
-    };
-  }, [isLightboxOpen, handleNextPhoto, handlePreviousPhoto]);
+    },
+    [canNavigate, handleNextPhoto, handlePreviousPhoto, visiblePhotos.length]
+  );
 
   if (photos.length === 0) {
     return (
@@ -164,7 +190,8 @@ export function VillaGalleryShowcase({
         value={activeCategory}
         onValueChange={(nextValue) => {
           setSelectedCategory(nextValue as GalleryFilterValue);
-          setLightboxIndex(null);
+          setLightboxOpen(false);
+          setLightboxIndex(0);
         }}
       >
         <div className="overflow-x-auto pb-1">
@@ -179,7 +206,7 @@ export function VillaGalleryShowcase({
                 value={tab.value}
                 className="flex-none px-3 py-2 text-sm"
               >
-                <span>{tab.label}</span>
+                <span>{tab.label}</span>{" "}
                 <span className="text-xs text-muted-foreground tabular-nums">
                   ({tab.count})
                 </span>
@@ -205,7 +232,7 @@ export function VillaGalleryShowcase({
                     <button
                       key={photo.id}
                       type="button"
-                      onClick={() => setLightboxIndex(index)}
+                      onClick={() => handleOpenLightbox(index)}
                       aria-label={`Buka foto ${captionText} (${categoryLabel})`}
                       className="group flex cursor-pointer flex-col overflow-hidden rounded-lg border border-border bg-card text-left transition-colors duration-150 hover:border-foreground/30 focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/35"
                     >
@@ -243,7 +270,7 @@ export function VillaGalleryShowcase({
         })}
       </Tabs>
 
-      {/* Lightbox Aksesibel (Keyboard ArrowLeft/ArrowRight/Escape + Swipe + Tombol Tutup) */}
+      {/* Lightbox Aksesibel (Keyboard ArrowLeft/ArrowRight/Home/End/Escape + Swipe Horizontal + Tombol Tutup) */}
       <Dialog
         open={isLightboxOpen}
         onOpenChange={(open) => {
@@ -255,17 +282,18 @@ export function VillaGalleryShowcase({
         <DialogContent
           showCloseButton={false}
           data-testid="gallery-lightbox"
-          className="flex max-h-[calc(100dvh-2rem)] flex-col gap-0 overflow-hidden bg-card p-0 text-foreground sm:max-w-5xl"
+          onKeyDown={handleDialogKeyDown}
+          className="flex h-[min(calc(100dvh-2rem),48rem)] max-h-[calc(100dvh-2rem)] flex-col gap-0 overflow-hidden bg-card p-0 text-foreground sm:max-w-5xl"
         >
-          {currentPhoto ? (
+          {displayedPhoto ? (
             <>
-              <div className="flex items-center justify-between gap-4 border-b border-border px-4 py-3 sm:px-5">
+              <div className="flex shrink-0 items-center justify-between gap-4 border-b border-border px-4 py-3 sm:px-5">
                 <div className="flex min-w-0 items-center gap-3">
                   <DialogTitle className="truncate text-sm font-medium">
-                    {getGalleryCategoryLabel(currentPhoto.category)}
+                    {getGalleryCategoryLabel(displayedPhoto.category)}
                   </DialogTitle>
                   <DialogDescription className="shrink-0 text-xs tabular-nums">
-                    {(lightboxIndex ?? 0) + 1} / {visiblePhotos.length}
+                    {safeIndex + 1} / {visiblePhotos.length}
                   </DialogDescription>
                 </div>
 
@@ -285,30 +313,48 @@ export function VillaGalleryShowcase({
               </div>
 
               <div
-                className="relative flex min-h-72 flex-1 items-center justify-center bg-secondary/70 p-3 sm:min-h-112 sm:p-6"
+                data-testid="gallery-lightbox-stage"
+                className="relative flex min-h-0 flex-1 items-center justify-center overflow-hidden bg-secondary/70 p-3 sm:p-5"
                 onTouchStart={(event) => {
-                  touchStartXRef.current =
-                    event.changedTouches[0]?.clientX ?? null;
-                }}
-                onTouchEnd={(event) => {
-                  const startX = touchStartXRef.current;
-                  const endX = event.changedTouches[0]?.clientX ?? null;
-                  touchStartXRef.current = null;
-                  if (startX === null || endX === null || !canNavigate) {
+                  if (event.touches.length !== 1) {
+                    touchStartRef.current = null;
                     return;
                   }
-                  const deltaX = endX - startX;
-                  if (deltaX >= SWIPE_THRESHOLD_PX) {
+                  const touch = event.changedTouches[0];
+                  touchStartRef.current = touch
+                    ? { x: touch.clientX, y: touch.clientY }
+                    : null;
+                }}
+                onTouchCancel={() => {
+                  touchStartRef.current = null;
+                }}
+                onTouchEnd={(event) => {
+                  const start = touchStartRef.current;
+                  const end = event.changedTouches[0];
+                  touchStartRef.current = null;
+                  if (!start || !end || !canNavigate) {
+                    return;
+                  }
+                  const deltaX = end.clientX - start.x;
+                  const deltaY = end.clientY - start.y;
+                  if (
+                    Math.abs(deltaX) < SWIPE_THRESHOLD_PX ||
+                    Math.abs(deltaX) <= Math.abs(deltaY) * HORIZONTAL_DOMINANCE_RATIO
+                  ) {
+                    return;
+                  }
+                  if (deltaX > 0) {
                     handlePreviousPhoto();
-                  } else if (deltaX <= -SWIPE_THRESHOLD_PX) {
+                  } else {
                     handleNextPhoto();
                   }
                 }}
               >
-                <div className="relative h-[55dvh] max-h-160 w-full">
+                <div className="relative size-full">
                   <Image
-                    src={currentPhoto.public_url}
-                    alt={currentPhoto.alt_text}
+                    key={displayedPhoto.id}
+                    src={displayedPhoto.public_url}
+                    alt={displayedPhoto.alt_text}
                     fill
                     priority
                     sizes="(min-width: 1024px) 960px, calc(100vw - 48px)"
@@ -317,9 +363,9 @@ export function VillaGalleryShowcase({
                 </div>
               </div>
 
-              <div className="flex flex-col gap-3 border-t border-border bg-card px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:px-5">
-                <p className="text-sm leading-relaxed text-foreground">
-                  {currentPhoto.caption?.trim() || currentPhoto.alt_text}
+              <div className="flex shrink-0 flex-col gap-2.5 border-t border-border bg-card px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-5 sm:py-3.5">
+                <p className="line-clamp-2 text-sm leading-relaxed text-foreground">
+                  {displayedPhoto.caption?.trim() || displayedPhoto.alt_text}
                 </p>
 
                 {canNavigate ? (

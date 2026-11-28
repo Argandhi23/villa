@@ -90,7 +90,7 @@ export function BookingPricingSummary({
     : 0;
 
   return (
-    <Card className="lg:sticky lg:top-8">
+    <Card className="lg:sticky lg:top-24">
       <CardHeader className="border-b border-border">
         {coverPhoto ? (
           <div className="relative mb-3 aspect-video w-full overflow-hidden rounded-md border border-border bg-secondary">

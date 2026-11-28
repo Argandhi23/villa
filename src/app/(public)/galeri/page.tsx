@@ -10,7 +10,6 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
-import { formatWeekendNightsLabel } from "@/features/availability/calendar-utils";
 import { FacilityHairlineList } from "@/features/villa/components/facility-hairline-list";
 import { VillaGalleryShowcase } from "@/features/villa/components/villa-gallery-showcase";
 import {
@@ -21,6 +20,8 @@ import {
   buildGalleryInquiryWhatsAppUrl,
   buildGeneralInquiryWhatsAppUrl,
   buildInstagramUrl,
+  formatWeekendScheduleNote,
+  getIndonesianTimeZoneAbbr,
   sanitizeExternalUrl,
   splitPolicyItems,
 } from "@/features/villa/villa-utils";
@@ -62,7 +63,10 @@ export default async function GaleriPage() {
     settings.whatsapp_number,
     settings.name
   );
-  const weekendNightsLabel = formatWeekendNightsLabel(settings.weekend_nights);
+  const tzAbbr = getIndonesianTimeZoneAbbr(settings.timezone);
+  const weekendScheduleNote = formatWeekendScheduleNote(
+    settings.weekend_nights
+  );
   const bookingPolicyItems = splitPolicyItems(settings.booking_policy);
   const cancellationPolicyItems = splitPolicyItems(
     settings.cancellation_policy
@@ -147,13 +151,13 @@ export default async function GaleriPage() {
               <div className="flex items-baseline justify-between gap-4 py-3.5">
                 <dt className="text-muted-foreground">Jam Check-in</dt>
                 <dd className="shrink-0 text-right font-medium whitespace-nowrap text-foreground tabular-nums">
-                  Mulai pukul {settings.check_in_time} WIB
+                  Mulai pukul {settings.check_in_time} {tzAbbr}
                 </dd>
               </div>
               <div className="flex items-baseline justify-between gap-4 py-3.5">
                 <dt className="text-muted-foreground">Jam Check-out</dt>
                 <dd className="shrink-0 text-right font-medium whitespace-nowrap text-foreground tabular-nums">
-                  Paling lambat pukul {settings.check_out_time} WIB
+                  Paling lambat pukul {settings.check_out_time} {tzAbbr}
                 </dd>
               </div>
               <div className="flex items-baseline justify-between gap-4 py-3.5">
@@ -179,7 +183,7 @@ export default async function GaleriPage() {
               </div>
               <div className="flex items-baseline justify-between gap-4 py-3.5">
                 <dt className="text-muted-foreground">
-                  Tarif Akhir Pekan ({weekendNightsLabel})
+                  Tarif Akhir Pekan ({weekendScheduleNote})
                 </dt>
                 <dd className="shrink-0 text-right font-semibold whitespace-nowrap text-foreground tabular-nums">
                   {formatRupiah(settings.weekend_price)} / malam

@@ -14,13 +14,23 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { addDaysIso } from "@/features/availability/calendar-utils";
-import { buildQuickAvailabilityHref } from "@/features/villa/villa-utils";
-import { formatRupiah, getTodayJakartaIso } from "@/lib/format";
+import {
+  buildQuickAvailabilityHref,
+  getTodayIsoInTimeZone,
+  safeAddDaysIso,
+  type QuickAvailabilityInvalidField,
+} from "@/features/villa/villa-utils";
+import { formatRupiah } from "@/lib/format";
+
+const AVAILABILITY_WINDOW_DAYS = 365;
+const FALLBACK_MAX_ISO_DATE = "9999-12-31";
+const ERROR_ELEMENT_ID = "quick-availability-error";
 
 interface QuickAvailabilityBarProps {
   maxGuests: number;
   startingPrice: number;
+  maxNightsOnline?: number;
+  timezone?: string;
 }
 
 const subscribeNoop = () => () => {};
@@ -28,6 +38,8 @@ const subscribeNoop = () => () => {};
 export function QuickAvailabilityBar({
   maxGuests,
   startingPrice,
+  maxNightsOnline,
+  timezone,
 }: QuickAvailabilityBarProps) {
   const router = useRouter();
   const safeMaxGuests = Math.max(1, maxGuests);
@@ -35,20 +47,26 @@ export function QuickAvailabilityBar({
 
   const todayIso = useSyncExternalStore(
     subscribeNoop,
-    () => getTodayJakartaIso(),
+    () => getTodayIsoInTimeZone(timezone),
     () => ""
   );
 
   const [checkIn, setCheckIn] = useState("");
   const [checkOut, setCheckOut] = useState("");
   const [guests, setGuests] = useState(String(defaultGuests));
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [errorState, setErrorState] = useState<{
+    message: string;
+    invalidField: QuickAvailabilityInvalidField;
+  } | null>(null);
 
-  const minCheckOut = checkIn
-    ? addDaysIso(checkIn, 1)
-    : todayIso
-      ? addDaysIso(todayIso, 1)
-      : undefined;
+  const maxCheckIn =
+    safeAddDaysIso(todayIso, AVAILABILITY_WINDOW_DAYS) ?? FALLBACK_MAX_ISO_DATE;
+  const maxCheckOut =
+    safeAddDaysIso(todayIso, AVAILABILITY_WINDOW_DAYS + 1) ??
+    FALLBACK_MAX_ISO_DATE;
+
+  const minCheckOut =
+    safeAddDaysIso(checkIn, 1) ?? safeAddDaysIso(todayIso, 1) ?? undefined;
 
   const guestOptions = Array.from({ length: safeMaxGuests }, (_, idx) =>
     String(idx + 1)
@@ -56,20 +74,19 @@ export function QuickAvailabilityBar({
 
   function handleCheckInChange(nextCheckIn: string) {
     setCheckIn(nextCheckIn);
-    setErrorMessage(null);
+    setErrorState(null);
 
     if (nextCheckIn && (!checkOut || checkOut <= nextCheckIn)) {
-      try {
-        setCheckOut(addDaysIso(nextCheckIn, 1));
-      } catch {
-        // Biarkan validasi saat submit jika input tanggal belum lengkap
+      const nextDay = safeAddDaysIso(nextCheckIn, 1);
+      if (nextDay) {
+        setCheckOut(nextDay);
       }
     }
   }
 
   function handleCheckOutChange(nextCheckOut: string) {
     setCheckOut(nextCheckOut);
-    setErrorMessage(null);
+    setErrorState(null);
   }
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -80,21 +97,29 @@ export function QuickAvailabilityBar({
       checkIn,
       checkOut,
       guests: Number.isNaN(parsedGuests) ? undefined : parsedGuests,
+      todayIso: todayIso || undefined,
+      maxCheckInIso: todayIso ? maxCheckIn : undefined,
+      maxNightsOnline,
     });
 
     if (!result.ok) {
-      setErrorMessage(result.error);
+      setErrorState({
+        message: result.error,
+        invalidField: result.invalidField,
+      });
       return;
     }
 
-    if (todayIso && checkIn && checkIn < todayIso) {
-      setErrorMessage("Tanggal check-in tidak boleh sebelum hari ini.");
-      return;
-    }
-
-    setErrorMessage(null);
+    setErrorState(null);
     router.push(result.href);
   }
+
+  const isCheckInInvalid =
+    errorState?.invalidField === "checkIn" ||
+    errorState?.invalidField === "both";
+  const isCheckOutInvalid =
+    errorState?.invalidField === "checkOut" ||
+    errorState?.invalidField === "both";
 
   return (
     <form
@@ -118,9 +143,16 @@ export function QuickAvailabilityBar({
       </div>
 
       <FieldGroup className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_10rem_auto] lg:items-end">
-        <Field data-invalid={Boolean(errorMessage) || undefined}>
-          <FieldLabel htmlFor="quick-check-in" className="text-xs text-muted-foreground">
-            <CalendarIcon aria-hidden={true} strokeWidth={1.5} className="size-3.5" />
+        <Field data-invalid={isCheckInInvalid || undefined}>
+          <FieldLabel
+            htmlFor="quick-check-in"
+            className="text-xs text-muted-foreground"
+          >
+            <CalendarIcon
+              aria-hidden={true}
+              strokeWidth={1.5}
+              className="size-3.5"
+            />
             Check-in
           </FieldLabel>
           <Input
@@ -129,15 +161,24 @@ export function QuickAvailabilityBar({
             type="date"
             value={checkIn}
             min={todayIso || undefined}
+            max={maxCheckIn}
             onChange={(event) => handleCheckInChange(event.target.value)}
-            aria-invalid={Boolean(errorMessage) || undefined}
+            aria-invalid={isCheckInInvalid || undefined}
+            aria-describedby={isCheckInInvalid ? ERROR_ELEMENT_ID : undefined}
             className="h-10 tabular-nums"
           />
         </Field>
 
-        <Field data-invalid={Boolean(errorMessage) || undefined}>
-          <FieldLabel htmlFor="quick-check-out" className="text-xs text-muted-foreground">
-            <CalendarIcon aria-hidden={true} strokeWidth={1.5} className="size-3.5" />
+        <Field data-invalid={isCheckOutInvalid || undefined}>
+          <FieldLabel
+            htmlFor="quick-check-out"
+            className="text-xs text-muted-foreground"
+          >
+            <CalendarIcon
+              aria-hidden={true}
+              strokeWidth={1.5}
+              className="size-3.5"
+            />
             Check-out
           </FieldLabel>
           <Input
@@ -146,15 +187,24 @@ export function QuickAvailabilityBar({
             type="date"
             value={checkOut}
             min={minCheckOut}
+            max={maxCheckOut}
             onChange={(event) => handleCheckOutChange(event.target.value)}
-            aria-invalid={Boolean(errorMessage) || undefined}
+            aria-invalid={isCheckOutInvalid || undefined}
+            aria-describedby={isCheckOutInvalid ? ERROR_ELEMENT_ID : undefined}
             className="h-10 tabular-nums"
           />
         </Field>
 
         <Field>
-          <FieldLabel htmlFor="quick-guests" className="text-xs text-muted-foreground">
-            <UsersIcon aria-hidden={true} strokeWidth={1.5} className="size-3.5" />
+          <FieldLabel
+            htmlFor="quick-guests"
+            className="text-xs text-muted-foreground"
+          >
+            <UsersIcon
+              aria-hidden={true}
+              strokeWidth={1.5}
+              className="size-3.5"
+            />
             Jumlah Tamu
           </FieldLabel>
           <Select
@@ -202,7 +252,9 @@ export function QuickAvailabilityBar({
         </Button>
       </FieldGroup>
 
-      {errorMessage ? <FieldError>{errorMessage}</FieldError> : null}
+      {errorState ? (
+        <FieldError id={ERROR_ELEMENT_ID}>{errorState.message}</FieldError>
+      ) : null}
     </form>
   );
 }

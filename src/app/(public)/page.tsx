@@ -13,7 +13,6 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
-import { formatWeekendNightsLabel } from "@/features/availability/calendar-utils";
 import { FacilityHairlineList } from "@/features/villa/components/facility-hairline-list";
 import { GalleryPreviewGrid } from "@/features/villa/components/gallery-preview-grid";
 import { QuickAvailabilityBar } from "@/features/villa/components/quick-availability-bar";
@@ -25,7 +24,10 @@ import {
   buildGalleryInquiryWhatsAppUrl,
   buildGeneralInquiryWhatsAppUrl,
   extractShortLocation,
+  formatWeekdayScheduleNote,
+  formatWeekendScheduleNote,
   getFeaturedFacilities,
+  getIndonesianTimeZoneAbbr,
   getStartingNightlyPrice,
   resolveHeroAndPreviewPhotos,
   splitPolicyItems,
@@ -74,7 +76,13 @@ export default async function HomePage() {
   const storyParagraphs = splitTextBlocks(settings.full_description);
   const bookingPolicyItems = splitPolicyItems(settings.booking_policy);
   const bookingPolicyPreview = bookingPolicyItems.slice(0, 3);
-  const weekendNightsLabel = formatWeekendNightsLabel(settings.weekend_nights);
+  const tzAbbr = getIndonesianTimeZoneAbbr(settings.timezone);
+  const weekdayScheduleNote = formatWeekdayScheduleNote(
+    settings.weekend_nights
+  );
+  const weekendScheduleNote = formatWeekendScheduleNote(
+    settings.weekend_nights
+  );
   const generalWhatsAppUrl = buildGeneralInquiryWhatsAppUrl(
     settings.whatsapp_number,
     settings.name
@@ -201,6 +209,8 @@ export default async function HomePage() {
           <QuickAvailabilityBar
             maxGuests={settings.max_guests}
             startingPrice={startingPrice}
+            maxNightsOnline={settings.max_nights_online}
+            timezone={settings.timezone}
           />
         </div>
       </section>
@@ -210,7 +220,7 @@ export default async function HomePage() {
         <div className="mx-auto grid w-full max-w-6xl gap-10 px-5 sm:px-8 lg:grid-cols-12 lg:gap-14">
           <div className="flex flex-col gap-6 lg:col-span-5">
             <div className="flex flex-col gap-3">
-              <h2 className="type-section text-foreground">
+              <h2 className="type-section text-balance text-foreground">
                 Tentang {settings.name}
               </h2>
               <p className="text-base leading-relaxed text-foreground/90">
@@ -241,7 +251,7 @@ export default async function HomePage() {
               <div className="flex items-baseline justify-between gap-4 py-3">
                 <dt className="text-muted-foreground">Jam Check-in / Out</dt>
                 <dd className="text-right font-medium text-foreground tabular-nums">
-                  {settings.check_in_time} / {settings.check_out_time} WIB
+                  {settings.check_in_time} / {settings.check_out_time} {tzAbbr}
                 </dd>
               </div>
             </dl>
@@ -369,7 +379,7 @@ export default async function HomePage() {
                     Tarif Hari Kerja (Weekday)
                   </span>
                   <span className="text-xs text-muted-foreground">
-                    Malam selain {weekendNightsLabel}
+                    {weekdayScheduleNote}
                   </span>
                 </div>
                 <p className="text-xl font-semibold text-foreground tabular-nums">
@@ -387,7 +397,7 @@ export default async function HomePage() {
                     Tarif Akhir Pekan (Weekend)
                   </span>
                   <span className="text-xs text-muted-foreground">
-                    Malam {weekendNightsLabel}
+                    {weekendScheduleNote}
                   </span>
                 </div>
                 <p className="text-xl font-semibold text-foreground tabular-nums">
@@ -428,8 +438,8 @@ export default async function HomePage() {
                     />
                     Check-in
                   </span>
-                  <p className="text-base font-semibold text-foreground tabular-nums">
-                    Mulai {settings.check_in_time} WIB
+                  <p className="text-sm font-semibold whitespace-nowrap text-foreground tabular-nums sm:text-base">
+                    Mulai {settings.check_in_time} {tzAbbr}
                   </p>
                 </div>
 
@@ -442,8 +452,8 @@ export default async function HomePage() {
                     />
                     Check-out
                   </span>
-                  <p className="text-base font-semibold text-foreground tabular-nums">
-                    Maks. {settings.check_out_time} WIB
+                  <p className="text-sm font-semibold whitespace-nowrap text-foreground tabular-nums sm:text-base">
+                    Maks. {settings.check_out_time} {tzAbbr}
                   </p>
                 </div>
               </div>

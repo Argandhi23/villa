@@ -325,7 +325,7 @@ export function BookingFlowClient({
           </Alert>
         ) : null}
 
-        <div ref={calendarSectionRef} className="scroll-mt-6">
+        <div ref={calendarSectionRef} className="scroll-mt-24">
           <AvailabilityCalendar
             todayIso={availability.todayIso}
             rangeTo={availability.rangeTo}
@@ -361,7 +361,7 @@ export function BookingFlowClient({
       </div>
 
       {/* Langkah 2 (Kiri Bawah di Desktop, Ketiga di Mobile): Formulir Data Tamu */}
-      <div ref={formSectionRef} className="scroll-mt-6 lg:col-span-7 lg:col-start-1">
+      <div ref={formSectionRef} className="scroll-mt-24 lg:col-span-7 lg:col-start-1">
         <GuestBookingForm
           formId={BOOKING_FORM_ID}
           settings={settings}

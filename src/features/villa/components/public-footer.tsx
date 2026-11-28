@@ -13,6 +13,8 @@ import type { PublicVillaSettings } from "@/features/villa/types";
 import {
   buildGeneralInquiryWhatsAppUrl,
   buildInstagramUrl,
+  getIndonesianTimeZoneAbbr,
+  getTodayIsoInTimeZone,
   sanitizeExternalUrl,
 } from "@/features/villa/villa-utils";
 
@@ -27,7 +29,8 @@ export function PublicFooter({ settings }: PublicFooterProps) {
     ? buildGeneralInquiryWhatsAppUrl(settings.whatsapp_number, settings.name)
     : null;
   const instagramUrl = buildInstagramUrl(settings?.instagram_handle);
-  const currentYear = new Date().getFullYear();
+  const tzAbbr = getIndonesianTimeZoneAbbr(settings?.timezone);
+  const currentYear = getTodayIsoInTimeZone(settings?.timezone).slice(0, 4);
 
   return (
     <footer className="border-t border-border bg-secondary pt-14 pb-28 text-foreground md:pb-14">
@@ -156,8 +159,8 @@ export function PublicFooter({ settings }: PublicFooterProps) {
                     className="size-4 shrink-0 text-primary"
                   />
                   <span>
-                    Check-in {settings.check_in_time} WIB &bull; Check-out{" "}
-                    {settings.check_out_time} WIB
+                    Check-in {settings.check_in_time} {tzAbbr} &bull; Check-out{" "}
+                    {settings.check_out_time} {tzAbbr}
                   </span>
                 </li>
               ) : null}

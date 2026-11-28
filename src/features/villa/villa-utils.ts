@@ -1,4 +1,9 @@
-import { parseIsoDateStrict } from "@/lib/format";
+import {
+  addDaysIso,
+  diffDaysIso,
+  formatWeekendNightsLabel,
+} from "@/features/availability/calendar-utils";
+import { getTodayJakartaIso, parseIsoDateStrict } from "@/lib/format";
 import { buildWhatsAppUrl } from "@/lib/whatsapp";
 import type {
   GalleryCategory,
@@ -289,16 +294,131 @@ export function buildGalleryInquiryWhatsAppUrl(
 }
 
 /**
- * Membangun URL tujuan `/booking` dari Quick Availability Bar.
+ * Mengembalikan singkatan zona waktu Indonesia (WIB / WITA / WIT) dari IANA timezone.
+ */
+export function getIndonesianTimeZoneAbbr(
+  timeZone?: string | null
+): "WIB" | "WITA" | "WIT" {
+  const normalized = timeZone?.trim();
+  if (normalized === "Asia/Makassar" || normalized === "Asia/Ujung_Pandang") {
+    return "WITA";
+  }
+  if (normalized === "Asia/Jayapura") {
+    return "WIT";
+  }
+  return "WIB";
+}
+
+/**
+ * Mengembalikan tanggal hari ini (YYYY-MM-DD) berdasarkan zona waktu villa
+ * dengan fallback aman ke Asia/Jakarta.
+ */
+export function getTodayIsoInTimeZone(
+  timeZone?: string | null,
+  now: Date = new Date()
+): string {
+  const resolvedZone = timeZone?.trim();
+  if (!resolvedZone || resolvedZone === "Asia/Jakarta") {
+    return getTodayJakartaIso(now);
+  }
+
+  try {
+    const parts = new Intl.DateTimeFormat("en-CA", {
+      timeZone: resolvedZone,
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    }).formatToParts(now);
+
+    const year = parts.find((part) => part.type === "year")?.value;
+    const month = parts.find((part) => part.type === "month")?.value;
+    const day = parts.find((part) => part.type === "day")?.value;
+    if (year && month && day) {
+      return `${year}-${month}-${day}`;
+    }
+  } catch {
+    // Fallback aman ke Asia/Jakarta
+  }
+
+  return getTodayJakartaIso(now);
+}
+
+/**
+ * Menambahkan hari pada tanggal ISO secara aman tanpa pernah melempar error render.
+ */
+export function safeAddDaysIso(
+  isoDate: string | null | undefined,
+  days: number
+): string | null {
+  if (!isoDate || !parseIsoDateStrict(isoDate)) {
+    return null;
+  }
+  try {
+    return addDaysIso(isoDate, days);
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Membangun keterangan malam hari kerja (weekday) yang natural untuk segala konfigurasi `weekend_nights`.
+ */
+export function formatWeekdayScheduleNote(
+  weekendNights: readonly number[]
+): string {
+  const uniqueValid = Array.from(
+    new Set(weekendNights.filter((day) => Number.isInteger(day) && day >= 0 && day <= 6))
+  );
+  if (uniqueValid.length === 0) {
+    return "Berlaku untuk seluruh malam";
+  }
+  if (uniqueValid.length >= 7) {
+    return "Seluruh malam menggunakan tarif akhir pekan";
+  }
+  return `Malam selain ${formatWeekendNightsLabel(uniqueValid)}`;
+}
+
+/**
+ * Membangun keterangan malam akhir pekan (weekend) yang natural untuk segala konfigurasi `weekend_nights`.
+ */
+export function formatWeekendScheduleNote(
+  weekendNights: readonly number[]
+): string {
+  const uniqueValid = Array.from(
+    new Set(weekendNights.filter((day) => Number.isInteger(day) && day >= 0 && day <= 6))
+  );
+  if (uniqueValid.length === 0) {
+    return "Belum ada malam akhir pekan aktif";
+  }
+  if (uniqueValid.length >= 7) {
+    return "Berlaku setiap malam";
+  }
+  return `Malam ${formatWeekendNightsLabel(uniqueValid)}`;
+}
+
+export type QuickAvailabilityInvalidField = "checkIn" | "checkOut" | "both";
+
+export type QuickAvailabilityResult =
+  | { ok: true; href: string }
+  | { ok: false; error: string; invalidField: QuickAvailabilityInvalidField };
+
+/**
+ * Membangun URL tujuan `/booking` dari Quick Availability Bar dengan validasi penuh.
  */
 export function buildQuickAvailabilityHref(params: {
   checkIn?: string;
   checkOut?: string;
   guests?: number;
-}): { ok: true; href: string } | { ok: false; error: string } {
+  todayIso?: string;
+  maxCheckInIso?: string;
+  maxNightsOnline?: number;
+}): QuickAvailabilityResult {
   const checkIn = params.checkIn?.trim() ?? "";
   const checkOut = params.checkOut?.trim() ?? "";
   const guests = params.guests;
+  const todayIso = params.todayIso?.trim() ?? "";
+  const maxCheckInIso = params.maxCheckInIso?.trim() ?? "";
+  const maxNightsOnline = params.maxNightsOnline;
 
   const query = new URLSearchParams();
 
@@ -306,6 +426,7 @@ export function buildQuickAvailabilityHref(params: {
     return {
       ok: false,
       error: "Format tanggal check-in tidak valid.",
+      invalidField: "checkIn",
     };
   }
 
@@ -313,6 +434,7 @@ export function buildQuickAvailabilityHref(params: {
     return {
       ok: false,
       error: "Format tanggal check-out tidak valid.",
+      invalidField: "checkOut",
     };
   }
 
@@ -320,14 +442,64 @@ export function buildQuickAvailabilityHref(params: {
     return {
       ok: false,
       error: "Pilih tanggal check-in terlebih dahulu sebelum memilih check-out.",
+      invalidField: "checkIn",
     };
   }
 
-  if (checkIn && checkOut && checkOut <= checkIn) {
+  if (todayIso && parseIsoDateStrict(todayIso) && checkIn && checkIn < todayIso) {
     return {
       ok: false,
-      error: "Tanggal check-out harus setelah tanggal check-in.",
+      error: "Tanggal check-in tidak boleh sebelum hari ini.",
+      invalidField: "checkIn",
     };
+  }
+
+  if (
+    maxCheckInIso &&
+    parseIsoDateStrict(maxCheckInIso) &&
+    checkIn &&
+    checkIn > maxCheckInIso
+  ) {
+    return {
+      ok: false,
+      error:
+        "Tanggal check-in berada di luar jendela pemesanan online (maksimal 12 bulan ke depan).",
+      invalidField: "checkIn",
+    };
+  }
+
+  if (checkIn && checkOut) {
+    if (checkOut <= checkIn) {
+      return {
+        ok: false,
+        error: "Tanggal check-out harus setelah tanggal check-in.",
+        invalidField: "checkOut",
+      };
+    }
+
+    const maxCheckOutIso = safeAddDaysIso(maxCheckInIso, 1);
+    if (maxCheckOutIso && checkOut > maxCheckOutIso) {
+      return {
+        ok: false,
+        error:
+          "Tanggal check-out berada di luar jendela pemesanan online (maksimal 12 bulan ke depan).",
+        invalidField: "checkOut",
+      };
+    }
+
+    const nights = diffDaysIso(checkIn, checkOut);
+    if (
+      typeof maxNightsOnline === "number" &&
+      Number.isInteger(maxNightsOnline) &&
+      maxNightsOnline >= 1 &&
+      nights > maxNightsOnline
+    ) {
+      return {
+        ok: false,
+        error: `Maksimal lama menginap per pemesanan online adalah ${maxNightsOnline} malam.`,
+        invalidField: "checkOut",
+      };
+    }
   }
 
   if (checkIn) {

@@ -3,7 +3,6 @@ import Link from "next/link";
 import { ArrowRightIcon, CameraIcon, MessageCircleIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { PublicVillaGalleryItem } from "@/features/villa/types";
-import { getGalleryCategoryLabel } from "@/features/villa/villa-utils";
 
 interface GalleryPreviewGridProps {
   photos: PublicVillaGalleryItem[];
@@ -42,7 +41,7 @@ export function GalleryPreviewGrid({
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="flex shrink-0 flex-wrap items-center gap-3 lg:flex-nowrap">
           <Button
             variant="outline"
             size="default"
@@ -80,6 +79,7 @@ export function GalleryPreviewGrid({
     return (
       <Link
         href="/galeri"
+        aria-label={`Buka galeri foto ${villaName} — ${single.alt_text}`}
         className="group block overflow-hidden rounded-lg border border-border bg-secondary focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/35"
       >
         <div className="relative aspect-16/9 w-full overflow-hidden">
@@ -95,16 +95,50 @@ export function GalleryPreviewGrid({
     );
   }
 
-  const [leadPhoto, ...supportingPhotos] = photos;
   const remainingCount = Math.max(0, totalCount - photos.length);
+
+  if (photos.length === 2) {
+    return (
+      <div className="flex flex-col gap-4">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+          {photos.map((photo) => (
+            <Link
+              key={photo.id}
+              href="/galeri"
+              aria-label={`Buka galeri foto ${villaName} — ${photo.alt_text}`}
+              className="group relative aspect-4/3 overflow-hidden rounded-lg border border-border bg-secondary focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/35"
+            >
+              <Image
+                src={photo.public_url}
+                alt={photo.alt_text}
+                fill
+                sizes="(min-width: 1200px) 560px, (min-width: 768px) 48vw, calc(100vw - 40px)"
+                className="object-cover transition-transform duration-300 group-hover:scale-[1.02]"
+              />
+            </Link>
+          ))}
+        </div>
+
+        {remainingCount > 0 ? (
+          <p className="text-right text-xs text-muted-foreground tabular-nums">
+            +{remainingCount} foto lainnya tersedia di halaman Galeri
+          </p>
+        ) : null}
+      </div>
+    );
+  }
+
+  const [leadPhoto, ...supportingPhotos] = photos;
+  const isTwoSupporting = supportingPhotos.length === 2;
+  const isThreeSupporting = supportingPhotos.length === 3;
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-12">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-12 md:items-stretch">
         <Link
           href="/galeri"
-          aria-label={`Lihat galeri foto ${villaName} — ${leadPhoto.alt_text}`}
-          className="group relative aspect-4/3 overflow-hidden rounded-lg border border-border bg-secondary md:col-span-7 md:aspect-auto md:min-h-104 focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/35"
+          aria-label={`Buka galeri foto ${villaName} — ${leadPhoto.alt_text}`}
+          className="group relative aspect-4/3 overflow-hidden rounded-lg border border-border bg-secondary md:col-span-7 md:aspect-auto md:h-full focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/35"
         >
           <Image
             src={leadPhoto.public_url}
@@ -117,27 +151,40 @@ export function GalleryPreviewGrid({
 
         <div
           className={
-            supportingPhotos.length === 1
-              ? "grid grid-cols-1 gap-4 md:col-span-5"
+            isTwoSupporting
+              ? "grid grid-cols-2 gap-4 md:col-span-5 md:grid-cols-1"
               : "grid grid-cols-2 gap-4 md:col-span-5"
           }
         >
-          {supportingPhotos.map((photo) => (
-            <Link
-              key={photo.id}
-              href="/galeri"
-              aria-label={`Lihat galeri kategori ${getGalleryCategoryLabel(photo.category)} — ${photo.alt_text}`}
-              className="group relative aspect-4/3 overflow-hidden rounded-lg border border-border bg-secondary focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/35"
-            >
-              <Image
-                src={photo.public_url}
-                alt={photo.alt_text}
-                fill
-                sizes="(min-width: 1200px) 220px, (min-width: 768px) 22vw, calc(50vw - 28px)"
-                className="object-cover transition-transform duration-300 group-hover:scale-[1.02]"
-              />
-            </Link>
-          ))}
+          {supportingPhotos.map((photo, index) => {
+            const isWideFirstOfThree = isThreeSupporting && index === 0;
+            return (
+              <Link
+                key={photo.id}
+                href="/galeri"
+                aria-label={`Buka galeri foto ${villaName} — ${photo.alt_text}`}
+                className={
+                  isWideFirstOfThree
+                    ? "group relative col-span-2 aspect-16/9 overflow-hidden rounded-lg border border-border bg-secondary focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/35"
+                    : isTwoSupporting
+                      ? "group relative aspect-4/3 overflow-hidden rounded-lg border border-border bg-secondary md:aspect-16/10 focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/35"
+                      : "group relative aspect-4/3 overflow-hidden rounded-lg border border-border bg-secondary focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/35"
+                }
+              >
+                <Image
+                  src={photo.public_url}
+                  alt={photo.alt_text}
+                  fill
+                  sizes={
+                    isWideFirstOfThree || isTwoSupporting
+                      ? "(min-width: 1200px) 460px, (min-width: 768px) 42vw, calc(100vw - 40px)"
+                      : "(min-width: 1200px) 220px, (min-width: 768px) 22vw, calc(50vw - 28px)"
+                  }
+                  className="object-cover transition-transform duration-300 group-hover:scale-[1.02]"
+                />
+              </Link>
+            );
+          })}
         </div>
       </div>
 

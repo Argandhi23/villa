@@ -144,7 +144,7 @@ const fetchCachedVillaGallery = unstable_cache(
 
     const items: PublicVillaGalleryItem[] = [];
     for (const row of data ?? []) {
-      const storagePath = row.storage_path?.trim();
+      const storagePath = row.storage_path?.trim().replace(/^\/+/, "");
       if (!storagePath) {
         continue;
       }

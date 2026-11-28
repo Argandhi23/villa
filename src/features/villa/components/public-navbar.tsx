@@ -106,7 +106,7 @@ export function PublicNavbar({ villaName, whatsappUrl }: PublicNavbarProps) {
                 <Button
                   type="button"
                   variant="outline"
-                  size="icon-sm"
+                  size="icon-lg"
                   aria-label="Buka menu navigasi"
                 />
               }

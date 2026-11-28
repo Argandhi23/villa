@@ -11,10 +11,15 @@ import {
   buildQuickAvailabilityHref,
   extractShortLocation,
   filterGalleryPhotos,
+  formatWeekdayScheduleNote,
+  formatWeekendScheduleNote,
   getFeaturedFacilities,
   getGalleryCategoryLabel,
+  getIndonesianTimeZoneAbbr,
   getStartingNightlyPrice,
+  getTodayIsoInTimeZone,
   resolveHeroAndPreviewPhotos,
+  safeAddDaysIso,
   sanitizeExternalUrl,
   splitPolicyItems,
   splitTextBlocks,
@@ -258,7 +263,70 @@ describe("text, url, and quick availability helpers", () => {
       buildQuickAvailabilityHref({
         checkIn: "2026-02-30",
         checkOut: "2026-03-02",
-      }).ok
-    ).toBe(false);
+      })
+    ).toMatchObject({ ok: false, invalidField: "checkIn" });
+
+    // 5-digit year (bisa diketik di <input type="date"> Chromium) ditolak aman tanpa throw
+    expect(
+      buildQuickAvailabilityHref({
+        checkIn: "20266-12-20",
+        checkOut: "2026-12-22",
+      })
+    ).toMatchObject({ ok: false, invalidField: "checkIn" });
+
+    // Tanggal lampau ditolak dengan field checkIn
+    expect(
+      buildQuickAvailabilityHref({
+        checkIn: "2026-11-20",
+        checkOut: "2026-11-22",
+        todayIso: "2026-11-28",
+      })
+    ).toMatchObject({ ok: false, invalidField: "checkIn" });
+
+    // Melebihi jendela 12 bulan & melebihi maxNightsOnline ditolak
+    expect(
+      buildQuickAvailabilityHref({
+        checkIn: "2028-01-01",
+        checkOut: "2028-01-03",
+        todayIso: "2026-11-28",
+        maxCheckInIso: "2027-11-28",
+      })
+    ).toMatchObject({ ok: false, invalidField: "checkIn" });
+
+    expect(
+      buildQuickAvailabilityHref({
+        checkIn: "2026-12-01",
+        checkOut: "2027-01-15",
+        todayIso: "2026-11-28",
+        maxNightsOnline: 30,
+      })
+    ).toMatchObject({ ok: false, invalidField: "checkOut" });
+  });
+
+  it("menangani safeAddDaysIso, zona waktu Indonesia, dan keterangan jadwal weekend ekstrem", () => {
+    expect(safeAddDaysIso("2026-12-20", 1)).toBe("2026-12-21");
+    expect(safeAddDaysIso("20266-12-20", 1)).toBeNull();
+    expect(safeAddDaysIso("", 1)).toBeNull();
+
+    expect(getIndonesianTimeZoneAbbr("Asia/Jakarta")).toBe("WIB");
+    expect(getIndonesianTimeZoneAbbr("Asia/Makassar")).toBe("WITA");
+    expect(getIndonesianTimeZoneAbbr("Asia/Jayapura")).toBe("WIT");
+    expect(getIndonesianTimeZoneAbbr(null)).toBe("WIB");
+
+    const sampleUtc = new Date("2026-11-28T16:30:00Z"); // 23:30 WIB, 00:30 (+1 hari) WITA
+    expect(getTodayIsoInTimeZone("Asia/Jakarta", sampleUtc)).toBe("2026-11-28");
+    expect(getTodayIsoInTimeZone("Asia/Makassar", sampleUtc)).toBe("2026-11-29");
+    expect(getTodayIsoInTimeZone("Invalid/Zone", sampleUtc)).toBe("2026-11-28");
+
+    expect(formatWeekdayScheduleNote([5, 6])).toBe("Malam selain Jumat & Sabtu");
+    expect(formatWeekendScheduleNote([5, 6])).toBe("Malam Jumat & Sabtu");
+    expect(formatWeekdayScheduleNote([])).toBe("Berlaku untuk seluruh malam");
+    expect(formatWeekendScheduleNote([])).toBe("Belum ada malam akhir pekan aktif");
+    expect(formatWeekdayScheduleNote([0, 1, 2, 3, 4, 5, 6])).toBe(
+      "Seluruh malam menggunakan tarif akhir pekan"
+    );
+    expect(formatWeekendScheduleNote([0, 1, 2, 3, 4, 5, 6])).toBe(
+      "Berlaku setiap malam"
+    );
   });
 });
