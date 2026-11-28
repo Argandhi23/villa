@@ -76,6 +76,42 @@ export function BookingFlowClient({
   const [receipt, setReceipt] = useState<GuestBookingReceipt | null>(null);
 
   const calendarSectionRef = useRef<HTMLDivElement | null>(null);
+  const formSectionRef = useRef<HTMLDivElement | null>(null);
+
+  function focusFirstInvalidField(errors: Record<string, string[]>) {
+    if (errors.checkIn || errors.checkOut) {
+      calendarSectionRef.current?.scrollIntoView({
+        behavior: "smooth",
+        block: "start",
+      });
+      return;
+    }
+
+    const fieldSelectorOrder: Array<[string, string]> = [
+      ["fullName", "#booking-full-name"],
+      ["whatsapp", "#booking-whatsapp"],
+      ["email", "#booking-email"],
+      ["guestCount", "#booking-guest-count"],
+      ["specialRequests", "#booking-special-requests"],
+      ["agreePolicy", '[data-testid="booking-agree-policy-control"]'],
+    ];
+
+    for (const [key, selector] of fieldSelectorOrder) {
+      if (errors[key]?.length) {
+        const el = document.querySelector<HTMLElement>(selector);
+        if (el) {
+          el.scrollIntoView({ behavior: "smooth", block: "center" });
+          el.focus({ preventScroll: true });
+          return;
+        }
+      }
+    }
+
+    formSectionRef.current?.scrollIntoView({
+      behavior: "smooth",
+      block: "start",
+    });
+  }
 
   const pricing = useMemo(() => {
     if (!checkIn || !checkOut) {
@@ -197,15 +233,18 @@ export function BookingFlowClient({
         }
       }
       setFieldErrors(nextFieldErrors);
+      focusFirstInvalidField(nextFieldErrors);
       return;
     }
 
     if (formValues.guestCount > settings.max_guests) {
-      setFieldErrors({
+      const nextFieldErrors = {
         guestCount: [
           `Jumlah tamu maksimal ${settings.max_guests} orang untuk seluruh unit villa.`,
         ],
-      });
+      };
+      setFieldErrors(nextFieldErrors);
+      focusFirstInvalidField(nextFieldErrors);
       return;
     }
 
@@ -229,6 +268,13 @@ export function BookingFlowClient({
           setCheckOut(null);
           await refreshAvailability();
           calendarSectionRef.current?.scrollIntoView({
+            behavior: "smooth",
+            block: "start",
+          });
+        } else if (result.fieldErrors && Object.keys(result.fieldErrors).length > 0) {
+          focusFirstInvalidField(result.fieldErrors);
+        } else {
+          formSectionRef.current?.scrollIntoView({
             behavior: "smooth",
             block: "start",
           });
@@ -315,7 +361,7 @@ export function BookingFlowClient({
       </div>
 
       {/* Langkah 2 (Kiri Bawah di Desktop, Ketiga di Mobile): Formulir Data Tamu */}
-      <div className="lg:col-span-7 lg:col-start-1">
+      <div ref={formSectionRef} className="scroll-mt-6 lg:col-span-7 lg:col-start-1">
         <GuestBookingForm
           formId={BOOKING_FORM_ID}
           settings={settings}

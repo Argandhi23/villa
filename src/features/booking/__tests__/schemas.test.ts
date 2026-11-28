@@ -37,8 +37,16 @@ describe("guestBookingSchema", () => {
     const invalidDate = guestBookingSchema.safeParse({
       ...validPayload,
       checkIn: "2026-02-30",
+      checkOut: "bukan-tanggal",
     });
     expect(invalidDate.success).toBe(false);
+    if (!invalidDate.success) {
+      const checkOutIssues = invalidDate.error.issues.filter(
+        (issue) => issue.path[0] === "checkOut"
+      );
+      expect(checkOutIssues).toHaveLength(1);
+      expect(checkOutIssues[0]?.message).toBe("Tanggal check-out tidak valid.");
+    }
   });
 
   it("menolak nomor WhatsApp tidak valid, email tidak valid, catatan > 500 karakter, dan checkbox belum dicentang", () => {

@@ -6,6 +6,8 @@ import { formatDateTimeWib } from "@/lib/format";
 
 interface HoldCountdownProps {
   holdExpiresAt: string;
+  /** Timestamp server/DB saat data dibuat agar sisa waktu kebal terhadap perbedaan jam perangkat klien. */
+  serverNow?: string;
   timeZone?: string;
 }
 
@@ -20,32 +22,57 @@ function formatRemainingDuration(ms: number): string {
 
 export function HoldCountdown({
   holdExpiresAt,
+  serverNow,
   timeZone = "Asia/Jakarta",
 }: HoldCountdownProps) {
   const targetMs = new Date(holdExpiresAt).getTime();
-  const [remainingMs, setRemainingMs] = useState<number | null>(null);
+  const parsedServerNowMs = serverNow ? new Date(serverNow).getTime() : NaN;
+  const hasValidServerAnchor =
+    !Number.isNaN(targetMs) && !Number.isNaN(parsedServerNowMs);
+
+  const [remainingMs, setRemainingMs] = useState<number | null>(() => {
+    if (hasValidServerAnchor) {
+      return Math.max(0, targetMs - parsedServerNowMs);
+    }
+    return null;
+  });
 
   useEffect(() => {
     if (Number.isNaN(targetMs)) {
       return;
     }
 
+    const baseRemainingMs = hasValidServerAnchor
+      ? Math.max(0, targetMs - parsedServerNowMs)
+      : Math.max(0, targetMs - Date.now());
+    const anchorPerfMs = performance.now();
+
     const update = () => {
-      setRemainingMs(Math.max(0, targetMs - Date.now()));
+      const elapsedMs = performance.now() - anchorPerfMs;
+      setRemainingMs(Math.max(0, Math.round(baseRemainingMs - elapsedMs)));
     };
 
-    update();
     const intervalId = setInterval(update, 1000);
+    if (!hasValidServerAnchor) {
+      // Jadwalkan pembaruan segera tanpa setState sinkron di body effect
+      const rafId = requestAnimationFrame(update);
+      return () => {
+        cancelAnimationFrame(rafId);
+        clearInterval(intervalId);
+      };
+    }
+
     return () => clearInterval(intervalId);
-  }, [targetMs]);
+  }, [hasValidServerAnchor, parsedServerNowMs, targetMs]);
 
   const deadlineText = formatDateTimeWib(holdExpiresAt, timeZone);
   const isExpired = remainingMs !== null && remainingMs <= 0;
 
   return (
     <div
-      role="status"
-      aria-live="polite"
+      role="timer"
+      aria-live="off"
+      data-testid="hold-countdown"
       className="flex flex-col gap-1.5 rounded-lg border border-status-pending-border bg-status-pending px-4 py-3.5 text-status-pending-foreground"
     >
       <div className="flex items-center gap-2 text-xs font-medium tracking-wide uppercase">
@@ -54,7 +81,7 @@ export function HoldCountdown({
       </div>
 
       {isExpired ? (
-        <p className="text-sm font-semibold">
+        <p role="status" aria-live="polite" className="text-sm font-semibold">
           Batas waktu penahanan jadwal telah berakhir. Silakan periksa status
           pesanan atau ajukan pemesanan kembali.
         </p>

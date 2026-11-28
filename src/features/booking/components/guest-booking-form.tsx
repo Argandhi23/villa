@@ -199,7 +199,10 @@ export function GuestBookingForm({
 
           <FieldGroup>
             <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
-              <Field data-invalid={Boolean(fullNameError) || undefined}>
+              <Field
+                data-invalid={Boolean(fullNameError) || undefined}
+                data-disabled={isSubmitting || undefined}
+              >
                 <FieldLabel htmlFor="booking-full-name">
                   Nama Lengkap <span className="text-destructive">*</span>
                 </FieldLabel>
@@ -223,7 +226,10 @@ export function GuestBookingForm({
                 ) : null}
               </Field>
 
-              <Field data-invalid={Boolean(whatsappError) || undefined}>
+              <Field
+                data-invalid={Boolean(whatsappError) || undefined}
+                data-disabled={isSubmitting || undefined}
+              >
                 <FieldLabel htmlFor="booking-whatsapp">
                   Nomor WhatsApp <span className="text-destructive">*</span>
                 </FieldLabel>
@@ -253,7 +259,10 @@ export function GuestBookingForm({
             </div>
 
             <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
-              <Field data-invalid={Boolean(emailError) || undefined}>
+              <Field
+                data-invalid={Boolean(emailError) || undefined}
+                data-disabled={isSubmitting || undefined}
+              >
                 <FieldLabel htmlFor="booking-email">
                   Email{" "}
                   <span className="font-normal text-muted-foreground">
@@ -277,7 +286,10 @@ export function GuestBookingForm({
                 {emailError ? <FieldError>{emailError}</FieldError> : null}
               </Field>
 
-              <Field data-invalid={Boolean(guestCountError) || undefined}>
+              <Field
+                data-invalid={Boolean(guestCountError) || undefined}
+                data-disabled={isSubmitting || undefined}
+              >
                 <FieldLabel htmlFor="booking-guest-count">
                   Jumlah Tamu <span className="text-destructive">*</span>
                 </FieldLabel>
@@ -323,7 +335,10 @@ export function GuestBookingForm({
               </Field>
             </div>
 
-            <Field data-invalid={Boolean(specialRequestsError) || undefined}>
+            <Field
+              data-invalid={Boolean(specialRequestsError) || undefined}
+              data-disabled={isSubmitting || undefined}
+            >
               <div className="flex items-center justify-between gap-2">
                 <FieldLabel htmlFor="booking-special-requests">
                   Permintaan Khusus{" "}
@@ -382,9 +397,11 @@ export function GuestBookingForm({
           <Field
             orientation="horizontal"
             data-invalid={Boolean(agreePolicyError) || undefined}
+            data-disabled={isSubmitting || undefined}
           >
             <Checkbox
               id="booking-agree-policy"
+              data-testid="booking-agree-policy-control"
               checked={values.agreePolicy}
               disabled={isSubmitting}
               aria-invalid={Boolean(agreePolicyError) || undefined}

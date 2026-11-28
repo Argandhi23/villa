@@ -157,6 +157,65 @@ export function buildMonthGrid(ym: YearMonth): Array<CalendarMonthCell | null> {
 }
 
 /**
+ * Mengelompokkan sel kalender 1 bulan menjadi array baris minggu (masing-masing 7 sel)
+ * agar struktur WAI-ARIA `grid` -> `row` -> `gridcell` valid.
+ */
+export function chunkMonthCellsIntoWeeks(
+  cells: ReadonlyArray<CalendarMonthCell | null>
+): Array<Array<CalendarMonthCell | null>> {
+  const weeks: Array<Array<CalendarMonthCell | null>> = [];
+  for (let i = 0; i < cells.length; i += 7) {
+    weeks.push(cells.slice(i, i + 7));
+  }
+  return weeks;
+}
+
+/**
+ * Menentukan apakah tanggal tidak tersedia pertama setelah `checkIn` benar-benar
+ * dapat dipilih sebagai tanggal `check-out` (checkout-only), yaitu masih berada dalam
+ * batas `maxNightsOnline` dan jendela `rangeTo + 1`.
+ */
+export function getSelectableCheckoutOnlyDate(params: {
+  checkIn: string | null;
+  checkOut: string | null;
+  rangeTo: string;
+  maxNightsOnline: number;
+  nextUnavailableAfterCheckIn: string | null;
+}): string | null {
+  const {
+    checkIn,
+    checkOut,
+    rangeTo,
+    maxNightsOnline,
+    nextUnavailableAfterCheckIn,
+  } = params;
+
+  if (!checkIn || checkOut || !nextUnavailableAfterCheckIn) {
+    return null;
+  }
+
+  const maxCheckOutWindow = addDaysIso(rangeTo, 1);
+  if (nextUnavailableAfterCheckIn > maxCheckOutWindow) {
+    return null;
+  }
+
+  const nights = diffDaysIso(checkIn, nextUnavailableAfterCheckIn);
+  if (nights < 1 || nights > maxNightsOnline) {
+    return null;
+  }
+
+  return nextUnavailableAfterCheckIn;
+}
+
+/**
+ * Mengembalikan bulan terakhir yang harus dapat diakses di kalender,
+ * yakni bulan dari `rangeTo + 1` (tanggal check-out maksimal yang sah).
+ */
+export function getMaxNavigableMonth(rangeTo: string): YearMonth {
+  return getYearMonthFromIso(addDaysIso(rangeTo, 1));
+}
+
+/**
  * Mencari tanggal tidak tersedia paling awal yang jatuh setelah `checkIn`.
  * Karena interval sewa adalah setengah-terbuka `[check_in, check_out)`,
  * tanggal ini tetap BOLEH dipilih sebagai `check_out` (check-out pagi hari sebelum tamu berikutnya check-in),

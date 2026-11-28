@@ -47,12 +47,22 @@ function getTodayIsoInTimeZone(timeZone: string): string {
  * Memakai server client anon/SSR agar RLS publik tetap aktif.
  */
 export async function getFreshPublicAvailability(
-  timeZone = "Asia/Jakarta"
+  timeZone?: string
 ): Promise<PublicAvailabilityData> {
   noStore();
 
   const supabase = await createServerSupabaseClient();
-  const todayIso = getTodayIsoInTimeZone(timeZone);
+  let resolvedTimeZone = timeZone?.trim();
+  if (!resolvedTimeZone) {
+    const { data: tzRow } = await supabase
+      .from("villa_settings")
+      .select("timezone")
+      .eq("id", 1)
+      .maybeSingle();
+    resolvedTimeZone = tzRow?.timezone?.trim() || "Asia/Jakarta";
+  }
+
+  const todayIso = getTodayIsoInTimeZone(resolvedTimeZone);
   const rangeFrom = todayIso;
   const rangeTo = addDaysIso(todayIso, AVAILABILITY_WINDOW_DAYS);
 

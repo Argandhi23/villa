@@ -10,7 +10,7 @@ export default function BookingLoading() {
           <Skeleton className="h-8 w-40" />
         </div>
         <Skeleton className="h-11 w-80 max-w-full" />
-        <Skeleton className="h-5 w-[32rem] max-w-full" />
+        <Skeleton className="h-5 w-lg max-w-full" />
       </div>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">

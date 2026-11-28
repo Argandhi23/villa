@@ -59,6 +59,9 @@ export const guestBookingSchema = z
     website: z.string().optional().default(""),
   })
   .superRefine((data, ctx) => {
+    if (!parseIsoDateStrict(data.checkIn) || !parseIsoDateStrict(data.checkOut)) {
+      return;
+    }
     const nights = diffDaysIso(data.checkIn, data.checkOut);
     if (nights < 1) {
       ctx.addIssue({

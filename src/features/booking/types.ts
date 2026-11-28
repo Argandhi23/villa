@@ -35,4 +35,6 @@ export interface GuestBookingReceipt {
   dp_percentage_snapshot: number;
   dp_amount: number;
   created_at: string;
+  /** Timestamp server/DB saat konfirmasi dibuat untuk jangkar countdown bebas clock-skew klien. */
+  server_now: string;
 }

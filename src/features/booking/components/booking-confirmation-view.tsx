@@ -1,5 +1,6 @@
 "use client";
 
+import { useMemo, useState } from "react";
 import Link from "next/link";
 import {
   ArrowLeftIcon,
@@ -7,6 +8,8 @@ import {
   Building2Icon,
   CalendarIcon,
   CheckCircle2Icon,
+  ChevronDownIcon,
+  ChevronUpIcon,
   LandmarkIcon,
   MessageCircleIcon,
   UploadIcon,
@@ -42,10 +45,46 @@ export function BookingConfirmationView({
   siteUrl,
   onBackToCalendar,
 }: BookingConfirmationViewProps) {
+  const [showAllNights, setShowAllNights] = useState(false);
+
   const remainingAtCheckIn = Math.max(
     0,
     receipt.total_amount - receipt.dp_amount
   );
+
+  const isLongStay = receipt.price_breakdown.length > 7;
+
+  const groupedBreakdown = useMemo(() => {
+    let weekdayCount = 0;
+    let weekdayTotal = 0;
+    let weekendCount = 0;
+    let weekendTotal = 0;
+    const specialItems = receipt.price_breakdown.filter(
+      (item) => item.rate_type === "special"
+    );
+
+    for (const item of receipt.price_breakdown) {
+      if (item.rate_type === "weekday") {
+        weekdayCount += 1;
+        weekdayTotal += item.price;
+      } else if (item.rate_type === "weekend") {
+        weekendCount += 1;
+        weekendTotal += item.price;
+      }
+    }
+
+    return {
+      weekdayCount,
+      weekdayTotal,
+      weekendCount,
+      weekendTotal,
+      specialItems,
+    };
+  }, [receipt.price_breakdown]);
+
+  const copyableBankAccount = /^[\d\s-]+$/.test(settings.bank_account_number)
+    ? settings.bank_account_number.replace(/[\s-]+/g, "")
+    : settings.bank_account_number;
 
   const checkOrderHref = `/cek-pesanan?kode=${encodeURIComponent(
     receipt.booking_code
@@ -78,44 +117,45 @@ export function BookingConfirmationView({
     >
       {/* Header Struk & Kode Booking */}
       <Card>
-        <CardContent className="flex flex-col gap-5 pt-1">
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-            <div className="flex flex-col gap-2">
-              <div className="flex items-center gap-2">
-                <Badge variant="pending">Menunggu Pembayaran</Badge>
-              </div>
-              <h2 className="type-section text-foreground">
-                Pemesanan Berhasil Diajukan
-              </h2>
-              <p className="max-w-2xl text-sm leading-relaxed text-muted-foreground">
-                Simpan Kode Booking di bawah ini. Jadwal Anda telah ditahan
-                sementara—silakan selesaikan transfer DP dan unggah bukti
-                pembayaran sebelum batas waktu berakhir.
-              </p>
+        <CardHeader className="gap-4 sm:flex sm:flex-row sm:items-start sm:justify-between">
+          <div className="flex flex-col gap-2">
+            <div className="flex items-center gap-2">
+              <Badge variant="pending">Menunggu Pembayaran</Badge>
             </div>
-
-            <div className="flex shrink-0 flex-col gap-2 rounded-lg border border-border bg-secondary/60 px-4 py-3 sm:min-w-60">
-              <span className="text-xs font-medium text-muted-foreground">
-                Kode Booking Anda
-              </span>
-              <div className="flex items-center justify-between gap-3">
-                <span
-                  data-testid="receipt-booking-code"
-                  className="font-sans text-xl font-semibold tracking-wide text-foreground tabular-nums"
-                >
-                  {receipt.booking_code}
-                </span>
-                <CopyButton
-                  value={receipt.booking_code}
-                  label="Salin"
-                  size="xs"
-                />
-              </div>
-            </div>
+            <h2 className="type-section text-foreground">
+              Pemesanan Berhasil Diajukan
+            </h2>
+            <p className="max-w-2xl text-sm leading-relaxed text-muted-foreground">
+              Simpan Kode Booking di bawah ini. Jadwal Anda telah ditahan
+              sementara—silakan selesaikan transfer DP dan unggah bukti
+              pembayaran sebelum batas waktu berakhir.
+            </p>
           </div>
 
+          <div className="flex shrink-0 flex-col gap-2 rounded-lg border border-border bg-secondary/60 px-4 py-3 sm:min-w-60">
+            <span className="text-xs font-medium text-muted-foreground">
+              Kode Booking Anda
+            </span>
+            <div className="flex items-center justify-between gap-3">
+              <span
+                data-testid="receipt-booking-code"
+                className="font-sans text-xl font-semibold tracking-wide text-foreground tabular-nums"
+              >
+                {receipt.booking_code}
+              </span>
+              <CopyButton
+                value={receipt.booking_code}
+                label="Salin"
+                size="xs"
+              />
+            </div>
+          </div>
+        </CardHeader>
+
+        <CardContent>
           <HoldCountdown
             holdExpiresAt={receipt.hold_expires_at}
+            serverNow={receipt.server_now}
             timeZone={settings.timezone}
           />
         </CardContent>
@@ -174,7 +214,7 @@ export function BookingConfirmationView({
                     </span>
                   </div>
                   <CopyButton
-                    value={settings.bank_account_number}
+                    value={copyableBankAccount}
                     label="Salin Rekening"
                   />
                 </div>
@@ -404,36 +444,103 @@ export function BookingConfirmationView({
             <Separator />
 
             <div className="flex flex-col gap-2">
-              <p className="text-xs font-medium tracking-[0.06em] text-muted-foreground uppercase">
-                Rincian Biaya ({receipt.nights_count} malam)
-              </p>
-              <ul className="flex flex-col gap-1.5">
-                {receipt.price_breakdown.map((night) => (
-                  <li
-                    key={night.date}
-                    className="flex items-start justify-between gap-3 text-xs"
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-xs font-medium tracking-[0.06em] text-muted-foreground uppercase">
+                  Rincian Biaya ({receipt.nights_count} malam)
+                </p>
+                {isLongStay ? (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="xs"
+                    onClick={() => setShowAllNights((prev) => !prev)}
                   >
-                    <span className="text-muted-foreground">
-                      <span className="tabular-nums text-foreground">
-                        {formatDateId(night.date, { shortMonth: true })}
-                      </span>{" "}
-                      &mdash;{" "}
-                      <span
-                        className={
-                          night.rate_type === "special"
-                            ? "font-medium text-accent-terracotta"
-                            : undefined
-                        }
-                      >
+                    {showAllNights ? (
+                      <>
+                        Ringkas
+                        <ChevronUpIcon data-icon="inline-end" strokeWidth={1.5} />
+                      </>
+                    ) : (
+                      <>
+                        Lihat semua ({receipt.price_breakdown.length})
+                        <ChevronDownIcon
+                          data-icon="inline-end"
+                          strokeWidth={1.5}
+                        />
+                      </>
+                    )}
+                  </Button>
+                ) : null}
+              </div>
+
+              {!isLongStay || showAllNights ? (
+                <ul className="flex flex-col gap-1.5">
+                  {receipt.price_breakdown.map((night) => (
+                    <li
+                      key={night.date}
+                      className="flex items-start justify-between gap-3 text-xs"
+                    >
+                      <span className="text-muted-foreground">
+                        <span className="tabular-nums text-foreground">
+                          {formatDateId(night.date, { shortMonth: true })}
+                        </span>{" "}
+                        &mdash;{" "}
+                        <span
+                          className={
+                            night.rate_type === "special"
+                              ? "font-medium text-accent-terracotta"
+                              : undefined
+                          }
+                        >
+                          {night.label}
+                        </span>
+                      </span>
+                      <span className="shrink-0 whitespace-nowrap font-medium text-foreground tabular-nums">
+                        {formatRupiah(night.price)}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <ul className="flex flex-col gap-1.5 text-xs">
+                  {groupedBreakdown.weekdayCount > 0 ? (
+                    <li className="flex items-center justify-between gap-3">
+                      <span className="text-muted-foreground tabular-nums">
+                        {groupedBreakdown.weekdayCount} malam &times; Tarif Hari
+                        Biasa
+                      </span>
+                      <span className="shrink-0 font-medium text-foreground tabular-nums">
+                        {formatRupiah(groupedBreakdown.weekdayTotal)}
+                      </span>
+                    </li>
+                  ) : null}
+                  {groupedBreakdown.weekendCount > 0 ? (
+                    <li className="flex items-center justify-between gap-3">
+                      <span className="text-muted-foreground tabular-nums">
+                        {groupedBreakdown.weekendCount} malam &times; Tarif
+                        Akhir Pekan
+                      </span>
+                      <span className="shrink-0 font-medium text-foreground tabular-nums">
+                        {formatRupiah(groupedBreakdown.weekendTotal)}
+                      </span>
+                    </li>
+                  ) : null}
+                  {groupedBreakdown.specialItems.map((night) => (
+                    <li
+                      key={night.date}
+                      className="flex items-center justify-between gap-3"
+                    >
+                      <span className="truncate text-accent-terracotta">
+                        {formatDateId(night.date, { shortMonth: true })} &mdash;{" "}
                         {night.label}
                       </span>
-                    </span>
-                    <span className="shrink-0 whitespace-nowrap font-medium text-foreground tabular-nums">
-                      {formatRupiah(night.price)}
-                    </span>
-                  </li>
-                ))}
-              </ul>
+                      <span className="shrink-0 font-medium text-foreground tabular-nums">
+                        {formatRupiah(night.price)}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              )}
             </div>
 
             <Separator />

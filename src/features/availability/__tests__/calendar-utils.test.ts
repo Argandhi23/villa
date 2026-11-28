@@ -3,9 +3,12 @@ import {
   addDaysIso,
   addMonths,
   buildMonthGrid,
+  chunkMonthCellsIntoWeeks,
   evaluateCalendarDay,
   findNextUnavailableAfter,
   formatWeekendNightsLabel,
+  getMaxNavigableMonth,
+  getSelectableCheckoutOnlyDate,
   isStayRangeAvailable,
   resolveBookingPrefill,
   selectCalendarDate,
@@ -273,6 +276,50 @@ describe("calendar-utils", () => {
     expect(addMonths({ year: 2027, month: 1 }, -1)).toEqual({
       year: 2026,
       month: 12,
+    });
+  });
+
+  it("mengelompokkan sel bulan menjadi baris 7 hari, menjaga batas checkout-only dalam maxNightsOnline, dan membuka bulan check-out saat rangeTo jatuh di akhir bulan", () => {
+    const weeks = chunkMonthCellsIntoWeeks(
+      buildMonthGrid({ year: 2026, month: 12 })
+    );
+    expect(weeks.length).toBeGreaterThanOrEqual(4);
+    expect(weeks.every((week) => week.length === 7)).toBe(true);
+
+    // Tanggal tidak tersedia yang > 30 malam setelah check-in TIDAK boleh ditandai checkout-only
+    expect(
+      getSelectableCheckoutOnlyDate({
+        checkIn: "2027-01-01",
+        checkOut: null,
+        rangeTo,
+        maxNightsOnline: 30,
+        nextUnavailableAfterCheckIn: "2027-02-15",
+      })
+    ).toBeNull();
+
+    // Tanggal tidak tersedia tepat 2 malam setelah check-in BOLEH ditandai checkout-only
+    expect(
+      getSelectableCheckoutOnlyDate({
+        checkIn: "2026-12-18",
+        checkOut: null,
+        rangeTo,
+        maxNightsOnline: 30,
+        nextUnavailableAfterCheckIn: "2026-12-20",
+      })
+    ).toBe("2026-12-20");
+
+    // Saat rangeTo jatuh di akhir bulan (30 Nov 2027 / 31 Des 2027), bulan berikutnya harus bisa diakses untuk check-out (rangeTo + 1)
+    expect(getMaxNavigableMonth("2027-11-30")).toEqual({
+      year: 2027,
+      month: 12,
+    });
+    expect(getMaxNavigableMonth("2027-12-31")).toEqual({
+      year: 2028,
+      month: 1,
+    });
+    expect(getMaxNavigableMonth("2027-11-28")).toEqual({
+      year: 2027,
+      month: 11,
     });
   });
 });

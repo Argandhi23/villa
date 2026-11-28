@@ -148,6 +148,7 @@ export async function createGuestBookingAction(
       dp_percentage_snapshot: Number(row.dp_percentage_snapshot),
       dp_amount: Number(row.dp_amount),
       created_at: row.created_at,
+      server_now: row.created_at,
     };
 
     return actionOk(receipt);

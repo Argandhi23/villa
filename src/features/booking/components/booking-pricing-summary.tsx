@@ -93,7 +93,7 @@ export function BookingPricingSummary({
     <Card className="lg:sticky lg:top-8">
       <CardHeader className="border-b border-border">
         {coverPhoto ? (
-          <div className="relative mb-3 aspect-[16/9] w-full overflow-hidden rounded-md border border-border bg-secondary">
+          <div className="relative mb-3 aspect-video w-full overflow-hidden rounded-md border border-border bg-secondary">
             <Image
               src={coverPhoto.public_url}
               alt={coverPhoto.alt_text}
@@ -110,7 +110,7 @@ export function BookingPricingSummary({
         </CardDescription>
       </CardHeader>
 
-      <CardContent className="flex flex-col gap-4">
+      <CardContent className="flex flex-col gap-4 max-lg:pb-(--card-spacing)">
         {/* Ringkasan Jadwal & Tamu */}
         <div className="flex flex-col gap-2.5 rounded-md border border-border bg-secondary/45 px-3.5 py-3 text-sm">
           <div className="flex items-start justify-between gap-3">
