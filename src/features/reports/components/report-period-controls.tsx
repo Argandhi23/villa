@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { cn } from "cn";
 import {
@@ -19,6 +19,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { Spinner } from "@/components/ui/spinner";
 import {
   REPORT_MONTH_OPTIONS,
   REPORT_PERIOD_MODE_LABEL,
@@ -41,6 +42,7 @@ export function ReportPeriodControls({
   currentYear,
 }: ReportPeriodControlsProps) {
   const router = useRouter();
+  const [isPending, startTransition] = useTransition();
   const [mode, setMode] = useState<ReportPeriodMode>(period.mode);
   const [date, setDate] = useState(period.date);
   const [month, setMonth] = useState(period.month);
@@ -58,29 +60,33 @@ export function ReportPeriodControls({
   function handleSelectMode(nextMode: ReportPeriodMode) {
     setMode(nextMode);
     if (nextMode !== "custom") {
-      router.push(
-        buildAdminReportHref({
-          mode: nextMode,
-          date,
-          month,
-          year,
-        })
-      );
+      startTransition(() => {
+        router.push(
+          buildAdminReportHref({
+            mode: nextMode,
+            date,
+            month,
+            year,
+          })
+        );
+      });
     }
   }
 
   function handleApply(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    router.push(
-      buildAdminReportHref({
-        mode,
-        date,
-        month,
-        year,
-        from,
-        to,
-      })
-    );
+    startTransition(() => {
+      router.push(
+        buildAdminReportHref({
+          mode,
+          date,
+          month,
+          year,
+          from,
+          to,
+        })
+      );
+    });
   }
 
   const selectedMonthLabel =
@@ -342,10 +348,12 @@ export function ReportPeriodControls({
         <Button
           type="submit"
           variant="secondary"
+          disabled={isPending}
           className="w-full sm:w-auto"
           data-testid="report-apply-period-button"
         >
-          Terapkan Periode
+          {isPending ? <Spinner data-icon="inline-start" /> : null}
+          {isPending ? "Memuat..." : "Terapkan Periode"}
         </Button>
       </form>
     </div>

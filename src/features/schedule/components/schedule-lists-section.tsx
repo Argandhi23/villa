@@ -1,7 +1,6 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { useRouter } from "next/navigation";
 import {
   AlertCircleIcon,
   BanIcon,
@@ -62,7 +61,20 @@ export function ScheduleListsSection({
   onOpenNewSpecialRate,
   onEditSpecialRate,
 }: ScheduleListsSectionProps) {
-  const router = useRouter();
+  const [prevBlockedDates, setPrevBlockedDates] = useState(blockedDates);
+  const [localBlockedDates, setLocalBlockedDates] = useState(blockedDates);
+  if (blockedDates !== prevBlockedDates) {
+    setPrevBlockedDates(blockedDates);
+    setLocalBlockedDates(blockedDates);
+  }
+
+  const [prevSpecialRates, setPrevSpecialRates] = useState(specialRates);
+  const [localSpecialRates, setLocalSpecialRates] = useState(specialRates);
+  if (specialRates !== prevSpecialRates) {
+    setPrevSpecialRates(specialRates);
+    setLocalSpecialRates(specialRates);
+  }
+
   const [confirmBlockDelete, setConfirmBlockDelete] =
     useState<ScheduleBlockedDate | null>(null);
   const [confirmRateDelete, setConfirmRateDelete] =
@@ -71,40 +83,41 @@ export function ScheduleListsSection({
   const [deleteError, setDeleteError] = useState<string | null>(null);
 
   const sortedBlockedDates = useMemo(() => {
-    const activeOrUpcoming = blockedDates.filter(
+    const activeOrUpcoming = localBlockedDates.filter(
       (item) => item.end_date > todayIso
     );
-    const past = blockedDates
+    const past = localBlockedDates
       .filter((item) => item.end_date <= todayIso)
       .reverse();
     return [...activeOrUpcoming, ...past];
-  }, [blockedDates, todayIso]);
+  }, [localBlockedDates, todayIso]);
 
   const sortedSpecialRates = useMemo(() => {
-    const activeOrUpcoming = specialRates.filter(
+    const activeOrUpcoming = localSpecialRates.filter(
       (item) => item.rate_date >= todayIso
     );
-    const past = specialRates
+    const past = localSpecialRates
       .filter((item) => item.rate_date < todayIso)
       .reverse();
     return [...activeOrUpcoming, ...past];
-  }, [specialRates, todayIso]);
+  }, [localSpecialRates, todayIso]);
 
   async function handleConfirmDeleteBlock() {
     if (!confirmBlockDelete) return;
     setDeleteError(null);
     setIsDeleting(true);
 
-    const result = await deleteBlockedDateAction({ id: confirmBlockDelete.id });
+    const targetId = confirmBlockDelete.id;
+    const result = await deleteBlockedDateAction({ id: targetId });
     if (!result.ok) {
       setDeleteError(result.message);
       setIsDeleting(false);
       return;
     }
 
+    setLocalBlockedDates((prev) => prev.filter((item) => item.id !== targetId));
     setIsDeleting(false);
     setConfirmBlockDelete(null);
-    router.refresh();
   }
 
   async function handleConfirmDeleteSpecialRate() {
@@ -112,8 +125,9 @@ export function ScheduleListsSection({
     setDeleteError(null);
     setIsDeleting(true);
 
+    const targetRateDate = confirmRateDelete.rate_date;
     const result = await deleteSpecialRateAction({
-      rateDate: confirmRateDelete.rate_date,
+      rateDate: targetRateDate,
     });
     if (!result.ok) {
       setDeleteError(result.message);
@@ -121,9 +135,11 @@ export function ScheduleListsSection({
       return;
     }
 
+    setLocalSpecialRates((prev) =>
+      prev.filter((item) => item.rate_date !== targetRateDate)
+    );
     setIsDeleting(false);
     setConfirmRateDelete(null);
-    router.refresh();
   }
 
   return (
@@ -141,7 +157,7 @@ export function ScheduleListsSection({
               <span>Daftar Blokir Tanggal</span>
             </CardTitle>
             <CardDescription className="tabular-nums">
-              {formatNumberId(blockedDates.length)} rentang blokir tercatat
+              {formatNumberId(localBlockedDates.length)} rentang blokir tercatat
               (perawatan, renovasi, atau pemakaian pemilik).
             </CardDescription>
             <CardAction>
@@ -253,7 +269,7 @@ export function ScheduleListsSection({
               <span>Daftar Tarif Tanggal Khusus</span>
             </CardTitle>
             <CardDescription className="tabular-nums">
-              {formatNumberId(specialRates.length)} tanggal memiliki tarif Peak
+              {formatNumberId(localSpecialRates.length)} tanggal memiliki tarif Peak
               Season / override khusus.
             </CardDescription>
             <CardAction>

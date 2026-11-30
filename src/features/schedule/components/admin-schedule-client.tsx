@@ -1,6 +1,7 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, useTransition } from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { cn } from "cn";
@@ -36,6 +37,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Separator } from "@/components/ui/separator";
+import { Spinner } from "@/components/ui/spinner";
 import {
   addDaysIso,
   addMonths,
@@ -50,15 +52,34 @@ import {
   formatYearMonthParam,
   getBlockedInclusiveLastNight,
 } from "@/features/schedule/calendar-helpers";
-import { BlockedDateDialog } from "@/features/schedule/components/blocked-date-dialog";
 import { ScheduleListsSection } from "@/features/schedule/components/schedule-lists-section";
-import { SpecialRateDialog } from "@/features/schedule/components/special-rate-dialog";
 import type {
   AdminSchedulePageData,
   ScheduleActiveBookingStatus,
   ScheduleDayDetail,
   ScheduleSpecialRate,
 } from "@/features/schedule/types";
+
+const preloadBlockedDateDialog = () =>
+  import("@/features/schedule/components/blocked-date-dialog");
+const preloadSpecialRateDialog = () =>
+  import("@/features/schedule/components/special-rate-dialog");
+
+const LazyBlockedDateDialog = dynamic(
+  () =>
+    preloadBlockedDateDialog().then((mod) => ({
+      default: mod.BlockedDateDialog,
+    })),
+  { ssr: false }
+);
+
+const LazySpecialRateDialog = dynamic(
+  () =>
+    preloadSpecialRateDialog().then((mod) => ({
+      default: mod.SpecialRateDialog,
+    })),
+  { ssr: false }
+);
 import {
   formatDateId,
   formatDateRangeId,
@@ -88,6 +109,7 @@ const BOOKING_DOT_CLASSES: Record<ScheduleActiveBookingStatus, string> = {
 
 export function AdminScheduleClient({ data }: AdminScheduleClientProps) {
   const router = useRouter();
+  const [isMonthPending, startMonthTransition] = useTransition();
   const currentYm = useMemo(
     () => ({ year: data.year, month: data.month }),
     [data.year, data.month]
@@ -165,13 +187,26 @@ export function AdminScheduleClient({ data }: AdminScheduleClientProps) {
     editingExisting: false,
   });
 
-  function navigateToMonth(delta: number) {
+  function getMonthHref(delta: number) {
     const target = addMonths(currentYm, delta);
-    router.push(`/admin/jadwal?bulan=${formatYearMonthParam(target)}`);
+    return `/admin/jadwal?bulan=${formatYearMonthParam(target)}`;
+  }
+
+  function navigateToMonth(delta: number) {
+    const href = getMonthHref(delta);
+    startMonthTransition(() => {
+      router.push(href);
+    });
+  }
+
+  function prefetchMonth(delta: number) {
+    router.prefetch(getMonthHref(delta));
   }
 
   function navigateToTodayMonth() {
-    router.push("/admin/jadwal");
+    startMonthTransition(() => {
+      router.push("/admin/jadwal");
+    });
   }
 
   function openNewBlockDialog(prefillStart?: string) {
@@ -243,6 +278,8 @@ export function AdminScheduleClient({ data }: AdminScheduleClientProps) {
           <Button
             type="button"
             variant="outline"
+            onMouseEnter={preloadBlockedDateDialog}
+            onFocus={preloadBlockedDateDialog}
             onClick={() => openNewBlockDialog()}
             data-testid="open-blocked-date-dialog"
           >
@@ -252,6 +289,8 @@ export function AdminScheduleClient({ data }: AdminScheduleClientProps) {
           <Button
             type="button"
             variant="default"
+            onMouseEnter={preloadSpecialRateDialog}
+            onFocus={preloadSpecialRateDialog}
             onClick={() => openNewSpecialRateDialog()}
             data-testid="open-special-rate-dialog"
           >
@@ -299,7 +338,10 @@ export function AdminScheduleClient({ data }: AdminScheduleClientProps) {
               type="button"
               variant="outline"
               size="icon-sm"
+              onMouseEnter={() => prefetchMonth(-1)}
+              onFocus={() => prefetchMonth(-1)}
               onClick={() => navigateToMonth(-1)}
+              disabled={isMonthPending}
               aria-label="Bulan sebelumnya"
               data-testid="calendar-prev-month"
             >
@@ -307,17 +349,21 @@ export function AdminScheduleClient({ data }: AdminScheduleClientProps) {
             </Button>
 
             <CardTitle
-              className="min-w-36 text-center text-base font-semibold tabular-nums"
+              className="flex min-w-36 items-center justify-center gap-1.5 text-center text-base font-semibold tabular-nums"
               data-testid="calendar-month-label"
             >
-              {formatMonthYearId(currentYm)}
+              {isMonthPending ? <Spinner className="size-3.5" /> : null}
+              <span>{formatMonthYearId(currentYm)}</span>
             </CardTitle>
 
             <Button
               type="button"
               variant="outline"
               size="icon-sm"
+              onMouseEnter={() => prefetchMonth(1)}
+              onFocus={() => prefetchMonth(1)}
               onClick={() => navigateToMonth(1)}
+              disabled={isMonthPending}
               aria-label="Bulan berikutnya"
               data-testid="calendar-next-month"
             >
@@ -329,7 +375,9 @@ export function AdminScheduleClient({ data }: AdminScheduleClientProps) {
                 type="button"
                 variant="ghost"
                 size="sm"
+                onMouseEnter={() => router.prefetch("/admin/jadwal")}
                 onClick={navigateToTodayMonth}
+                disabled={isMonthPending}
               >
                 Bulan Ini
               </Button>
@@ -941,32 +989,36 @@ export function AdminScheduleClient({ data }: AdminScheduleClientProps) {
         </DialogContent>
       </Dialog>
 
-      {/* Dialog Tambah Blokir Tanggal */}
-      <BlockedDateDialog
-        key={`block-dialog-${blockDialogState.key}`}
-        open={blockDialogState.open}
-        onOpenChange={(open) =>
-          setBlockDialogState((prev) => ({ ...prev, open }))
-        }
-        initialStartDate={blockDialogState.startDate}
-        initialEndDate={blockDialogState.endDate}
-      />
+      {/* Dialog Tambah Blokir Tanggal (lazy-loaded saat dibuka) */}
+      {blockDialogState.key > 0 ? (
+        <LazyBlockedDateDialog
+          key={`block-dialog-${blockDialogState.key}`}
+          open={blockDialogState.open}
+          onOpenChange={(open) =>
+            setBlockDialogState((prev) => ({ ...prev, open }))
+          }
+          initialStartDate={blockDialogState.startDate}
+          initialEndDate={blockDialogState.endDate}
+        />
+      ) : null}
 
-      {/* Dialog Tambah / Ubah Tarif Khusus */}
-      <SpecialRateDialog
-        key={`special-rate-dialog-${specialRateDialogState.key}`}
-        open={specialRateDialogState.open}
-        onOpenChange={(open) =>
-          setSpecialRateDialogState((prev) => ({ ...prev, open }))
-        }
-        initialStartDate={specialRateDialogState.startDate}
-        initialEndDate={specialRateDialogState.endDate}
-        initialPrice={specialRateDialogState.price}
-        initialLabel={specialRateDialogState.label}
-        editingExisting={specialRateDialogState.editingExisting}
-        weekdayPrice={data.villa.weekday_price}
-        weekendPrice={data.villa.weekend_price}
-      />
+      {/* Dialog Tambah / Ubah Tarif Khusus (lazy-loaded saat dibuka) */}
+      {specialRateDialogState.key > 0 ? (
+        <LazySpecialRateDialog
+          key={`special-rate-dialog-${specialRateDialogState.key}`}
+          open={specialRateDialogState.open}
+          onOpenChange={(open) =>
+            setSpecialRateDialogState((prev) => ({ ...prev, open }))
+          }
+          initialStartDate={specialRateDialogState.startDate}
+          initialEndDate={specialRateDialogState.endDate}
+          initialPrice={specialRateDialogState.price}
+          initialLabel={specialRateDialogState.label}
+          editingExisting={specialRateDialogState.editingExisting}
+          weekdayPrice={data.villa.weekday_price}
+          weekendPrice={data.villa.weekend_price}
+        />
+      ) : null}
     </div>
   );
 }

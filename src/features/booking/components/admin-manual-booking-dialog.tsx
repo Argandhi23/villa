@@ -285,7 +285,6 @@ export function AdminManualBookingDialog({
     resetForm();
     setIsSubmitting(false);
     router.push(`/admin/pemesanan/${result.data.id}`);
-    router.refresh();
   }
 
   const selectedCustomerLabel = useMemo(() => {

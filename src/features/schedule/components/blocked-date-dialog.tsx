@@ -1,7 +1,6 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { useRouter } from "next/navigation";
 import { AlertCircleIcon, BanIcon } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -44,7 +43,6 @@ export function BlockedDateDialog({
   initialStartDate,
   initialEndDate,
 }: BlockedDateDialogProps) {
-  const router = useRouter();
   const safeEnd =
     initialEndDate && initialEndDate > initialStartDate
       ? initialEndDate
@@ -94,7 +92,6 @@ export function BlockedDateDialog({
     setIsSubmitting(false);
     setReason("");
     onOpenChange(false);
-    router.refresh();
   }
 
   return (

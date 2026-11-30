@@ -2,6 +2,8 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
+import { getAdminManualBookingContext } from "@/features/booking/admin-queries";
+import type { AdminBookingPricingContext } from "@/features/booking/admin-types";
 import { mapAdminBookingRpcError } from "@/features/booking/admin-rpc-errors";
 import {
   adminCreateBookingSchema,
@@ -50,14 +52,48 @@ function extractZodFieldErrors(error: z.ZodError): {
   return { firstMessage, fieldErrors };
 }
 
-function revalidateBookingRoutes(bookingId?: string) {
-  revalidatePath("/admin", "layout");
+function revalidateBookingRoutes(
+  bookingId?: string,
+  options?: { includeLayout?: boolean; includePublic?: boolean }
+) {
+  const includeLayout = options?.includeLayout ?? true;
+  const includePublic = options?.includePublic ?? true;
+  if (includeLayout) {
+    revalidatePath("/admin", "layout");
+  }
   revalidatePath("/admin/pemesanan");
   if (bookingId) {
     revalidatePath(`/admin/pemesanan/${bookingId}`);
   }
-  revalidatePath("/booking");
-  revalidatePath("/cek-pesanan");
+  if (includePublic) {
+    revalidatePath("/booking");
+    revalidatePath("/cek-pesanan");
+  }
+}
+
+/**
+ * Memuat konteks tarif, special_rates, dan daftar pelanggan secara on-demand
+ * saat pengelola membuka dialog "+ Booking Manual" agar halaman daftar pemesanan tetap ringan.
+ */
+export async function fetchAdminManualBookingContextAction(): Promise<
+  ActionResult<AdminBookingPricingContext>
+> {
+  const guard = await requireAdminForAction();
+  if (!guard.ok) {
+    return guard.response;
+  }
+
+  try {
+    const context = await getAdminManualBookingContext(guard.supabase);
+    return actionOk(context);
+  } catch (err) {
+    return actionErr(
+      "INTERNAL_ERROR",
+      err instanceof Error
+        ? err.message
+        : "Gagal memuat data referensi booking manual."
+    );
+  }
 }
 
 /**
@@ -310,30 +346,33 @@ export async function updateBookingAdjustmentsAction(
       ((subtotalAmount - parsed.data.discountAmount) * dpPercentage) / 100
     );
 
-    const { data: updated, error: updateError } = await guard.supabase
-      .from("bookings")
-      .update({
-        discount_amount: parsed.data.discountAmount,
-        discount_reason: parsed.data.discountReason || null,
-        extra_charge_amount: parsed.data.extraChargeAmount,
-        extra_charge_note: parsed.data.extraChargeNote || null,
-        dp_amount: nextDpAmount,
-      })
-      .eq("id", parsed.data.bookingId)
-      .select(
-        "status, subtotal_amount, discount_amount, extra_charge_amount, total_amount, dp_amount"
-      )
-      .single();
+    const [updateRes, paymentsRes] = await Promise.all([
+      guard.supabase
+        .from("bookings")
+        .update({
+          discount_amount: parsed.data.discountAmount,
+          discount_reason: parsed.data.discountReason || null,
+          extra_charge_amount: parsed.data.extraChargeAmount,
+          extra_charge_note: parsed.data.extraChargeNote || null,
+          dp_amount: nextDpAmount,
+        })
+        .eq("id", parsed.data.bookingId)
+        .select(
+          "status, subtotal_amount, discount_amount, extra_charge_amount, total_amount, dp_amount"
+        )
+        .single(),
+      guard.supabase
+        .from("payments")
+        .select("payment_type, status, amount")
+        .eq("booking_id", parsed.data.bookingId),
+    ]);
 
+    const { data: updated, error: updateError } = updateRes;
     if (updateError || !updated) {
       return mapAdminBookingRpcError(updateError);
     }
 
-    const { data: paymentsData, error: paymentsError } = await guard.supabase
-      .from("payments")
-      .select("payment_type, status, amount")
-      .eq("booking_id", parsed.data.bookingId);
-
+    const { data: paymentsData, error: paymentsError } = paymentsRes;
     if (paymentsError) {
       return mapAdminBookingRpcError(paymentsError);
     }
@@ -356,7 +395,10 @@ export async function updateBookingAdjustmentsAction(
       })),
     });
 
-    revalidateBookingRoutes(parsed.data.bookingId);
+    revalidateBookingRoutes(parsed.data.bookingId, {
+      includeLayout: false,
+      includePublic: false,
+    });
 
     return actionOk({
       subtotal_amount: Number(updated.subtotal_amount),
@@ -497,7 +539,10 @@ export async function updateBookingAdminNotesAction(
       return mapAdminBookingRpcError(error);
     }
 
-    revalidateBookingRoutes(parsed.data.bookingId);
+    revalidateBookingRoutes(parsed.data.bookingId, {
+      includeLayout: false,
+      includePublic: false,
+    });
     return actionOk({ admin_notes: cleanNotes });
   } catch {
     return actionErr(

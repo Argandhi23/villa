@@ -17,6 +17,10 @@ import type {
 import { triggerLazyHoldExpiry } from "@/features/payments/lookup-service";
 import { createSignedProofUrlMap } from "@/features/payments/signed-url";
 import {
+  getCachedBookingVillaSettings,
+  getPublicVillaSettings,
+} from "@/features/villa/queries";
+import {
   DEFAULT_TIMEZONE,
   getTodayJakartaIso,
   parseIsoDateStrict,
@@ -123,13 +127,9 @@ export async function getAdminBookingList(
     query = query.or(orClauses.join(","));
   }
 
-  const [bookingsRes, settingsRes] = await Promise.all([
+  const [bookingsRes, cachedSettings] = await Promise.all([
     query.range(rangeStart, rangeEnd),
-    supabase
-      .from("villa_settings")
-      .select("timezone")
-      .eq("id", 1)
-      .maybeSingle(),
+    getPublicVillaSettings(),
   ]);
 
   if (bookingsRes.error) {
@@ -138,7 +138,7 @@ export async function getAdminBookingList(
     );
   }
 
-  const timeZone = settingsRes.data?.timezone?.trim() || DEFAULT_TIMEZONE;
+  const timeZone = cachedSettings?.timezone?.trim() || DEFAULT_TIMEZONE;
   const todayIso = getTodayIsoInTimeZone(timeZone);
   const totalCount = bookingsRes.count ?? 0;
   const totalPages = Math.max(1, Math.ceil(totalCount / pageSize));
@@ -220,14 +220,8 @@ export async function getAdminManualBookingContext(
   const ratesFrom = addDaysIso(todayFallback, -30);
   const ratesTo = addDaysIso(todayFallback, 400);
 
-  const [settingsRes, specialRatesRes, customersRes] = await Promise.all([
-    supabase
-      .from("villa_settings")
-      .select(
-        "timezone, max_guests, weekday_price, weekend_price, weekend_nights, dp_percentage, hold_hours, check_in_time, check_out_time"
-      )
-      .eq("id", 1)
-      .single(),
+  const [cachedSettings, specialRatesRes, customersRes] = await Promise.all([
+    getPublicVillaSettings(),
     supabase
       .from("special_rates")
       .select("rate_date, nightly_price, label")
@@ -241,11 +235,11 @@ export async function getAdminManualBookingContext(
       .limit(100),
   ]);
 
-  if (settingsRes.error || !settingsRes.data) {
+  if (!cachedSettings) {
     throw new Error("Pengaturan Villa belum tersedia.");
   }
 
-  const timeZone = settingsRes.data.timezone?.trim() || DEFAULT_TIMEZONE;
+  const timeZone = cachedSettings.timezone?.trim() || DEFAULT_TIMEZONE;
   const todayIso = getTodayIsoInTimeZone(timeZone);
 
   const specialRates: SpecialRateInput[] = (specialRatesRes.data ?? []).map(
@@ -268,14 +262,14 @@ export async function getAdminManualBookingContext(
   return {
     todayIso,
     timeZone,
-    maxGuests: Number(settingsRes.data.max_guests),
-    weekdayPrice: Number(settingsRes.data.weekday_price),
-    weekendPrice: Number(settingsRes.data.weekend_price),
-    weekendNights: (settingsRes.data.weekend_nights ?? [5, 6]).map(Number),
-    dpPercentage: Number(settingsRes.data.dp_percentage),
-    holdHours: Number(settingsRes.data.hold_hours),
-    checkInTime: settingsRes.data.check_in_time,
-    checkOutTime: settingsRes.data.check_out_time,
+    maxGuests: cachedSettings.max_guests,
+    weekdayPrice: cachedSettings.weekday_price,
+    weekendPrice: cachedSettings.weekend_price,
+    weekendNights: cachedSettings.weekend_nights,
+    dpPercentage: cachedSettings.dp_percentage,
+    holdHours: cachedSettings.hold_hours,
+    checkInTime: cachedSettings.check_in_time,
+    checkOutTime: cachedSettings.check_out_time,
     specialRates,
     customers,
   };
@@ -303,7 +297,7 @@ export async function getAdminBookingDetail(
   const ratesFrom = addDaysIso(todayFallback, -30);
   const ratesTo = addDaysIso(todayFallback, 400);
 
-  const [bookingRes, paymentsRes, settingsRes, specialRatesRes] =
+  const [bookingRes, paymentsRes, cachedSettings, specialRatesRes] =
     await Promise.all([
       supabase
         .from("bookings")
@@ -319,13 +313,7 @@ export async function getAdminBookingDetail(
         )
         .eq("booking_id", bookingId)
         .order("created_at", { ascending: false }),
-      supabase
-        .from("villa_settings")
-        .select(
-          "name, address, maps_url, check_in_time, check_out_time, timezone, weekday_price, weekend_price, weekend_nights, dp_percentage, hold_hours, bank_name, bank_account_number, bank_account_holder"
-        )
-        .eq("id", 1)
-        .single(),
+      getCachedBookingVillaSettings(),
       supabase
         .from("special_rates")
         .select("rate_date, nightly_price, label")
@@ -350,7 +338,7 @@ export async function getAdminBookingDetail(
     );
   }
 
-  if (settingsRes.error || !settingsRes.data) {
+  if (!cachedSettings) {
     throw new Error("Pengaturan Villa belum tersedia.");
   }
 
@@ -408,7 +396,7 @@ export async function getAdminBookingDetail(
     ? booking.customers[0]
     : booking.customers;
 
-  const timeZone = settingsRes.data.timezone?.trim() || DEFAULT_TIMEZONE;
+  const timeZone = cachedSettings.timezone?.trim() || DEFAULT_TIMEZONE;
   const todayIso = getTodayIsoInTimeZone(timeZone);
   const siteUrl =
     process.env.NEXT_PUBLIC_SITE_URL?.trim() || "http://localhost:3000";
@@ -452,20 +440,20 @@ export async function getAdminBookingDetail(
     payment_summary: paymentSummary,
     payments,
     villa: {
-      name: settingsRes.data.name,
-      address: settingsRes.data.address,
-      maps_url: settingsRes.data.maps_url,
-      check_in_time: settingsRes.data.check_in_time,
-      check_out_time: settingsRes.data.check_out_time,
+      name: cachedSettings.name,
+      address: cachedSettings.address,
+      maps_url: cachedSettings.maps_url,
+      check_in_time: cachedSettings.check_in_time,
+      check_out_time: cachedSettings.check_out_time,
       timezone: timeZone,
-      weekday_price: Number(settingsRes.data.weekday_price),
-      weekend_price: Number(settingsRes.data.weekend_price),
-      weekend_nights: (settingsRes.data.weekend_nights ?? [5, 6]).map(Number),
-      dp_percentage: Number(settingsRes.data.dp_percentage),
-      hold_hours: Number(settingsRes.data.hold_hours),
-      bank_name: settingsRes.data.bank_name,
-      bank_account_number: settingsRes.data.bank_account_number,
-      bank_account_holder: settingsRes.data.bank_account_holder,
+      weekday_price: cachedSettings.weekday_price,
+      weekend_price: cachedSettings.weekend_price,
+      weekend_nights: cachedSettings.weekend_nights,
+      dp_percentage: cachedSettings.dp_percentage,
+      hold_hours: cachedSettings.hold_hours,
+      bank_name: cachedSettings.bank_name,
+      bank_account_number: cachedSettings.bank_account_number,
+      bank_account_holder: cachedSettings.bank_account_holder,
     },
     special_rates: (specialRatesRes.data ?? []).map((row) => ({
       rate_date: row.rate_date,

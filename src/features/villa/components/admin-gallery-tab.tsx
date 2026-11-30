@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
-import { useRouter } from "next/navigation";
 import {
   AlertCircleIcon,
   CheckCircle2Icon,
@@ -75,8 +74,15 @@ interface AdminGalleryTabProps {
 }
 
 export function AdminGalleryTab({ gallery }: AdminGalleryTabProps) {
-  const router = useRouter();
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const [prevServerGallery, setPrevServerGallery] = useState(gallery);
+  const [localGallery, setLocalGallery] =
+    useState<AdminVillaGalleryItem[]>(gallery);
+
+  if (gallery !== prevServerGallery) {
+    setPrevServerGallery(gallery);
+    setLocalGallery(gallery);
+  }
 
   const [bannerError, setBannerError] = useState<string | null>(null);
   const [bannerSuccess, setBannerSuccess] = useState<string | null>(null);
@@ -89,7 +95,7 @@ export function AdminGalleryTab({ gallery }: AdminGalleryTabProps) {
     useState<GalleryCategory>("exterior");
   const [uploadAltText, setUploadAltText] = useState("");
   const [uploadCaption, setUploadCaption] = useState("");
-  const [uploadIsCover, setUploadIsCover] = useState(gallery.length === 0);
+  const [uploadIsCover, setUploadIsCover] = useState(localGallery.length === 0);
   const [isUploading, setIsUploading] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [uploadFieldErrors, setUploadFieldErrors] = useState<
@@ -121,7 +127,7 @@ export function AdminGalleryTab({ gallery }: AdminGalleryTabProps) {
     };
   }, [previewUrl]);
 
-  const coverPhoto = gallery.find((photo) => photo.is_cover) ?? null;
+  const coverPhoto = localGallery.find((photo) => photo.is_cover) ?? null;
 
   function handleFileChange(event: React.ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0] ?? null;
@@ -210,14 +216,24 @@ export function AdminGalleryTab({ gallery }: AdminGalleryTabProps) {
       return;
     }
 
+    const uploaded = result.data;
+    setLocalGallery((prev) => {
+      const normalizedPrev = uploaded.is_cover
+        ? prev.map((item) => ({ ...item, is_cover: false }))
+        : prev;
+      return [...normalizedPrev, uploaded].sort(
+        (a, b) =>
+          a.sort_order - b.sort_order ||
+          a.created_at.localeCompare(b.created_at)
+      );
+    });
     resetUploadForm(true);
     setIsUploading(false);
     setBannerSuccess(
-      result.data.is_cover
-        ? `Foto "${result.data.alt_text}" berhasil diunggah dan ditetapkan sebagai Foto Sampul Utama.`
-        : `Foto "${result.data.alt_text}" berhasil diunggah ke galeri villa.`
+      uploaded.is_cover
+        ? `Foto "${uploaded.alt_text}" berhasil diunggah dan ditetapkan sebagai Foto Sampul Utama.`
+        : `Foto "${uploaded.alt_text}" berhasil diunggah ke galeri villa.`
     );
-    router.refresh();
   }
 
   function openEditDialog(photo: AdminVillaGalleryItem) {
@@ -255,10 +271,13 @@ export function AdminGalleryTab({ gallery }: AdminGalleryTabProps) {
       return;
     }
 
+    const updatedPhoto = result.data;
+    setLocalGallery((prev) =>
+      prev.map((item) => (item.id === updatedPhoto.id ? updatedPhoto : item))
+    );
     setIsSavingEdit(false);
     setEditingPhoto(null);
-    setBannerSuccess(`Metadata foto "${result.data.alt_text}" diperbarui.`);
-    router.refresh();
+    setBannerSuccess(`Metadata foto "${updatedPhoto.alt_text}" diperbarui.`);
   }
 
   async function handleSetCover(photo: AdminVillaGalleryItem) {
@@ -266,11 +285,21 @@ export function AdminGalleryTab({ gallery }: AdminGalleryTabProps) {
     setBannerSuccess(null);
     setBusyPhotoId(photo.id);
 
+    const previousGallery = localGallery;
+    // Optimistic cover switch instan
+    setLocalGallery((prev) =>
+      prev.map((item) => ({
+        ...item,
+        is_cover: item.id === photo.id,
+      }))
+    );
+
     const result = await setVillaGalleryCoverAction({ photoId: photo.id });
 
     setBusyPhotoId(null);
 
     if (!result.ok) {
+      setLocalGallery(previousGallery);
       setBannerError(result.message);
       return;
     }
@@ -278,16 +307,37 @@ export function AdminGalleryTab({ gallery }: AdminGalleryTabProps) {
     setBannerSuccess(
       `Foto "${photo.alt_text}" ditetapkan sebagai Foto Sampul Utama.`
     );
-    router.refresh();
   }
 
   async function handleReorder(
     photo: AdminVillaGalleryItem,
     direction: "up" | "down"
   ) {
+    const currentIndex = localGallery.findIndex((item) => item.id === photo.id);
+    const targetIndex =
+      direction === "up" ? currentIndex - 1 : currentIndex + 1;
+    if (
+      currentIndex < 0 ||
+      targetIndex < 0 ||
+      targetIndex >= localGallery.length
+    ) {
+      return;
+    }
+
     setBannerError(null);
     setBannerSuccess(null);
     setBusyPhotoId(photo.id);
+
+    const previousGallery = localGallery;
+    const optimisticGallery = [...localGallery];
+    const [moved] = optimisticGallery.splice(currentIndex, 1);
+    optimisticGallery.splice(targetIndex, 0, moved);
+    setLocalGallery(
+      optimisticGallery.map((item, idx) => ({
+        ...item,
+        sort_order: idx + 1,
+      }))
+    );
 
     const result = await reorderVillaGalleryPhotoAction({
       photoId: photo.id,
@@ -297,13 +347,15 @@ export function AdminGalleryTab({ gallery }: AdminGalleryTabProps) {
     setBusyPhotoId(null);
 
     if (!result.ok) {
+      setLocalGallery(previousGallery);
       setBannerError(result.message);
       return;
     }
 
     if (result.data.changed) {
       setBannerSuccess(`Urutan foto "${photo.alt_text}" diperbarui.`);
-      router.refresh();
+    } else {
+      setLocalGallery(previousGallery);
     }
   }
 
@@ -316,9 +368,10 @@ export function AdminGalleryTab({ gallery }: AdminGalleryTabProps) {
     setBannerSuccess(null);
     setIsDeleting(true);
 
+    const targetId = deleteTarget.id;
     const deletedAlt = deleteTarget.alt_text;
     const result = await deleteVillaGalleryPhotoAction({
-      photoId: deleteTarget.id,
+      photoId: targetId,
     });
 
     setIsDeleting(false);
@@ -329,11 +382,11 @@ export function AdminGalleryTab({ gallery }: AdminGalleryTabProps) {
       return;
     }
 
+    setLocalGallery((prev) => prev.filter((item) => item.id !== targetId));
     setDeleteTarget(null);
     setBannerSuccess(
       `Foto "${deletedAlt}" berhasil dihapus dari galeri dan penyimpanan.`
     );
-    router.refresh();
   }
 
   return (
@@ -590,7 +643,7 @@ export function AdminGalleryTab({ gallery }: AdminGalleryTabProps) {
         <CardHeader className="border-b border-border">
           <CardTitle>Foto Galeri Terpublikasi</CardTitle>
           <CardDescription className="tabular-nums">
-            Total {formatNumberId(gallery.length)} foto tersimpan.{" "}
+            Total {formatNumberId(localGallery.length)} foto tersimpan.{" "}
             {coverPhoto
               ? `Sampul utama aktif: "${coverPhoto.alt_text}".`
               : "Belum ada foto sampul utama yang ditandai — foto pertama akan dipakai otomatis."}
@@ -598,7 +651,7 @@ export function AdminGalleryTab({ gallery }: AdminGalleryTabProps) {
         </CardHeader>
 
         <CardContent>
-          {gallery.length === 0 ? (
+          {localGallery.length === 0 ? (
             <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-border bg-secondary/40 px-6 py-12 text-center">
               <ImageIcon strokeWidth={1.5} className="size-7 text-primary" />
               <p className="text-sm font-semibold text-foreground">
@@ -615,7 +668,7 @@ export function AdminGalleryTab({ gallery }: AdminGalleryTabProps) {
               data-testid="admin-gallery-grid"
               className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3"
             >
-              {gallery.map((photo, index) => {
+              {localGallery.map((photo, index) => {
                 const isCardBusy = busyPhotoId === photo.id;
                 return (
                   <article
@@ -684,7 +737,9 @@ export function AdminGalleryTab({ gallery }: AdminGalleryTabProps) {
                           variant="outline"
                           size="icon-xs"
                           aria-label={`Turunkan urutan ${photo.alt_text}`}
-                          disabled={index === gallery.length - 1 || isCardBusy}
+                          disabled={
+                            index === localGallery.length - 1 || isCardBusy
+                          }
                           onClick={() => handleReorder(photo, "down")}
                         >
                           <ChevronDownIcon strokeWidth={1.5} />

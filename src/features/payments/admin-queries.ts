@@ -15,6 +15,7 @@ import type {
   AdminPaymentLedgerTotals,
 } from "@/features/payments/admin-types";
 import { createSignedProofUrlMap } from "@/features/payments/signed-url";
+import { getPublicVillaSettings } from "@/features/villa/queries";
 import {
   DEFAULT_TIMEZONE,
   getTodayJakartaIso,
@@ -69,7 +70,13 @@ export async function getAdminPaymentLedger(
 ): Promise<AdminPaymentLedgerResult> {
   noStore();
 
-  await triggerLazyHoldExpiry(supabase);
+  const [, cachedSettings] = await Promise.all([
+    triggerLazyHoldExpiry(supabase),
+    getPublicVillaSettings(),
+  ]);
+
+  const timeZone = cachedSettings?.timezone?.trim() || DEFAULT_TIMEZONE;
+  const todayIso = getTodayIsoInTimeZone(timeZone);
 
   const pageSize = Math.max(1, Math.min(50, filters.pageSize));
   const page = Math.max(1, filters.page);
@@ -77,59 +84,10 @@ export async function getAdminPaymentLedger(
   const rangeEnd = rangeStart + pageSize - 1;
 
   const sanitizedSearch = sanitizePaymentSearchTerm(filters.q);
-
-  const [settingsRes, pendingCountRes, methodsRes, matchedBookingIdsRes] =
-    await Promise.all([
-      supabase
-        .from("villa_settings")
-        .select("timezone")
-        .eq("id", 1)
-        .maybeSingle(),
-      supabase
-        .from("payments")
-        .select("id", { count: "exact", head: true })
-        .eq("status", "pending_verification"),
-      supabase
-        .from("payments")
-        .select("payment_method")
-        .order("created_at", { ascending: false })
-        .limit(500),
-      sanitizedSearch.length > 0
-        ? (async () => {
-            const orClauses = [
-              `booking_code.ilike.%${sanitizedSearch}%`,
-              `guest_name.ilike.%${sanitizedSearch}%`,
-              `guest_whatsapp.ilike.%${sanitizedSearch}%`,
-            ];
-            const digitsOnly = sanitizedSearch.replace(/[\s\-+.]/g, "");
-            const normalizedPhone = normalizeIndonesianPhone(sanitizedSearch);
-            if (normalizedPhone) {
-              orClauses.push(`guest_whatsapp.ilike.%${normalizedPhone}%`);
-            } else if (/^08\d{2,}$/.test(digitsOnly)) {
-              orClauses.push(`guest_whatsapp.ilike.%62${digitsOnly.slice(1)}%`);
-            }
-
-            return supabase
-              .from("bookings")
-              .select("id")
-              .or(orClauses.join(","))
-              .limit(1000);
-          })()
-        : Promise.resolve({ data: null, error: null }),
-    ]);
-
-  if (matchedBookingIdsRes.error) {
-    throw new Error(
-      `Gagal mencari pemesanan terkait pembayaran: ${matchedBookingIdsRes.error.message}`
-    );
-  }
-
-  const timeZone = settingsRes.data?.timezone?.trim() || DEFAULT_TIMEZONE;
-  const todayIso = getTodayIsoInTimeZone(timeZone);
-  const pendingVerificationCount = pendingCountRes.count ?? 0;
-  const availableMethods = mergeAvailableMethods(
-    (methodsRes.data ?? []).map((row) => row.payment_method)
-  );
+  const validFrom =
+    filters.from && parseIsoDateStrict(filters.from) ? filters.from : "";
+  const validTo =
+    filters.to && parseIsoDateStrict(filters.to) ? filters.to : "";
 
   const emptyTotals: AdminPaymentLedgerTotals = {
     verifiedInflow: 0,
@@ -139,9 +97,128 @@ export async function getAdminPaymentLedger(
     pendingAmountInFilter: 0,
   };
 
-  let matchedBookingIds: string[] | null = null;
-  if (sanitizedSearch.length > 0) {
-    matchedBookingIds = (matchedBookingIdsRes.data ?? []).map((row) => row.id);
+  function buildLedgerAndTotalsQueries(matchedBookingIds: string[] | null) {
+    let ledgerQuery = supabase
+      .from("payments")
+      .select(
+        "id, booking_id, payment_type, status, amount, payment_method, payment_date, proof_path, sender_note, rejection_reason, admin_notes, verified_at, created_at, bookings!inner(id, booking_code, guest_name, guest_whatsapp, check_in, check_out, status, subtotal_amount, discount_amount, extra_charge_amount, total_amount, dp_amount)",
+        { count: "exact" }
+      )
+      .order("created_at", { ascending: false });
+
+    let totalsQuery = supabase
+      .from("payments")
+      .select("payment_type, status, amount");
+
+    if (filters.status !== "all") {
+      ledgerQuery = ledgerQuery.eq("status", filters.status);
+      totalsQuery = totalsQuery.eq("status", filters.status);
+    }
+    if (filters.paymentType !== "all") {
+      ledgerQuery = ledgerQuery.eq("payment_type", filters.paymentType);
+      totalsQuery = totalsQuery.eq("payment_type", filters.paymentType);
+    }
+    if (filters.paymentMethod !== "all") {
+      ledgerQuery = ledgerQuery.eq("payment_method", filters.paymentMethod);
+      totalsQuery = totalsQuery.eq("payment_method", filters.paymentMethod);
+    }
+    if (validFrom) {
+      ledgerQuery = ledgerQuery.gte("payment_date", validFrom);
+      totalsQuery = totalsQuery.gte("payment_date", validFrom);
+    }
+    if (validTo) {
+      ledgerQuery = ledgerQuery.lte("payment_date", validTo);
+      totalsQuery = totalsQuery.lte("payment_date", validTo);
+    }
+    if (matchedBookingIds !== null) {
+      ledgerQuery = ledgerQuery.in("booking_id", matchedBookingIds);
+      totalsQuery = totalsQuery.in("booking_id", matchedBookingIds);
+    }
+
+    return { ledgerQuery: ledgerQuery.range(rangeStart, rangeEnd), totalsQuery };
+  }
+
+  const pendingCountPromise =
+    filters.status === "pending_verification" &&
+    sanitizedSearch.length === 0 &&
+    filters.paymentType === "all" &&
+    filters.paymentMethod === "all" &&
+    !validFrom &&
+    !validTo
+      ? Promise.resolve({ count: null as number | null })
+      : supabase
+          .from("payments")
+          .select("id", { count: "exact", head: true })
+          .eq("status", "pending_verification");
+
+  const methodsPromise = supabase
+    .from("payments")
+    .select("payment_method")
+    .order("created_at", { ascending: false })
+    .limit(250);
+
+  let ledgerRes;
+  let totalsRes;
+  let pendingVerificationCount = 0;
+  let availableMethods: string[] = [];
+
+  if (sanitizedSearch.length === 0) {
+    // Fast path: 1 batch paralel tunggal (tanpa waterfall 2 tahap)
+    const { ledgerQuery, totalsQuery } = buildLedgerAndTotalsQueries(null);
+    const [pendingCountRes, methodsRes, fetchedLedger, fetchedTotals] =
+      await Promise.all([
+        pendingCountPromise,
+        methodsPromise,
+        ledgerQuery,
+        totalsQuery,
+      ]);
+
+    ledgerRes = fetchedLedger;
+    totalsRes = fetchedTotals;
+    pendingVerificationCount =
+      pendingCountRes.count ?? fetchedLedger.count ?? 0;
+    availableMethods = mergeAvailableMethods(
+      (methodsRes.data ?? []).map((row) => row.payment_method)
+    );
+  } else {
+    const orClauses = [
+      `booking_code.ilike.%${sanitizedSearch}%`,
+      `guest_name.ilike.%${sanitizedSearch}%`,
+      `guest_whatsapp.ilike.%${sanitizedSearch}%`,
+    ];
+    const digitsOnly = sanitizedSearch.replace(/[\s\-+.]/g, "");
+    const normalizedPhone = normalizeIndonesianPhone(sanitizedSearch);
+    if (normalizedPhone) {
+      orClauses.push(`guest_whatsapp.ilike.%${normalizedPhone}%`);
+    } else if (/^08\d{2,}$/.test(digitsOnly)) {
+      orClauses.push(`guest_whatsapp.ilike.%62${digitsOnly.slice(1)}%`);
+    }
+
+    const [pendingCountRes, methodsRes, matchedBookingIdsRes] =
+      await Promise.all([
+        pendingCountPromise,
+        methodsPromise,
+        supabase
+          .from("bookings")
+          .select("id")
+          .or(orClauses.join(","))
+          .limit(1000),
+      ]);
+
+    if (matchedBookingIdsRes.error) {
+      throw new Error(
+        `Gagal mencari pemesanan terkait pembayaran: ${matchedBookingIdsRes.error.message}`
+      );
+    }
+
+    pendingVerificationCount = pendingCountRes.count ?? 0;
+    availableMethods = mergeAvailableMethods(
+      (methodsRes.data ?? []).map((row) => row.payment_method)
+    );
+
+    const matchedBookingIds = (matchedBookingIdsRes.data ?? []).map(
+      (row) => row.id
+    );
     if (matchedBookingIds.length === 0) {
       return {
         items: [],
@@ -156,54 +233,11 @@ export async function getAdminPaymentLedger(
         timeZone,
       };
     }
-  }
 
-  const validFrom =
-    filters.from && parseIsoDateStrict(filters.from) ? filters.from : "";
-  const validTo =
-    filters.to && parseIsoDateStrict(filters.to) ? filters.to : "";
-
-  let ledgerQuery = supabase
-    .from("payments")
-    .select(
-      "id, booking_id, payment_type, status, amount, payment_method, payment_date, proof_path, sender_note, rejection_reason, admin_notes, verified_at, created_at, bookings!inner(id, booking_code, guest_name, guest_whatsapp, check_in, check_out, status, subtotal_amount, discount_amount, extra_charge_amount, total_amount, dp_amount)",
-      { count: "exact" }
-    )
-    .order("created_at", { ascending: false });
-
-  let totalsQuery = supabase
-    .from("payments")
-    .select("payment_type, status, amount");
-
-  if (filters.status !== "all") {
-    ledgerQuery = ledgerQuery.eq("status", filters.status);
-    totalsQuery = totalsQuery.eq("status", filters.status);
+    const { ledgerQuery, totalsQuery } =
+      buildLedgerAndTotalsQueries(matchedBookingIds);
+    [ledgerRes, totalsRes] = await Promise.all([ledgerQuery, totalsQuery]);
   }
-  if (filters.paymentType !== "all") {
-    ledgerQuery = ledgerQuery.eq("payment_type", filters.paymentType);
-    totalsQuery = totalsQuery.eq("payment_type", filters.paymentType);
-  }
-  if (filters.paymentMethod !== "all") {
-    ledgerQuery = ledgerQuery.eq("payment_method", filters.paymentMethod);
-    totalsQuery = totalsQuery.eq("payment_method", filters.paymentMethod);
-  }
-  if (validFrom) {
-    ledgerQuery = ledgerQuery.gte("payment_date", validFrom);
-    totalsQuery = totalsQuery.gte("payment_date", validFrom);
-  }
-  if (validTo) {
-    ledgerQuery = ledgerQuery.lte("payment_date", validTo);
-    totalsQuery = totalsQuery.lte("payment_date", validTo);
-  }
-  if (matchedBookingIds !== null) {
-    ledgerQuery = ledgerQuery.in("booking_id", matchedBookingIds);
-    totalsQuery = totalsQuery.in("booking_id", matchedBookingIds);
-  }
-
-  const [ledgerRes, totalsRes] = await Promise.all([
-    ledgerQuery.range(rangeStart, rangeEnd),
-    totalsQuery,
-  ]);
 
   if (ledgerRes.error) {
     throw new Error(

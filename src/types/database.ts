@@ -565,6 +565,24 @@ export type Database = {
           total_amount: number
         }[]
       }
+      get_admin_dashboard_kpis: {
+        Args: {
+          p_month_end: string
+          p_month_start: string
+          p_today: string
+          p_today_start: string
+          p_tomorrow_start: string
+        }
+        Returns: {
+          cumulative_verified_revenue: number
+          monthly_verified_revenue: number
+          today_new_bookings_count: number
+          total_bookings_all_time: number
+          total_bookings_month: number
+          upcoming_reservations_count: number
+          waiting_payment_or_confirmation_count: number
+        }[]
+      }
       get_financial_report: {
         Args: { p_end: string; p_start: string }
         Returns: {

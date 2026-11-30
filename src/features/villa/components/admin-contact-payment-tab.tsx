@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
 import {
   AlertCircleIcon,
   ArrowUpRightIcon,
@@ -41,8 +40,6 @@ interface AdminContactPaymentTabProps {
 export function AdminContactPaymentTab({
   settings,
 }: AdminContactPaymentTabProps) {
-  const router = useRouter();
-
   const [bankName, setBankName] = useState(settings.bank_name);
   const [bankAccountNumber, setBankAccountNumber] = useState(
     settings.bank_account_number
@@ -102,7 +99,6 @@ export function AdminContactPaymentTab({
       "Informasi rekening pembayaran dan kontak pengelola berhasil disimpan."
     );
     setIsSaving(false);
-    router.refresh();
   }
 
   return (

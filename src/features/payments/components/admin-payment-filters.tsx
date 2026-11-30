@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { cn } from "cn";
 import { RotateCcwIcon, SearchIcon } from "lucide-react";
@@ -20,6 +20,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { Spinner } from "@/components/ui/spinner";
 import {
   ADMIN_PAYMENT_STATUS_OPTIONS,
   ADMIN_PAYMENT_TYPE_OPTIONS,
@@ -50,6 +51,16 @@ export function AdminPaymentFilters({
   pendingVerificationCount,
 }: AdminPaymentFiltersProps) {
   const router = useRouter();
+  const [isPending, startTransition] = useTransition();
+  const [prevInitialStatus, setPrevInitialStatus] = useState(initialStatus);
+  const [activeStatus, setActiveStatus] = useState<PaymentStatus | "all">(
+    initialStatus
+  );
+  if (initialStatus !== prevInitialStatus) {
+    setPrevInitialStatus(initialStatus);
+    setActiveStatus(initialStatus);
+  }
+
   const [q, setQ] = useState(initialQ);
   const [paymentType, setPaymentType] = useState<PaymentType | "all">(
     initialPaymentType
@@ -68,6 +79,7 @@ export function AdminPaymentFilters({
     from: string;
     to: string;
   }) {
+    setActiveStatus(next.status);
     const href = buildAdminPaymentHref({
       q: next.q,
       status: next.status,
@@ -77,14 +89,16 @@ export function AdminPaymentFilters({
       to: next.to,
       page: 1,
     });
-    router.push(href);
+    startTransition(() => {
+      router.push(href);
+    });
   }
 
   function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     pushFilters({
       q,
-      status: initialStatus,
+      status: activeStatus,
       paymentType,
       paymentMethod,
       from,
@@ -98,7 +112,10 @@ export function AdminPaymentFilters({
     setPaymentMethod("all");
     setFrom("");
     setTo("");
-    router.push("/admin/pembayaran");
+    setActiveStatus("all");
+    startTransition(() => {
+      router.push("/admin/pembayaran");
+    });
   }
 
   const hasActiveFilters =
@@ -118,6 +135,7 @@ export function AdminPaymentFilters({
   return (
     <div
       data-testid="admin-payment-filters"
+      aria-busy={isPending || undefined}
       className="flex flex-col gap-3 rounded-lg border border-border bg-card p-4"
     >
       {/* Quick Filter Status */}
@@ -138,11 +156,11 @@ export function AdminPaymentFilters({
               to,
             })
           }
-          aria-pressed={initialStatus === "all"}
+          aria-pressed={activeStatus === "all"}
           data-testid="filter-payment-status-all"
           className={cn(
             "inline-flex cursor-pointer items-center gap-1.5 rounded-md border px-3 py-1.5 text-xs font-medium transition-colors duration-150 outline-none focus-visible:ring-2 focus-visible:ring-ring",
-            initialStatus === "all"
+            activeStatus === "all"
               ? "border-primary bg-primary text-primary-foreground"
               : "border-border bg-background text-muted-foreground hover:bg-secondary hover:text-foreground"
           )}
@@ -151,7 +169,7 @@ export function AdminPaymentFilters({
         </button>
 
         {ADMIN_PAYMENT_STATUS_OPTIONS.map((statusOption) => {
-          const isActive = initialStatus === statusOption;
+          const isActive = activeStatus === statusOption;
           const showPendingCount =
             statusOption === "pending_verification" &&
             pendingVerificationCount > 0;
@@ -191,6 +209,13 @@ export function AdminPaymentFilters({
             </button>
           );
         })}
+
+        {isPending ? (
+          <span className="ml-1 inline-flex items-center gap-1.5 text-xs text-muted-foreground">
+            <Spinner className="size-3.5" />
+            Memuat...
+          </span>
+        ) : null}
       </div>
 
       {/* Form Filter Lanjutan */}

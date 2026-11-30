@@ -1,6 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { sanitizeAdminRedirectPath } from "@/lib/admin-redirect";
+import { verifySupabaseSessionClaims } from "@/lib/supabase/jwks";
 import type { Database } from "@/types/database";
 
 function getPublicSupabaseConfig() {
@@ -35,11 +36,13 @@ function copyResponseCookies(
 /**
  * Next.js 16 Proxy Guard untuk seluruh rute `/admin/*` dan `/api/admin/*`.
  *
- * Lapisan pertahanan pertama (defense-in-depth bersama `requireAdmin()` di layout,
- * Server Actions, dan Route Handlers):
- * 1. Menyegarkan token sesi `@supabase/ssr` pada cookie request & response.
- * 2. Memverifikasi identitas via `supabase.auth.getUser()` (bukan `getSession()`).
- * 3. Memverifikasi keanggotaan `public.admin_users(user_id)` di bawah RLS.
+ * Optimasi performa tanpa menurunkan keamanan (defense-in-depth):
+ * 1. Menyegarkan token sesi `@supabase/ssr` & memverifikasi JWT secara kriptografis
+ *    lokal lewat ES256 JWKS `getClaims()` (< 1 ms, tanpa round-trip ke Auth server).
+ * 2. Menolak request tanpa sesi langsung di proxy (0 query DB).
+ * 3. Memeriksa `public.admin_users` langsung pada `/api/admin/*` dan `/admin/login`,
+ *    sementara halaman `/admin/*` & seluruh Server Actions memverifikasi `admin_users`
+ *    satu kali per request lewat `requireAdmin()` / `requireAdminForAction()` yang di-cache.
  */
 export async function proxy(request: NextRequest) {
   let supabaseResponse = NextResponse.next({
@@ -67,28 +70,22 @@ export async function proxy(request: NextRequest) {
     },
   });
 
-  const {
-    data: { user },
-    error: userError,
-  } = await supabase.auth.getUser();
-
-  const hasAuthenticatedUser = Boolean(user && !userError);
-  let isAdmin = false;
-
-  if (hasAuthenticatedUser && user) {
-    const { data: adminRow, error: adminError } = await supabase
-      .from("admin_users")
-      .select("user_id")
-      .eq("user_id", user.id)
-      .maybeSingle();
-
-    isAdmin = Boolean(!adminError && adminRow);
-  }
-
+  const identity = await verifySupabaseSessionClaims(supabase);
+  const hasAuthenticatedUser = Boolean(identity);
   const { pathname, search } = request.nextUrl;
 
-  // 1. Proteksi API Admin (/api/admin/*)
+  // 1. Proteksi API Admin (/api/admin/*) — cek penuh sesi + keanggotaan admin_users
   if (pathname.startsWith("/api/admin")) {
+    let isAdmin = false;
+    if (identity) {
+      const { data: adminRow, error: adminError } = await supabase
+        .from("admin_users")
+        .select("user_id")
+        .eq("user_id", identity.userId)
+        .maybeSingle();
+      isAdmin = Boolean(!adminError && adminRow);
+    }
+
     if (!isAdmin) {
       const denied = NextResponse.json(
         {
@@ -108,25 +105,33 @@ export async function proxy(request: NextRequest) {
 
   // 2. Halaman Login Admin (/admin/login) — hindari redirect loop
   if (isAdminLoginPath(pathname)) {
-    if (isAdmin) {
-      const targetPath = sanitizeAdminRedirectPath(
-        request.nextUrl.searchParams.get("next")
-      );
-      const redirectResponse = NextResponse.redirect(
-        new URL(targetPath, request.url)
-      );
-      return copyResponseCookies(supabaseResponse, redirectResponse);
+    if (identity) {
+      const { data: adminRow, error: adminError } = await supabase
+        .from("admin_users")
+        .select("user_id")
+        .eq("user_id", identity.userId)
+        .maybeSingle();
+
+      if (!adminError && adminRow) {
+        const targetPath = sanitizeAdminRedirectPath(
+          request.nextUrl.searchParams.get("next")
+        );
+        const redirectResponse = NextResponse.redirect(
+          new URL(targetPath, request.url)
+        );
+        return copyResponseCookies(supabaseResponse, redirectResponse);
+      }
     }
 
     return supabaseResponse;
   }
 
-  // 3. Seluruh halaman Admin terproteksi (/admin & /admin/*)
-  if (!isAdmin) {
+  // 3. Halaman & Server Actions Admin terproteksi (/admin & /admin/*)
+  //    User tanpa sesi langsung diarahkan ke /admin/login tanpa query DB;
+  //    keanggotaan `admin_users` diverifikasi 1x di ProtectedAdminLayout / Server Actions.
+  if (!identity) {
     const loginUrl = new URL("/admin/login", request.url);
-    if (hasAuthenticatedUser) {
-      loginUrl.searchParams.set("error", "unauthorized");
-    } else if (pathname !== "/admin") {
+    if (pathname !== "/admin") {
       const requestedPath = `${pathname}${search}`;
       const safeNext = sanitizeAdminRedirectPath(requestedPath);
       if (safeNext !== "/admin") {

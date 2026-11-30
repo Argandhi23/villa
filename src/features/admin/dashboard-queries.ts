@@ -4,6 +4,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { unstable_noStore as noStore } from "next/cache";
 import { addDaysIso } from "@/features/availability/calendar-utils";
 import { triggerLazyHoldExpiry } from "@/features/payments/lookup-service";
+import { getPublicVillaSettings } from "@/features/villa/queries";
 import { DEFAULT_LOCALE, DEFAULT_TIMEZONE, getTodayJakartaIso } from "@/lib/format";
 import {
   calculateBookingPaymentSummary,
@@ -117,7 +118,7 @@ function getTodayIsoInTimeZone(timeZone: string): string {
 
 /**
  * Mengambil seluruh data KPI Dashboard Admin (A1), antrean verifikasi bukti transfer,
- * dan 5 reservasi mendatang terdekat.
+ * dan 5 reservasi mendatang terdekat dalam 1 batch paralel (RPC KPI agregat + 3 query terindeks).
  * WAJIB menerima client dari `server.ts` agar seluruh query tetap melewati RLS Admin.
  */
 export async function getAdminDashboardData(
@@ -125,16 +126,13 @@ export async function getAdminDashboardData(
 ): Promise<AdminDashboardData> {
   noStore();
 
-  // Pastikan hold yang sudah melewati batas waktu langsung berstatus expired
-  await triggerLazyHoldExpiry(supabase);
+  // Jalankan lazy hold expiry (throttled) + baca timezone dari cache secara paralel
+  const [, cachedSettings] = await Promise.all([
+    triggerLazyHoldExpiry(supabase),
+    getPublicVillaSettings(),
+  ]);
 
-  const { data: settingsRow } = await supabase
-    .from("villa_settings")
-    .select("timezone")
-    .eq("id", 1)
-    .maybeSingle();
-
-  const timeZone = settingsRow?.timezone?.trim() || DEFAULT_TIMEZONE;
+  const timeZone = cachedSettings?.timezone?.trim() || DEFAULT_TIMEZONE;
   const todayIso = getTodayIsoInTimeZone(timeZone);
   const tomorrowIso = addDaysIso(todayIso, 1);
   const { monthStartIso, monthEndIso, monthLabel } =
@@ -144,81 +142,43 @@ export async function getAdminDashboardData(
   const todayStartTimestamp = `${todayIso}T00:00:00+07:00`;
   const tomorrowStartTimestamp = `${tomorrowIso}T00:00:00+07:00`;
 
-  const [
-    monthlyReportRes,
-    allTimeConfirmedCountRes,
-    todayCreatedCountRes,
-    todayActivityRes,
-    upcomingCountRes,
-    waitingBookingsCountRes,
-    pendingQueueRes,
-    verifiedPaymentsRes,
-    upcomingListRes,
-  ] = await Promise.all([
-    supabase.rpc("get_financial_report", {
-      p_start: monthStartIso,
-      p_end: monthEndIso,
-    }),
-    supabase
-      .from("bookings")
-      .select("id", { count: "exact", head: true })
-      .in("status", ["confirmed", "completed"]),
-    supabase
-      .from("bookings")
-      .select("id", { count: "exact", head: true })
-      .gte("created_at", todayStartTimestamp)
-      .lt("created_at", tomorrowStartTimestamp),
-    supabase
-      .from("bookings")
-      .select("id, booking_code, guest_name, check_in, check_out")
-      .eq("status", "confirmed")
-      .or(`check_in.eq.${todayIso},check_out.eq.${todayIso}`),
-    supabase
-      .from("bookings")
-      .select("id", { count: "exact", head: true })
-      .eq("status", "confirmed")
-      .gte("check_in", todayIso),
-    supabase
-      .from("bookings")
-      .select("id", { count: "exact", head: true })
-      .in("status", ["awaiting_payment", "awaiting_confirmation"]),
-    supabase
-      .from("payments")
-      .select(
-        "id, booking_id, payment_type, amount, payment_method, payment_date, proof_path, sender_note, created_at, bookings!inner(booking_code, guest_name, check_in, check_out, status)",
-        { count: "exact" }
-      )
-      .eq("status", "pending_verification")
-      .order("created_at", { ascending: true })
-      .limit(15),
-    supabase
-      .from("payments")
-      .select("payment_type, amount")
-      .eq("status", "verified"),
-    supabase
-      .from("bookings")
-      .select(
-        "id, booking_code, guest_name, guest_count, check_in, check_out, nights_count, status, subtotal_amount, discount_amount, extra_charge_amount, total_amount, dp_amount, payments(payment_type, status, amount)"
-      )
-      .eq("status", "confirmed")
-      .gte("check_in", todayIso)
-      .order("check_in", { ascending: true })
-      .limit(5),
-  ]);
+  const [kpisRpcRes, todayActivityRes, pendingQueueRes, upcomingListRes] =
+    await Promise.all([
+      supabase.rpc("get_admin_dashboard_kpis", {
+        p_today: todayIso,
+        p_month_start: monthStartIso,
+        p_month_end: monthEndIso,
+        p_today_start: todayStartTimestamp,
+        p_tomorrow_start: tomorrowStartTimestamp,
+      }),
+      supabase
+        .from("bookings")
+        .select("id, booking_code, guest_name, check_in, check_out")
+        .eq("status", "confirmed")
+        .or(`check_in.eq.${todayIso},check_out.eq.${todayIso}`),
+      supabase
+        .from("payments")
+        .select(
+          "id, booking_id, payment_type, amount, payment_method, payment_date, proof_path, sender_note, created_at, bookings!inner(booking_code, guest_name, check_in, check_out, status)",
+          { count: "exact" }
+        )
+        .eq("status", "pending_verification")
+        .order("created_at", { ascending: true })
+        .limit(15),
+      supabase
+        .from("bookings")
+        .select(
+          "id, booking_code, guest_name, guest_count, check_in, check_out, nights_count, status, subtotal_amount, discount_amount, extra_charge_amount, total_amount, dp_amount, payments(payment_type, status, amount)"
+        )
+        .eq("status", "confirmed")
+        .gte("check_in", todayIso)
+        .order("check_in", { ascending: true })
+        .limit(5),
+    ]);
 
-  if (monthlyReportRes.error) {
+  if (kpisRpcRes.error) {
     throw new Error(
-      `Gagal memuat ringkasan laporan bulan ini: ${monthlyReportRes.error.message}`
-    );
-  }
-  if (allTimeConfirmedCountRes.error) {
-    throw new Error(
-      `Gagal menghitung total pemesanan: ${allTimeConfirmedCountRes.error.message}`
-    );
-  }
-  if (todayCreatedCountRes.error) {
-    throw new Error(
-      `Gagal menghitung booking hari ini: ${todayCreatedCountRes.error.message}`
+      `Gagal memuat ringkasan KPI Dashboard: ${kpisRpcRes.error.message}`
     );
   }
   if (todayActivityRes.error) {
@@ -226,24 +186,9 @@ export async function getAdminDashboardData(
       `Gagal memuat aktivitas check-in/out hari ini: ${todayActivityRes.error.message}`
     );
   }
-  if (upcomingCountRes.error) {
-    throw new Error(
-      `Gagal menghitung reservasi mendatang: ${upcomingCountRes.error.message}`
-    );
-  }
-  if (waitingBookingsCountRes.error) {
-    throw new Error(
-      `Gagal menghitung pesanan menunggu pembayaran: ${waitingBookingsCountRes.error.message}`
-    );
-  }
   if (pendingQueueRes.error) {
     throw new Error(
       `Gagal memuat antrean verifikasi bukti transfer: ${pendingQueueRes.error.message}`
-    );
-  }
-  if (verifiedPaymentsRes.error) {
-    throw new Error(
-      `Gagal memuat total pendapatan kumulatif: ${verifiedPaymentsRes.error.message}`
     );
   }
   if (upcomingListRes.error) {
@@ -252,22 +197,7 @@ export async function getAdminDashboardData(
     );
   }
 
-  const reportRow = Array.isArray(monthlyReportRes.data)
-    ? monthlyReportRes.data[0]
-    : null;
-
-  const monthlyVerifiedRevenue = Number(reportRow?.verified_cash_received ?? 0);
-  const totalBookingsMonth = Number(reportRow?.booking_count ?? 0);
-
-  let cumulativeVerifiedRevenue = 0;
-  for (const row of verifiedPaymentsRes.data ?? []) {
-    const amount = Number(row.amount);
-    if (row.payment_type === "refund") {
-      cumulativeVerifiedRevenue -= amount;
-    } else {
-      cumulativeVerifiedRevenue += amount;
-    }
-  }
+  const kpiRow = Array.isArray(kpisRpcRes.data) ? kpisRpcRes.data[0] : null;
 
   const todayRows = todayActivityRes.data ?? [];
   const todayCheckInRow =
@@ -344,17 +274,23 @@ export async function getAdminDashboardData(
     monthLabel,
     timeZone,
     kpis: {
-      totalBookingsMonth,
-      totalBookingsAllTime: allTimeConfirmedCountRes.count ?? 0,
-      todayNewBookingsCount: todayCreatedCountRes.count ?? 0,
+      totalBookingsMonth: Number(kpiRow?.total_bookings_month ?? 0),
+      totalBookingsAllTime: Number(kpiRow?.total_bookings_all_time ?? 0),
+      todayNewBookingsCount: Number(kpiRow?.today_new_bookings_count ?? 0),
       todayCheckIn: todayCheckInRow,
       todayCheckOut: todayCheckOutRow,
-      upcomingReservationsCount: upcomingCountRes.count ?? 0,
+      upcomingReservationsCount: Number(
+        kpiRow?.upcoming_reservations_count ?? 0
+      ),
       nearestUpcomingCheckIn: upcomingReservations[0]?.check_in ?? null,
-      waitingPaymentOrConfirmationCount: waitingBookingsCountRes.count ?? 0,
+      waitingPaymentOrConfirmationCount: Number(
+        kpiRow?.waiting_payment_or_confirmation_count ?? 0
+      ),
       pendingProofsCount: pendingQueueRes.count ?? pendingProofQueue.length,
-      monthlyVerifiedRevenue,
-      cumulativeVerifiedRevenue,
+      monthlyVerifiedRevenue: Number(kpiRow?.monthly_verified_revenue ?? 0),
+      cumulativeVerifiedRevenue: Number(
+        kpiRow?.cumulative_verified_revenue ?? 0
+      ),
     },
     pendingProofQueue,
     upcomingReservations,

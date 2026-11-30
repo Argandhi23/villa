@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { AdminShell } from "@/features/admin/components/admin-shell";
+import { getPublicVillaSettings } from "@/features/villa/queries";
 import { requireAdmin } from "@/lib/auth";
 
 export const metadata: Metadata = {
@@ -20,21 +21,18 @@ export default async function ProtectedAdminLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const { supabase, admin } = await requireAdmin();
-
-  const [settingsRes, pendingPaymentsRes] = await Promise.all([
-    supabase
-      .from("villa_settings")
-      .select("name")
-      .eq("id", 1)
-      .maybeSingle(),
-    supabase
-      .from("payments")
-      .select("id", { count: "exact", head: true })
-      .eq("status", "pending_verification"),
+  // Jalankan verifikasi admin (React.cache) & cached villa_settings secara paralel
+  const [{ supabase, admin }, cachedSettings] = await Promise.all([
+    requireAdmin(),
+    getPublicVillaSettings(),
   ]);
 
-  const villaName = settingsRes.data?.name || "Villa";
+  const pendingPaymentsRes = await supabase
+    .from("payments")
+    .select("id", { count: "exact", head: true })
+    .eq("status", "pending_verification");
+
+  const villaName = cachedSettings?.name || "Villa";
   const pendingProofCount = pendingPaymentsRes.count ?? 0;
 
   return (

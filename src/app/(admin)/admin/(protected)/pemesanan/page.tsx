@@ -27,7 +27,7 @@ import {
 } from "@/features/booking/admin-queries";
 import { ADMIN_BOOKING_STATUS_OPTIONS } from "@/features/booking/admin-schemas";
 import { AdminBookingFilters } from "@/features/booking/components/admin-booking-filters";
-import { AdminManualBookingDialog } from "@/features/booking/components/admin-manual-booking-dialog";
+import { AdminManualBookingTrigger } from "@/features/booking/components/admin-manual-booking-trigger";
 import { requireAdmin } from "@/lib/auth";
 import {
   formatDateRangeId,
@@ -112,7 +112,7 @@ export default async function AdminBookingsPage({
       page,
       pageSize: PAGE_SIZE,
     }),
-    getAdminManualBookingContext(supabase),
+    openNewDialog ? getAdminManualBookingContext(supabase) : Promise.resolve(null),
   ]);
 
   const startIndex =
@@ -141,8 +141,8 @@ export default async function AdminBookingsPage({
           </p>
         </div>
 
-        <AdminManualBookingDialog
-          context={manualContext}
+        <AdminManualBookingTrigger
+          initialContext={manualContext}
           defaultOpen={openNewDialog}
         />
       </div>

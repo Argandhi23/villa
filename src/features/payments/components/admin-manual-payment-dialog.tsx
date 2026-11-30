@@ -1,7 +1,6 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { useRouter } from "next/navigation";
 import { cn } from "cn";
 import {
   AlertCircleIcon,
@@ -63,14 +62,15 @@ function parseRupiahInput(raw: string): number {
 interface AdminManualPaymentDialogProps {
   bookingOptions: readonly AdminBookingPickerOption[];
   todayIso: string;
+  defaultOpen?: boolean;
 }
 
 export function AdminManualPaymentDialog({
   bookingOptions,
   todayIso,
+  defaultOpen = false,
 }: AdminManualPaymentDialogProps) {
-  const router = useRouter();
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(defaultOpen);
   const [bookingSearch, setBookingSearch] = useState("");
   const [selectedBookingId, setSelectedBookingId] = useState<string>("");
   const [paymentType, setPaymentType] = useState<PaymentType>("dp");
@@ -172,7 +172,6 @@ export function AdminManualPaymentDialog({
     setIsSubmitting(false);
     setOpen(false);
     resetForm();
-    router.refresh();
   }
 
   return (

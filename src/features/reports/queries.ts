@@ -2,7 +2,7 @@ import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { unstable_noStore as noStore } from "next/cache";
-import { triggerLazyHoldExpiry } from "@/features/payments/lookup-service";
+import { getPublicVillaSettings } from "@/features/villa/queries";
 import type {
   FinancialReportData,
   FinancialReportSummary,
@@ -15,17 +15,11 @@ import type { PaymentStatus, PaymentType } from "@/types/action";
 import type { Database } from "@/types/database";
 
 export async function getReportTodayAndTimezone(
-  supabase: SupabaseClient<Database>
+  _supabase?: SupabaseClient<Database>
 ): Promise<{ todayIso: string; timeZone: string }> {
-  noStore();
-
-  const { data } = await supabase
-    .from("villa_settings")
-    .select("timezone")
-    .eq("id", 1)
-    .maybeSingle();
-
-  const timeZone = data?.timezone?.trim() || DEFAULT_TIMEZONE;
+  void _supabase;
+  const cachedSettings = await getPublicVillaSettings();
+  const timeZone = cachedSettings?.timezone?.trim() || DEFAULT_TIMEZONE;
 
   try {
     const parts = new Intl.DateTimeFormat("en-CA", {
@@ -58,9 +52,7 @@ export async function getFinancialReportData(
 ): Promise<FinancialReportData> {
   noStore();
 
-  await triggerLazyHoldExpiry(supabase);
-
-  const [reportRpcRes, bookingsRes, paymentsRes, settingsRes] =
+  const [reportRpcRes, bookingsRes, paymentsRes, cachedSettings] =
     await Promise.all([
       supabase.rpc("get_financial_report", {
         p_start: params.from,
@@ -86,11 +78,7 @@ export async function getFinancialReportData(
         .lte("payment_date", params.to)
         .order("payment_date", { ascending: true })
         .order("created_at", { ascending: true }),
-      supabase
-        .from("villa_settings")
-        .select("name, address, timezone")
-        .eq("id", 1)
-        .maybeSingle(),
+      getPublicVillaSettings(),
     ]);
 
   if (reportRpcRes.error) {
@@ -200,9 +188,9 @@ export async function getFinancialReportData(
   });
 
   return {
-    villaName: settingsRes.data?.name?.trim() || "Villa",
-    villaAddress: settingsRes.data?.address?.trim() || "",
-    timeZone: settingsRes.data?.timezone?.trim() || DEFAULT_TIMEZONE,
+    villaName: cachedSettings?.name?.trim() || "Villa",
+    villaAddress: cachedSettings?.address?.trim() || "",
+    timeZone: cachedSettings?.timezone?.trim() || DEFAULT_TIMEZONE,
     generatedAtIso: new Date().toISOString(),
     summary,
     bookings,

@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import Image from "next/image";
-import { useRouter } from "next/navigation";
 import {
   AlertCircleIcon,
   CheckIcon,
@@ -82,7 +81,6 @@ interface AdminBookingPaymentsCardProps {
 export function AdminBookingPaymentsCard({
   booking,
 }: AdminBookingPaymentsCardProps) {
-  const router = useRouter();
   const [previewPayment, setPreviewPayment] =
     useState<AdminBookingPaymentItem | null>(null);
 
@@ -197,7 +195,6 @@ export function AdminBookingPaymentsCard({
 
     setVerifyTarget(null);
     setIsVerifying(false);
-    router.refresh();
   }
 
   async function handleRejectSubmit(event: React.FormEvent<HTMLFormElement>) {
@@ -226,7 +223,6 @@ export function AdminBookingPaymentsCard({
     setRejectTarget(null);
     setRejectReason("");
     setIsRejecting(false);
-    router.refresh();
   }
 
   async function handleRecordSubmit(event: React.FormEvent<HTMLFormElement>) {
@@ -262,7 +258,6 @@ export function AdminBookingPaymentsCard({
 
     setRecordOpen(false);
     setIsRecording(false);
-    router.refresh();
   }
 
   return (

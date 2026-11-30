@@ -43,8 +43,16 @@ const nextConfig: NextConfig = {
       // Izinkan unggahan bukti transfer maks 5 MB (+ overhead multipart) masuk ke validasi Server Action
       bodySizeLimit: "7mb",
     },
+    optimizePackageImports: ["lucide-react", "@base-ui/react"],
+    staleTimes: {
+      // Cache Router sisi klien 30 dtk untuk rute dinamis (Admin/Booking) agar pindah halaman bolak-balik instan;
+      // otomatis diinvalidasi setiap kali Server Action memanggil revalidatePath / updateTag.
+      dynamic: 30,
+      static: 180,
+    },
   },
   images: {
+    formats: ["image/avif", "image/webp"],
     remotePatterns: buildSupabaseImageRemotePatterns(),
   },
   turbopack: {

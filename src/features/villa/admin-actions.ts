@@ -77,13 +77,17 @@ function parseFormBoolean(raw: string): boolean {
  * (read-your-own-writes, tanpa jendela stale-while-revalidate) dipadukan dengan
  * `revalidatePath` agar perubahan langsung terlihat di `/` dan `/galeri`.
  */
-function revalidateVillaSettingsCache() {
+function revalidateVillaSettingsCache(options?: {
+  includeAdminLayout?: boolean;
+}) {
   updateTag(VILLA_CACHE_TAGS.settings);
   revalidatePath("/", "layout");
   revalidatePath("/galeri");
   revalidatePath("/booking");
   revalidatePath("/cek-pesanan");
-  revalidatePath("/admin", "layout");
+  if (options?.includeAdminLayout) {
+    revalidatePath("/admin", "layout");
+  }
   revalidatePath("/admin/pengaturan");
 }
 
@@ -145,7 +149,7 @@ export async function updateVillaIdentityAction(
       );
     }
 
-    revalidateVillaSettingsCache();
+    revalidateVillaSettingsCache({ includeAdminLayout: true });
     return actionOk({ updated_at: data.updated_at });
   } catch {
     return actionErr(
@@ -429,18 +433,20 @@ export async function reorderVillaFacilityAction(
       return actionOk({ changed: false });
     }
 
-    for (const entry of updates) {
-      const { error: updateError } = await guard.supabase
-        .from("villa_facilities")
-        .update({ sort_order: entry.sort_order })
-        .eq("id", entry.id);
+    const updateResults = await Promise.all(
+      updates.map((entry) =>
+        guard.supabase
+          .from("villa_facilities")
+          .update({ sort_order: entry.sort_order })
+          .eq("id", entry.id)
+      )
+    );
 
-      if (updateError) {
-        return actionErr(
-          "INTERNAL_ERROR",
-          "Gagal mengubah urutan fasilitas. Silakan muat ulang halaman."
-        );
-      }
+    if (updateResults.some((result) => result.error)) {
+      return actionErr(
+        "INTERNAL_ERROR",
+        "Gagal mengubah urutan fasilitas. Silakan muat ulang halaman."
+      );
     }
 
     revalidateVillaFacilitiesCache();
@@ -767,11 +773,21 @@ export async function setVillaGalleryCoverAction(
   }
 
   try {
-    const { data: targetPhoto, error: fetchError } = await guard.supabase
-      .from("villa_gallery")
-      .select("id, is_cover")
-      .eq("id", parsed.data.photoId)
-      .maybeSingle();
+    const [
+      { data: targetPhoto, error: fetchError },
+      { data: currentCover },
+    ] = await Promise.all([
+      guard.supabase
+        .from("villa_gallery")
+        .select("id, is_cover")
+        .eq("id", parsed.data.photoId)
+        .maybeSingle(),
+      guard.supabase
+        .from("villa_gallery")
+        .select("id")
+        .eq("is_cover", true)
+        .maybeSingle(),
+    ]);
 
     if (fetchError) {
       return actionErr(
@@ -788,13 +804,6 @@ export async function setVillaGalleryCoverAction(
       revalidateVillaGalleryCache();
       return actionOk({ id: targetPhoto.id });
     }
-
-    // Ambil foto sampul sebelumnya untuk pemulihan jika langkah kedua gagal
-    const { data: currentCover } = await guard.supabase
-      .from("villa_gallery")
-      .select("id")
-      .eq("is_cover", true)
-      .maybeSingle();
 
     // Langkah 1: Lepaskan sampul lama agar aman terhadap `villa_gallery_single_cover_idx`
     const { error: clearError } = await guard.supabase
@@ -881,18 +890,20 @@ export async function reorderVillaGalleryPhotoAction(
       return actionOk({ changed: false });
     }
 
-    for (const entry of updates) {
-      const { error: updateError } = await guard.supabase
-        .from("villa_gallery")
-        .update({ sort_order: entry.sort_order })
-        .eq("id", entry.id);
+    const updateResults = await Promise.all(
+      updates.map((entry) =>
+        guard.supabase
+          .from("villa_gallery")
+          .update({ sort_order: entry.sort_order })
+          .eq("id", entry.id)
+      )
+    );
 
-      if (updateError) {
-        return actionErr(
-          "INTERNAL_ERROR",
-          "Gagal mengubah urutan foto galeri. Silakan muat ulang halaman."
-        );
-      }
+    if (updateResults.some((result) => result.error)) {
+      return actionErr(
+        "INTERNAL_ERROR",
+        "Gagal mengubah urutan foto galeri. Silakan muat ulang halaman."
+      );
     }
 
     revalidateVillaGalleryCache();

@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
 import {
   AlertCircleIcon,
   ArrowUpRightIcon,
@@ -38,8 +37,6 @@ interface AdminIdentityTabProps {
 }
 
 export function AdminIdentityTab({ settings }: AdminIdentityTabProps) {
-  const router = useRouter();
-
   const [name, setName] = useState(settings.name);
   const [tagline, setTagline] = useState(settings.tagline);
   const [shortDescription, setShortDescription] = useState(
@@ -93,7 +90,6 @@ export function AdminIdentityTab({ settings }: AdminIdentityTabProps) {
       "Identitas dan deskripsi villa berhasil disimpan. Perubahan langsung tayang di halaman publik."
     );
     setIsSaving(false);
-    router.refresh();
   }
 
   return (

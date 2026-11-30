@@ -14,23 +14,21 @@ import type {
   AdminCustomerListItem,
   AdminCustomerListResult,
 } from "@/features/customers/types";
-import { triggerLazyHoldExpiry } from "@/features/payments/lookup-service";
+import { getPublicVillaSettings } from "@/features/villa/queries";
 import { DEFAULT_TIMEZONE } from "@/lib/format";
 import { calculateBookingPaymentSummary } from "@/lib/pricing";
 import type { PaymentStatus, PaymentType } from "@/types/action";
 import type { Database } from "@/types/database";
 
 /**
- * Mengambil direktori pelanggan Admin dengan pencarian nama/WA (termasuk 08... -> 628...),
- * pagination, jumlah booking, dan total belanja terverifikasi menggunakan `server.ts` (RLS aktif).
+ * Mengambil direktori pelanggan Admin dalam 1 query embedded (`customers` + `bookings` + `payments`)
+ * menggunakan `server.ts` (RLS aktif) + nama villa dari `unstable_cache`.
  */
 export async function getAdminCustomerList(
   supabase: SupabaseClient<Database>,
   filters: AdminCustomerListFilters
 ): Promise<AdminCustomerListResult> {
   noStore();
-
-  await triggerLazyHoldExpiry(supabase);
 
   const pageSize = Math.max(1, Math.min(50, filters.pageSize));
   const page = Math.max(1, filters.page);
@@ -40,7 +38,7 @@ export async function getAdminCustomerList(
   let query = supabase
     .from("customers")
     .select(
-      "id, full_name, whatsapp_number, email, address, internal_notes, created_at, updated_at",
+      "id, full_name, whatsapp_number, email, address, internal_notes, created_at, updated_at, bookings(id, status, payments(payment_type, status, amount))",
       { count: "exact" }
     )
     .order("updated_at", { ascending: false });
@@ -50,13 +48,9 @@ export async function getAdminCustomerList(
     query = query.or(orClauses.join(","));
   }
 
-  const [customersRes, settingsRes] = await Promise.all([
+  const [customersRes, cachedSettings] = await Promise.all([
     query.range(rangeStart, rangeEnd),
-    supabase
-      .from("villa_settings")
-      .select("name")
-      .eq("id", 1)
-      .maybeSingle(),
+    getPublicVillaSettings(),
   ]);
 
   if (customersRes.error) {
@@ -65,73 +59,37 @@ export async function getAdminCustomerList(
     );
   }
 
-  const customerRows = customersRes.data ?? [];
-  const customerIds = customerRows.map((c) => c.id);
+  const totalCount = customersRes.count ?? 0;
+  const totalPages = Math.max(1, Math.ceil(totalCount / pageSize));
+  const villaName = cachedSettings?.name?.trim() || "Villa";
 
-  // Agregasi booking_count & verified_spend (inflow terverifikasi dikurangi refund terverifikasi)
-  const statsByCustomer = new Map<
-    string,
-    {
-      bookingCount: number;
-      activeOrCompletedCount: number;
-      payments: Array<{
-        payment_type: PaymentType;
-        status: PaymentStatus;
-        amount: number;
-      }>;
-    }
-  >();
+  const items: AdminCustomerListItem[] = (customersRes.data ?? []).map((row) => {
+    const bookings = Array.isArray(row.bookings) ? row.bookings : [];
+    let activeOrCompletedCount = 0;
+    const allPayments: Array<{
+      payment_type: PaymentType;
+      status: PaymentStatus;
+      amount: number;
+    }> = [];
 
-  if (customerIds.length > 0) {
-    const bookingsRes = await supabase
-      .from("bookings")
-      .select("id, customer_id, status, payments(payment_type, status, amount)")
-      .in("customer_id", customerIds);
-
-    if (bookingsRes.error) {
-      throw new Error(
-        `Gagal memuat ringkasan pemesanan pelanggan: ${bookingsRes.error.message}`
-      );
-    }
-
-    for (const booking of bookingsRes.data ?? []) {
-      const current = statsByCustomer.get(booking.customer_id) ?? {
-        bookingCount: 0,
-        activeOrCompletedCount: 0,
-        payments: [],
-      };
-
-      current.bookingCount += 1;
+    for (const booking of bookings) {
       if (
         booking.status === "confirmed" ||
         booking.status === "completed" ||
         booking.status === "awaiting_confirmation" ||
         booking.status === "awaiting_payment"
       ) {
-        current.activeOrCompletedCount += 1;
+        activeOrCompletedCount += 1;
       }
 
       for (const payment of booking.payments ?? []) {
-        current.payments.push({
+        allPayments.push({
           payment_type: payment.payment_type as PaymentType,
           status: payment.status as PaymentStatus,
           amount: Number(payment.amount),
         });
       }
-
-      statsByCustomer.set(booking.customer_id, current);
     }
-  }
-
-  const totalCount = customersRes.count ?? 0;
-  const totalPages = Math.max(1, Math.ceil(totalCount / pageSize));
-  const villaName = settingsRes.data?.name?.trim() || "Villa";
-
-  const items: AdminCustomerListItem[] = customerRows.map((row) => {
-    const stats = statsByCustomer.get(row.id);
-    const verifiedSpend = stats
-      ? calculateVerifiedCustomerSpend(stats.payments)
-      : 0;
 
     return {
       id: row.id,
@@ -142,9 +100,9 @@ export async function getAdminCustomerList(
       internal_notes: row.internal_notes,
       created_at: row.created_at,
       updated_at: row.updated_at,
-      booking_count: stats?.bookingCount ?? 0,
-      active_or_completed_count: stats?.activeOrCompletedCount ?? 0,
-      verified_spend: verifiedSpend,
+      booking_count: bookings.length,
+      active_or_completed_count: activeOrCompletedCount,
+      verified_spend: calculateVerifiedCustomerSpend(allPayments),
     };
   });
 
@@ -160,7 +118,7 @@ export async function getAdminCustomerList(
 
 /**
  * Mengambil detail satu pelanggan beserta seluruh riwayat pemesanan & ringkasan pembayaran
- * menggunakan `server.ts` (RLS Admin aktif).
+ * menggunakan `server.ts` (RLS Admin aktif) secara paralel penuh.
  */
 export async function getAdminCustomerDetail(
   supabase: SupabaseClient<Database>,
@@ -172,9 +130,7 @@ export async function getAdminCustomerDetail(
     return null;
   }
 
-  await triggerLazyHoldExpiry(supabase);
-
-  const [customerRes, bookingsRes, settingsRes] = await Promise.all([
+  const [customerRes, bookingsRes, cachedSettings] = await Promise.all([
     supabase
       .from("customers")
       .select(
@@ -190,11 +146,7 @@ export async function getAdminCustomerDetail(
       .eq("customer_id", customerId)
       .order("check_in", { ascending: false })
       .order("created_at", { ascending: false }),
-    supabase
-      .from("villa_settings")
-      .select("name, timezone")
-      .eq("id", 1)
-      .maybeSingle(),
+    getPublicVillaSettings(),
   ]);
 
   if (customerRes.error) {
@@ -276,8 +228,8 @@ export async function getAdminCustomerDetail(
     internal_notes: customerRes.data.internal_notes,
     created_at: customerRes.data.created_at,
     updated_at: customerRes.data.updated_at,
-    villaName: settingsRes.data?.name?.trim() || "Villa",
-    timeZone: settingsRes.data?.timezone?.trim() || DEFAULT_TIMEZONE,
+    villaName: cachedSettings?.name?.trim() || "Villa",
+    timeZone: cachedSettings?.timezone?.trim() || DEFAULT_TIMEZONE,
     booking_count: bookings.length,
     verified_spend: verifiedSpend,
     latest_check_in: latestCheckIn,

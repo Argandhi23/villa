@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import dynamic from "next/dynamic";
 import {
   BadgePercentIcon,
   HomeIcon,
@@ -8,6 +9,8 @@ import {
   LandmarkIcon,
   SparklesIcon,
 } from "lucide-react";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ADMIN_SETTINGS_TABS } from "@/features/villa/admin-schemas";
 import type {
@@ -16,11 +19,70 @@ import type {
   AdminVillaGalleryItem,
   AdminVillaSettings,
 } from "@/features/villa/admin-types";
-import { AdminContactPaymentTab } from "@/features/villa/components/admin-contact-payment-tab";
-import { AdminFacilitiesTab } from "@/features/villa/components/admin-facilities-tab";
-import { AdminGalleryTab } from "@/features/villa/components/admin-gallery-tab";
-import { AdminIdentityTab } from "@/features/villa/components/admin-identity-tab";
-import { AdminPricingPolicyTab } from "@/features/villa/components/admin-pricing-policy-tab";
+
+function SettingsTabSkeleton() {
+  return (
+    <Card aria-busy="true">
+      <CardHeader className="border-b border-border">
+        <Skeleton className="h-5 w-48" />
+        <Skeleton className="h-3.5 w-80 max-w-full" />
+      </CardHeader>
+      <CardContent className="flex flex-col gap-4 pt-6">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+          <Skeleton className="h-10 w-full" />
+          <Skeleton className="h-10 w-full" />
+        </div>
+        <Skeleton className="h-24 w-full" />
+        <Skeleton className="h-24 w-full" />
+      </CardContent>
+    </Card>
+  );
+}
+
+const preloadIdentityTab = () =>
+  import("@/features/villa/components/admin-identity-tab");
+const preloadPricingTab = () =>
+  import("@/features/villa/components/admin-pricing-policy-tab");
+const preloadFacilitiesTab = () =>
+  import("@/features/villa/components/admin-facilities-tab");
+const preloadGalleryTab = () =>
+  import("@/features/villa/components/admin-gallery-tab");
+const preloadContactTab = () =>
+  import("@/features/villa/components/admin-contact-payment-tab");
+
+const LazyAdminIdentityTab = dynamic(
+  () => preloadIdentityTab().then((mod) => ({ default: mod.AdminIdentityTab })),
+  { loading: () => <SettingsTabSkeleton /> }
+);
+
+const LazyAdminPricingPolicyTab = dynamic(
+  () =>
+    preloadPricingTab().then((mod) => ({
+      default: mod.AdminPricingPolicyTab,
+    })),
+  { loading: () => <SettingsTabSkeleton /> }
+);
+
+const LazyAdminFacilitiesTab = dynamic(
+  () =>
+    preloadFacilitiesTab().then((mod) => ({
+      default: mod.AdminFacilitiesTab,
+    })),
+  { loading: () => <SettingsTabSkeleton /> }
+);
+
+const LazyAdminGalleryTab = dynamic(
+  () => preloadGalleryTab().then((mod) => ({ default: mod.AdminGalleryTab })),
+  { loading: () => <SettingsTabSkeleton /> }
+);
+
+const LazyAdminContactPaymentTab = dynamic(
+  () =>
+    preloadContactTab().then((mod) => ({
+      default: mod.AdminContactPaymentTab,
+    })),
+  { loading: () => <SettingsTabSkeleton /> }
+);
 
 interface AdminSettingsWorkspaceProps {
   settings: AdminVillaSettings;
@@ -58,6 +120,8 @@ export function AdminSettingsWorkspace({
           value="identitas"
           className="flex-none py-1.5"
           data-testid="settings-tab-identitas"
+          onMouseEnter={preloadIdentityTab}
+          onFocus={preloadIdentityTab}
         >
           <HomeIcon strokeWidth={1.5} />
           Identitas &amp; Deskripsi
@@ -66,6 +130,8 @@ export function AdminSettingsWorkspace({
           value="tarif"
           className="flex-none py-1.5"
           data-testid="settings-tab-tarif"
+          onMouseEnter={preloadPricingTab}
+          onFocus={preloadPricingTab}
         >
           <BadgePercentIcon strokeWidth={1.5} />
           Tarif &amp; Kebijakan
@@ -74,6 +140,8 @@ export function AdminSettingsWorkspace({
           value="fasilitas"
           className="flex-none py-1.5 tabular-nums"
           data-testid="settings-tab-fasilitas"
+          onMouseEnter={preloadFacilitiesTab}
+          onFocus={preloadFacilitiesTab}
         >
           <SparklesIcon strokeWidth={1.5} />
           Fasilitas ({facilities.length})
@@ -82,6 +150,8 @@ export function AdminSettingsWorkspace({
           value="galeri"
           className="flex-none py-1.5 tabular-nums"
           data-testid="settings-tab-galeri"
+          onMouseEnter={preloadGalleryTab}
+          onFocus={preloadGalleryTab}
         >
           <ImagesIcon strokeWidth={1.5} />
           Galeri Foto ({gallery.length})
@@ -90,6 +160,8 @@ export function AdminSettingsWorkspace({
           value="kontak"
           className="flex-none py-1.5"
           data-testid="settings-tab-kontak"
+          onMouseEnter={preloadContactTab}
+          onFocus={preloadContactTab}
         >
           <LandmarkIcon strokeWidth={1.5} />
           Rekening &amp; Kontak
@@ -97,23 +169,33 @@ export function AdminSettingsWorkspace({
       </TabsList>
 
       <TabsContent value="identitas">
-        <AdminIdentityTab settings={settings} />
+        {activeTab === "identitas" ? (
+          <LazyAdminIdentityTab settings={settings} />
+        ) : null}
       </TabsContent>
 
       <TabsContent value="tarif">
-        <AdminPricingPolicyTab settings={settings} />
+        {activeTab === "tarif" ? (
+          <LazyAdminPricingPolicyTab settings={settings} />
+        ) : null}
       </TabsContent>
 
       <TabsContent value="fasilitas">
-        <AdminFacilitiesTab facilities={facilities} />
+        {activeTab === "fasilitas" ? (
+          <LazyAdminFacilitiesTab facilities={facilities} />
+        ) : null}
       </TabsContent>
 
       <TabsContent value="galeri">
-        <AdminGalleryTab gallery={gallery} />
+        {activeTab === "galeri" ? (
+          <LazyAdminGalleryTab gallery={gallery} />
+        ) : null}
       </TabsContent>
 
       <TabsContent value="kontak">
-        <AdminContactPaymentTab settings={settings} />
+        {activeTab === "kontak" ? (
+          <LazyAdminContactPaymentTab settings={settings} />
+        ) : null}
       </TabsContent>
     </Tabs>
   );

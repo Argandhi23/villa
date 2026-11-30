@@ -8,6 +8,7 @@ import { MAX_PROOF_UPLOADS_PER_BOOKING } from "@/lib/security";
 import type { Database } from "@/types/database";
 import type { NightlyPriceBreakdownItem } from "@/types/action";
 import { evaluateGuestProofEligibility } from "@/features/payments/schemas";
+import { getCachedBookingVillaSettings } from "@/features/villa/queries";
 import { createSignedProofUrlMap } from "@/features/payments/signed-url";
 import type {
   GuestOrderDetail,
@@ -26,19 +27,55 @@ function parsePriceBreakdown(raw: unknown): NightlyPriceBreakdownItem[] {
   return parsed.success ? parsed.data : [];
 }
 
+const LAZY_HOLD_EXPIRY_COOLDOWN_MS = 15_000;
+let lastLazyHoldExpiryAt = 0;
+let inFlightLazyHoldExpiry: Promise<void> | null = null;
+
 /**
  * Menjalankan lazy expiry secara atomik di database melalui RPC
  * `get_public_availability` (yang mengeksekusi `pg_advisory_xact_lock(72301)` +
  * `private.expire_stale_holds()` bila terdapat hold kedaluwarsa).
+ *
+ * Untuk baca cepat navigasi Admin (`force = false`), memakai cooldown singkat 15 detik
+ * dan deduplikasi in-flight agar perpindahan antar-tab Admin tidak terblokir RPC berulang.
+ * Alur lookup/upload tamu & mutasi kritis selalu melewati `force = true` atau RPC atomik.
  */
 export async function triggerLazyHoldExpiry(
-  supabase: SupabaseClient<Database>
+  supabase: SupabaseClient<Database>,
+  options?: { force?: boolean }
 ): Promise<void> {
+  const force = options?.force ?? false;
+  const now = Date.now();
+
+  if (!force && now - lastLazyHoldExpiryAt < LAZY_HOLD_EXPIRY_COOLDOWN_MS) {
+    return;
+  }
+
+  if (!force && inFlightLazyHoldExpiry) {
+    return inFlightLazyHoldExpiry;
+  }
+
   const todayIso = getTodayJakartaIso();
-  await supabase.rpc("get_public_availability", {
-    p_from: todayIso,
-    p_to: todayIso,
-  });
+  const promise = Promise.resolve(
+    supabase.rpc("get_public_availability", {
+      p_from: todayIso,
+      p_to: todayIso,
+    })
+  )
+    .then(() => {
+      lastLazyHoldExpiryAt = Date.now();
+    })
+    .finally(() => {
+      if (inFlightLazyHoldExpiry === promise) {
+        inFlightLazyHoldExpiry = null;
+      }
+    });
+
+  if (!force) {
+    inFlightLazyHoldExpiry = promise;
+  }
+
+  await promise;
 }
 
 /**
@@ -69,7 +106,7 @@ export async function fetchVerifiedGuestOrderDetail(
     return null;
   }
 
-  const [paymentsRes, settingsRes] = await Promise.all([
+  const [paymentsRes, cachedSettings] = await Promise.all([
     supabase
       .from("payments")
       .select(
@@ -77,20 +114,14 @@ export async function fetchVerifiedGuestOrderDetail(
       )
       .eq("booking_id", booking.id)
       .order("created_at", { ascending: false }),
-    supabase
-      .from("villa_settings")
-      .select(
-        "name, address, maps_url, check_in_time, check_out_time, timezone, bank_name, bank_account_number, bank_account_holder, payment_notes, whatsapp_number"
-      )
-      .eq("id", 1)
-      .single(),
+    getCachedBookingVillaSettings(),
   ]);
 
   if (paymentsRes.error) {
     throw new Error(`Gagal memuat riwayat pembayaran: ${paymentsRes.error.message}`);
   }
 
-  if (settingsRes.error || !settingsRes.data) {
+  if (!cachedSettings) {
     throw new Error("Pengaturan Villa belum tersedia.");
   }
 
@@ -186,17 +217,17 @@ export async function fetchVerifiedGuestOrderDetail(
     default_payment_type: eligibility.defaultPaymentType,
     default_payment_amount: eligibility.defaultPaymentAmount,
     villa: {
-      name: settingsRes.data.name,
-      address: settingsRes.data.address,
-      maps_url: settingsRes.data.maps_url,
-      check_in_time: settingsRes.data.check_in_time,
-      check_out_time: settingsRes.data.check_out_time,
-      timezone: settingsRes.data.timezone,
-      bank_name: settingsRes.data.bank_name,
-      bank_account_number: settingsRes.data.bank_account_number,
-      bank_account_holder: settingsRes.data.bank_account_holder,
-      payment_notes: settingsRes.data.payment_notes,
-      whatsapp_number: settingsRes.data.whatsapp_number,
+      name: cachedSettings.name,
+      address: cachedSettings.address,
+      maps_url: cachedSettings.maps_url,
+      check_in_time: cachedSettings.check_in_time,
+      check_out_time: cachedSettings.check_out_time,
+      timezone: cachedSettings.timezone,
+      bank_name: cachedSettings.bank_name,
+      bank_account_number: cachedSettings.bank_account_number,
+      bank_account_holder: cachedSettings.bank_account_holder,
+      payment_notes: cachedSettings.payment_notes,
+      whatsapp_number: cachedSettings.whatsapp_number,
     },
   };
 }

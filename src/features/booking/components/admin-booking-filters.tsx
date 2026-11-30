@@ -1,12 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { cn } from "cn";
 import { RotateCcwIcon, SearchIcon } from "lucide-react";
 import { BOOKING_STATUS_META } from "@/components/shared/status-badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Spinner } from "@/components/ui/spinner";
 import { ADMIN_BOOKING_STATUS_OPTIONS } from "@/features/booking/admin-schemas";
 import type { BookingStatus } from "@/types/action";
 
@@ -24,6 +25,16 @@ export function AdminBookingFilters({
   initialTo,
 }: AdminBookingFiltersProps) {
   const router = useRouter();
+  const [isPending, startTransition] = useTransition();
+  const [prevInitialStatus, setPrevInitialStatus] = useState(initialStatus);
+  const [activeStatus, setActiveStatus] = useState<BookingStatus | "all">(
+    initialStatus
+  );
+  if (initialStatus !== prevInitialStatus) {
+    setPrevInitialStatus(initialStatus);
+    setActiveStatus(initialStatus);
+  }
+
   const [q, setQ] = useState(initialQ);
   const [from, setFrom] = useState(initialFrom);
   const [to, setTo] = useState(initialTo);
@@ -34,6 +45,7 @@ export function AdminBookingFilters({
     from: string;
     to: string;
   }) {
+    setActiveStatus(next.status);
     const params = new URLSearchParams();
     if (next.q.trim()) {
       params.set("q", next.q.trim());
@@ -49,19 +61,24 @@ export function AdminBookingFilters({
     }
 
     const qs = params.toString();
-    router.push(qs ? `/admin/pemesanan?${qs}` : "/admin/pemesanan");
+    startTransition(() => {
+      router.push(qs ? `/admin/pemesanan?${qs}` : "/admin/pemesanan");
+    });
   }
 
   function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    pushFilters({ q, status: initialStatus, from, to });
+    pushFilters({ q, status: activeStatus, from, to });
   }
 
   function handleReset() {
     setQ("");
     setFrom("");
     setTo("");
-    router.push("/admin/pemesanan");
+    setActiveStatus("all");
+    startTransition(() => {
+      router.push("/admin/pemesanan");
+    });
   }
 
   const hasActiveFilters =
@@ -71,7 +88,10 @@ export function AdminBookingFilters({
     Boolean(initialTo);
 
   return (
-    <div className="flex flex-col gap-3 rounded-lg border border-border bg-card p-4">
+    <div
+      className="flex flex-col gap-3 rounded-lg border border-border bg-card p-4"
+      aria-busy={isPending || undefined}
+    >
       {/* Tab / Pill Filter Status */}
       <div
         role="group"
@@ -81,10 +101,10 @@ export function AdminBookingFilters({
         <button
           type="button"
           onClick={() => pushFilters({ q, status: "all", from, to })}
-          aria-pressed={initialStatus === "all"}
+          aria-pressed={activeStatus === "all"}
           className={cn(
             "cursor-pointer rounded-md border px-3 py-1.5 text-xs font-medium transition-colors duration-150 outline-none focus-visible:ring-2 focus-visible:ring-ring",
-            initialStatus === "all"
+            activeStatus === "all"
               ? "border-primary bg-primary text-primary-foreground"
               : "border-border bg-background text-muted-foreground hover:bg-secondary hover:text-foreground"
           )}
@@ -93,7 +113,7 @@ export function AdminBookingFilters({
         </button>
 
         {ADMIN_BOOKING_STATUS_OPTIONS.map((statusOption) => {
-          const isActive = initialStatus === statusOption;
+          const isActive = activeStatus === statusOption;
           return (
             <button
               key={statusOption}
@@ -111,6 +131,13 @@ export function AdminBookingFilters({
             </button>
           );
         })}
+
+        {isPending ? (
+          <span className="ml-1 inline-flex items-center gap-1.5 text-xs text-muted-foreground">
+            <Spinner className="size-3.5" />
+            Memuat...
+          </span>
+        ) : null}
       </div>
 
       {/* Pencarian + Rentang Check-in */}

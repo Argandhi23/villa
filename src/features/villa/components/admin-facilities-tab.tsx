@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
 import {
   AlertCircleIcon,
   CheckCircle2Icon,
@@ -74,7 +73,14 @@ interface AdminFacilitiesTabProps {
 }
 
 export function AdminFacilitiesTab({ facilities }: AdminFacilitiesTabProps) {
-  const router = useRouter();
+  const [prevServerFacilities, setPrevServerFacilities] = useState(facilities);
+  const [localFacilities, setLocalFacilities] =
+    useState<AdminVillaFacility[]>(facilities);
+
+  if (facilities !== prevServerFacilities) {
+    setPrevServerFacilities(facilities);
+    setLocalFacilities(facilities);
+  }
 
   const [bannerError, setBannerError] = useState<string | null>(null);
   const [bannerSuccess, setBannerSuccess] = useState<string | null>(null);
@@ -100,8 +106,8 @@ export function AdminFacilitiesTab({ facilities }: AdminFacilitiesTabProps) {
   );
   const [isDeleting, setIsDeleting] = useState(false);
 
-  const activeCount = facilities.filter((item) => item.is_active).length;
-  const featuredCount = facilities.filter(
+  const activeCount = localFacilities.filter((item) => item.is_active).length;
+  const featuredCount = localFacilities.filter(
     (item) => item.is_active && item.is_featured
   ).length;
 
@@ -110,7 +116,7 @@ export function AdminFacilitiesTab({ facilities }: AdminFacilitiesTabProps) {
     FACILITY_ICON_OPTIONS[FACILITY_ICON_OPTIONS.length - 1];
 
   function openCreateDialog() {
-    const maxSort = facilities.reduce(
+    const maxSort = localFacilities.reduce(
       (max, item) => Math.max(max, item.sort_order),
       0
     );
@@ -170,14 +176,24 @@ export function AdminFacilitiesTab({ facilities }: AdminFacilitiesTabProps) {
       return;
     }
 
+    const saved = result.data;
+    setLocalFacilities((prev) => {
+      const next = editingFacility
+        ? prev.map((item) => (item.id === saved.id ? saved : item))
+        : [...prev, saved];
+      return next.sort(
+        (a, b) =>
+          a.sort_order - b.sort_order ||
+          a.created_at.localeCompare(b.created_at)
+      );
+    });
     setIsSubmittingForm(false);
     setFormOpen(false);
     setBannerSuccess(
       editingFacility
-        ? `Fasilitas "${result.data.name}" berhasil diperbarui.`
-        : `Fasilitas "${result.data.name}" berhasil ditambahkan.`
+        ? `Fasilitas "${saved.name}" berhasil diperbarui.`
+        : `Fasilitas "${saved.name}" berhasil ditambahkan.`
     );
-    router.refresh();
   }
 
   async function handleToggleFlag(
@@ -190,6 +206,14 @@ export function AdminFacilitiesTab({ facilities }: AdminFacilitiesTabProps) {
 
     const nextValue =
       field === "is_featured" ? !facility.is_featured : !facility.is_active;
+    const previousList = localFacilities;
+
+    // Optimistic update instan agar toggle terasa responsif seketika
+    setLocalFacilities((prev) =>
+      prev.map((item) =>
+        item.id === facility.id ? { ...item, [field]: nextValue } : item
+      )
+    );
 
     const result = await toggleVillaFacilityFlagAction({
       facilityId: facility.id,
@@ -200,25 +224,53 @@ export function AdminFacilitiesTab({ facilities }: AdminFacilitiesTabProps) {
     setBusyId(null);
 
     if (!result.ok) {
+      setLocalFacilities(previousList);
       setBannerError(result.message);
       return;
     }
 
+    setLocalFacilities((prev) =>
+      prev.map((item) => (item.id === result.data.id ? result.data : item))
+    );
     setBannerSuccess(
       field === "is_featured"
         ? `Status unggulan fasilitas "${facility.name}" diperbarui.`
         : `Status aktif fasilitas "${facility.name}" diperbarui.`
     );
-    router.refresh();
   }
 
   async function handleReorder(
     facility: AdminVillaFacility,
     direction: "up" | "down"
   ) {
+    const currentIndex = localFacilities.findIndex(
+      (item) => item.id === facility.id
+    );
+    const targetIndex =
+      direction === "up" ? currentIndex - 1 : currentIndex + 1;
+    if (
+      currentIndex < 0 ||
+      targetIndex < 0 ||
+      targetIndex >= localFacilities.length
+    ) {
+      return;
+    }
+
     setBannerError(null);
     setBannerSuccess(null);
     setBusyId(facility.id);
+
+    const previousList = localFacilities;
+    const optimisticList = [...localFacilities];
+    const [moved] = optimisticList.splice(currentIndex, 1);
+    optimisticList.splice(targetIndex, 0, moved);
+    const normalizedOptimistic = optimisticList.map((item, idx) => ({
+      ...item,
+      sort_order: idx + 1,
+    }));
+
+    // Optimistic reorder instan
+    setLocalFacilities(normalizedOptimistic);
 
     const result = await reorderVillaFacilityAction({
       facilityId: facility.id,
@@ -228,13 +280,15 @@ export function AdminFacilitiesTab({ facilities }: AdminFacilitiesTabProps) {
     setBusyId(null);
 
     if (!result.ok) {
+      setLocalFacilities(previousList);
       setBannerError(result.message);
       return;
     }
 
     if (result.data.changed) {
       setBannerSuccess(`Urutan fasilitas "${facility.name}" diperbarui.`);
-      router.refresh();
+    } else {
+      setLocalFacilities(previousList);
     }
   }
 
@@ -247,9 +301,10 @@ export function AdminFacilitiesTab({ facilities }: AdminFacilitiesTabProps) {
     setBannerSuccess(null);
     setIsDeleting(true);
 
+    const targetId = deleteTarget.id;
     const removedName = deleteTarget.name;
     const result = await deleteVillaFacilityAction({
-      facilityId: deleteTarget.id,
+      facilityId: targetId,
     });
 
     setIsDeleting(false);
@@ -260,9 +315,9 @@ export function AdminFacilitiesTab({ facilities }: AdminFacilitiesTabProps) {
       return;
     }
 
+    setLocalFacilities((prev) => prev.filter((item) => item.id !== targetId));
     setDeleteTarget(null);
     setBannerSuccess(`Fasilitas "${removedName}" telah dihapus.`);
-    router.refresh();
   }
 
   return (
@@ -290,7 +345,7 @@ export function AdminFacilitiesTab({ facilities }: AdminFacilitiesTabProps) {
         <CardHeader className="border-b border-border py-5">
           <CardTitle>Daftar Fasilitas Villa</CardTitle>
           <CardDescription className="tabular-nums">
-            Total {formatNumberId(facilities.length)} fasilitas (
+            Total {formatNumberId(localFacilities.length)} fasilitas (
             {formatNumberId(activeCount)} aktif &bull;{" "}
             {formatNumberId(featuredCount)} unggulan tampil di beranda).
           </CardDescription>
@@ -307,7 +362,7 @@ export function AdminFacilitiesTab({ facilities }: AdminFacilitiesTabProps) {
           </CardAction>
         </CardHeader>
 
-        {facilities.length === 0 ? (
+        {localFacilities.length === 0 ? (
           <CardContent className="py-10 text-center">
             <div className="mx-auto flex max-w-md flex-col items-center gap-3">
               <p className="text-base font-semibold text-foreground">
@@ -337,7 +392,7 @@ export function AdminFacilitiesTab({ facilities }: AdminFacilitiesTabProps) {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {facilities.map((facility, index) => {
+                  {localFacilities.map((facility, index) => {
                     const isRowBusy = busyId === facility.id;
                     return (
                       <TableRow
@@ -367,7 +422,8 @@ export function AdminFacilitiesTab({ facilities }: AdminFacilitiesTabProps) {
                                 size="icon-xs"
                                 aria-label={`Turunkan urutan ${facility.name}`}
                                 disabled={
-                                  index === facilities.length - 1 || isRowBusy
+                                  index === localFacilities.length - 1 ||
+                                  isRowBusy
                                 }
                                 onClick={() => handleReorder(facility, "down")}
                               >
@@ -473,7 +529,7 @@ export function AdminFacilitiesTab({ facilities }: AdminFacilitiesTabProps) {
 
             {/* Mobile Stacked Cards */}
             <ul className="flex flex-col divide-y divide-border md:hidden">
-              {facilities.map((facility, index) => {
+              {localFacilities.map((facility, index) => {
                 const isRowBusy = busyId === facility.id;
                 return (
                   <li
@@ -534,7 +590,7 @@ export function AdminFacilitiesTab({ facilities }: AdminFacilitiesTabProps) {
                           size="icon-sm"
                           aria-label={`Turunkan urutan ${facility.name}`}
                           disabled={
-                            index === facilities.length - 1 || isRowBusy
+                            index === localFacilities.length - 1 || isRowBusy
                           }
                           onClick={() => handleReorder(facility, "down")}
                         >

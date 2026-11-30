@@ -1,7 +1,6 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { useRouter } from "next/navigation";
 import {
   AlertCircleIcon,
   AlertTriangleIcon,
@@ -45,7 +44,6 @@ interface AdminRescheduleDialogProps {
 }
 
 export function AdminRescheduleDialog({ booking }: AdminRescheduleDialogProps) {
-  const router = useRouter();
   const [open, setOpen] = useState(false);
 
   const [newCheckIn, setNewCheckIn] = useState(booking.check_in);
@@ -200,7 +198,6 @@ export function AdminRescheduleDialog({ booking }: AdminRescheduleDialogProps) {
     setOpen(false);
     setReason("");
     setIsSubmitting(false);
-    router.refresh();
   }
 
   const priceDelta = preview.ok ? preview.totalAmount - booking.total_amount : 0;

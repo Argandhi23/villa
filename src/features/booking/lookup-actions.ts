@@ -104,7 +104,7 @@ export async function lookupGuestBookingAction(
     }
 
     // 3. Jalankan lazy expiry agar hold kedaluwarsa langsung tampil sebagai expired
-    await triggerLazyHoldExpiry(supabase);
+    await triggerLazyHoldExpiry(supabase, { force: true });
 
     // 4. Verifikasi pasangan (booking_code, guest_whatsapp) & bangun detail + Signed URLs
     const order = await fetchVerifiedGuestOrderDetail(

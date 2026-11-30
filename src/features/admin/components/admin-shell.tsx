@@ -17,6 +17,7 @@ import {
   WalletCardsIcon,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { NavLinkPendingIndicator } from "@/components/shared/nav-link-pending";
 import { VillaLogoMark } from "@/components/shared/villa-logo";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
@@ -119,6 +120,21 @@ function AdminNavContent({
   pendingProofCount,
   onNavigate,
 }: AdminNavContentProps) {
+  const [warmedHrefs, setWarmedHrefs] = useState<ReadonlySet<string>>(
+    () => new Set()
+  );
+
+  function warmNavRoute(href: string) {
+    setWarmedHrefs((prev) => {
+      if (prev.has(href)) {
+        return prev;
+      }
+      const next = new Set(prev);
+      next.add(href);
+      return next;
+    });
+  }
+
   return (
     <div className="flex flex-1 flex-col justify-between overflow-y-auto px-3 py-4">
       <nav aria-label="Navigasi Panel Pengelola" className="flex flex-col gap-1">
@@ -126,11 +142,19 @@ function AdminNavContent({
           const Icon = item.icon;
           const active = isNavItemActive(pathname, item);
           const showBadge = item.showPendingBadge && pendingProofCount > 0;
+          const shouldFullPrefetch = !active && warmedHrefs.has(item.href);
 
           return (
             <Link
               key={item.href}
               href={item.href}
+              prefetch={shouldFullPrefetch ? true : null}
+              onMouseEnter={() => {
+                if (!active) warmNavRoute(item.href);
+              }}
+              onFocus={() => {
+                if (!active) warmNavRoute(item.href);
+              }}
               onClick={onNavigate}
               aria-current={active ? "page" : undefined}
               className={cn(
@@ -153,14 +177,17 @@ function AdminNavContent({
                 <span className="truncate">{item.label}</span>
               </span>
 
-              {showBadge ? (
-                <Badge
-                  variant={active ? "secondary" : "pending"}
-                  className="h-5 px-1.5 text-[0.6875rem] tabular-nums"
-                >
-                  {pendingProofCount}
-                </Badge>
-              ) : null}
+              <span className="flex shrink-0 items-center gap-1.5">
+                <NavLinkPendingIndicator />
+                {showBadge ? (
+                  <Badge
+                    variant={active ? "secondary" : "pending"}
+                    className="h-5 px-1.5 text-[0.6875rem] tabular-nums"
+                  >
+                    {pendingProofCount}
+                  </Badge>
+                ) : null}
+              </span>
             </Link>
           );
         })}

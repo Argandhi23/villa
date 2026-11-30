@@ -1,10 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { RotateCcwIcon, SearchIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Spinner } from "@/components/ui/spinner";
 
 interface AdminCustomerFiltersProps {
   initialQ: string;
@@ -12,6 +13,7 @@ interface AdminCustomerFiltersProps {
 
 export function AdminCustomerFilters({ initialQ }: AdminCustomerFiltersProps) {
   const router = useRouter();
+  const [isPending, startTransition] = useTransition();
   const [q, setQ] = useState(initialQ);
 
   function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
@@ -22,16 +24,23 @@ export function AdminCustomerFilters({ initialQ }: AdminCustomerFiltersProps) {
       params.set("q", trimmed);
     }
     const qs = params.toString();
-    router.push(qs ? `/admin/pelanggan?${qs}` : "/admin/pelanggan");
+    startTransition(() => {
+      router.push(qs ? `/admin/pelanggan?${qs}` : "/admin/pelanggan");
+    });
   }
 
   function handleReset() {
     setQ("");
-    router.push("/admin/pelanggan");
+    startTransition(() => {
+      router.push("/admin/pelanggan");
+    });
   }
 
   return (
-    <div className="rounded-lg border border-border bg-card p-4">
+    <div
+      className="rounded-lg border border-border bg-card p-4"
+      aria-busy={isPending || undefined}
+    >
       <form
         onSubmit={handleSubmit}
         className="flex flex-col gap-3 sm:flex-row sm:items-end"
@@ -64,10 +73,12 @@ export function AdminCustomerFilters({ initialQ }: AdminCustomerFiltersProps) {
           <Button
             type="submit"
             variant="default"
+            disabled={isPending}
             className="flex-1 sm:flex-none"
             data-testid="admin-customer-search-submit"
           >
-            Cari Pelanggan
+            {isPending ? <Spinner data-icon="inline-start" /> : null}
+            {isPending ? "Mencari..." : "Cari Pelanggan"}
           </Button>
           {initialQ ? (
             <Button

@@ -3,7 +3,6 @@
 import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import {
   AlertCircleIcon,
   ArrowRightIcon,
@@ -80,7 +79,14 @@ export function AdminPaymentLedgerClient({
   items,
   timeZone,
 }: AdminPaymentLedgerClientProps) {
-  const router = useRouter();
+  const [prevServerItems, setPrevServerItems] = useState(items);
+  const [localItems, setLocalItems] =
+    useState<readonly AdminPaymentLedgerItem[]>(items);
+
+  if (items !== prevServerItems) {
+    setPrevServerItems(items);
+    setLocalItems(items);
+  }
 
   // Pratinjau Bukti Transfer (Signed URL)
   const [previewTarget, setPreviewTarget] =
@@ -130,8 +136,10 @@ export function AdminPaymentLedgerClient({
     }
 
     setIsVerifying(true);
+    const targetId = verifyTarget.id;
+    const trimmedNotes = verifyNotes.trim() || null;
     const result = await verifyAdminPaymentAction({
-      paymentId: verifyTarget.id,
+      paymentId: targetId,
       verifiedAmount: amount,
       paymentMethod: verifyMethod,
       adminNotes: verifyNotes,
@@ -143,9 +151,22 @@ export function AdminPaymentLedgerClient({
       return;
     }
 
+    setLocalItems((prev) =>
+      prev.map((item) =>
+        item.id === targetId
+          ? {
+              ...item,
+              status: "verified",
+              amount,
+              payment_method: verifyMethod,
+              admin_notes: trimmedNotes,
+              booking_status: result.data.booking_status,
+            }
+          : item
+      )
+    );
     setVerifyTarget(null);
     setIsVerifying(false);
-    router.refresh();
   }
 
   async function handleRejectSubmit(event: React.FormEvent<HTMLFormElement>) {
@@ -153,15 +174,17 @@ export function AdminPaymentLedgerClient({
     if (!rejectTarget) return;
 
     setRejectError(null);
-    if (rejectReason.trim().length < 3) {
+    const trimmedReason = rejectReason.trim();
+    if (trimmedReason.length < 3) {
       setRejectError("Alasan penolakan wajib diisi minimal 3 karakter.");
       return;
     }
 
     setIsRejecting(true);
+    const targetId = rejectTarget.id;
     const result = await rejectAdminPaymentAction({
-      paymentId: rejectTarget.id,
-      rejectionReason: rejectReason.trim(),
+      paymentId: targetId,
+      rejectionReason: trimmedReason,
     });
 
     if (!result.ok) {
@@ -170,10 +193,21 @@ export function AdminPaymentLedgerClient({
       return;
     }
 
+    setLocalItems((prev) =>
+      prev.map((item) =>
+        item.id === targetId
+          ? {
+              ...item,
+              status: "rejected",
+              rejection_reason: trimmedReason,
+              booking_status: result.data.booking_status,
+            }
+          : item
+      )
+    );
     setRejectTarget(null);
     setRejectReason("");
     setIsRejecting(false);
-    router.refresh();
   }
 
   const verifyMethodChoices = Array.from(
@@ -200,7 +234,7 @@ export function AdminPaymentLedgerClient({
             </TableRow>
           </TableHeader>
           <TableBody>
-            {items.map((payment) => (
+            {localItems.map((payment) => (
               <TableRow
                 key={payment.id}
                 data-testid="admin-payment-row"
@@ -377,7 +411,7 @@ export function AdminPaymentLedgerClient({
         data-testid="admin-payments-mobile-list"
         className="flex flex-col divide-y divide-border md:hidden"
       >
-        {items.map((payment) => (
+        {localItems.map((payment) => (
           <li key={payment.id} className="flex flex-col gap-3 p-4">
             <div className="flex items-start justify-between gap-2">
               <div className="flex min-w-0 flex-col gap-0.5">

@@ -9,6 +9,7 @@ import {
   MenuIcon,
   MessageCircleIcon,
 } from "lucide-react";
+import { NavLinkPendingIndicator } from "@/components/shared/nav-link-pending";
 import {
   VillaBrandLockup,
   VillaLogoMark,
@@ -33,7 +34,7 @@ const NAV_LINKS = [
   { href: "/", label: "Beranda", prefetch: true },
   { href: "/galeri", label: "Galeri", prefetch: true },
   { href: "/booking", label: "Kalender", prefetch: true },
-  { href: "/cek-pesanan", label: "Cek Pesanan", prefetch: false },
+  { href: "/cek-pesanan", label: "Cek Pesanan", prefetch: true },
 ] as const;
 
 function isActiveRoute(pathname: string, href: string): boolean {
@@ -86,13 +87,14 @@ export function PublicNavbar({ villaName, whatsappUrl }: PublicNavbarProps) {
                   prefetch={item.prefetch}
                   aria-current={active ? "page" : undefined}
                   className={cn(
-                    "whitespace-nowrap rounded-full px-3 py-1.5 text-sm transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring lg:px-4",
+                    "inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1.5 text-sm transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring lg:px-4",
                     active
                       ? "bg-secondary font-semibold text-foreground"
                       : "font-medium text-muted-foreground hover:bg-secondary/50 hover:text-foreground"
                   )}
                 >
-                  {item.label}
+                  <span>{item.label}</span>
+                  <NavLinkPendingIndicator className="size-3" />
                 </Link>
               );
             })}

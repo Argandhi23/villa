@@ -159,7 +159,7 @@ export async function uploadGuestProofAction(
     }
 
     // 2. Lazy expiry + pre-verifikasi kelayakan pesanan sebelum upload ke Storage
-    await triggerLazyHoldExpiry(supabase);
+    await triggerLazyHoldExpiry(supabase, { force: true });
 
     const existingOrder = await fetchVerifiedGuestOrderDetail(
       supabase,

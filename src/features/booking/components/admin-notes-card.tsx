@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
 import { AlertCircleIcon, CheckCircle2Icon, StickyNoteIcon } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -26,7 +25,6 @@ export function AdminNotesCard({
   bookingId,
   initialNotes,
 }: AdminNotesCardProps) {
-  const router = useRouter();
   const normalizedInitial = initialNotes ?? "";
   const [prevInitialNotes, setPrevInitialNotes] = useState(normalizedInitial);
   const [notes, setNotes] = useState(normalizedInitial);
@@ -60,7 +58,6 @@ export function AdminNotesCard({
 
     setSavedFeedback(true);
     setIsSaving(false);
-    router.refresh();
   }
 
   return (

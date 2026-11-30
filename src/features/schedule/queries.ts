@@ -4,6 +4,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { unstable_noStore as noStore } from "next/cache";
 import { diffDaysIso } from "@/features/availability/calendar-utils";
 import { triggerLazyHoldExpiry } from "@/features/payments/lookup-service";
+import { getPublicVillaSettings } from "@/features/villa/queries";
 import {
   getMonthBoundaries,
   parseMonthParam,
@@ -52,21 +53,16 @@ export async function getAdminSchedulePageData(
 ): Promise<AdminSchedulePageData> {
   noStore();
 
-  await triggerLazyHoldExpiry(supabase);
+  const [, cachedSettings] = await Promise.all([
+    triggerLazyHoldExpiry(supabase),
+    getPublicVillaSettings(),
+  ]);
 
-  const settingsRes = await supabase
-    .from("villa_settings")
-    .select(
-      "name, timezone, weekday_price, weekend_price, weekend_nights, check_in_time, check_out_time"
-    )
-    .eq("id", 1)
-    .single();
-
-  if (settingsRes.error || !settingsRes.data) {
+  if (!cachedSettings) {
     throw new Error("Pengaturan Villa belum tersedia.");
   }
 
-  const timeZone = settingsRes.data.timezone?.trim() || DEFAULT_TIMEZONE;
+  const timeZone = cachedSettings.timezone?.trim() || DEFAULT_TIMEZONE;
   const todayIso = getTodayIsoInTimeZone(timeZone);
   const yearMonth = parseMonthParam(monthParam, todayIso);
   const { monthStartIso, monthEndIso } = getMonthBoundaries(yearMonth);
@@ -185,13 +181,13 @@ export async function getAdminSchedulePageData(
     month: yearMonth.month,
     todayIso,
     villa: {
-      name: settingsRes.data.name,
+      name: cachedSettings.name,
       timezone: timeZone,
-      weekday_price: Number(settingsRes.data.weekday_price),
-      weekend_price: Number(settingsRes.data.weekend_price),
-      weekend_nights: (settingsRes.data.weekend_nights ?? [5, 6]).map(Number),
-      check_in_time: settingsRes.data.check_in_time,
-      check_out_time: settingsRes.data.check_out_time,
+      weekday_price: Number(cachedSettings.weekday_price),
+      weekend_price: Number(cachedSettings.weekend_price),
+      weekend_nights: (cachedSettings.weekend_nights ?? [5, 6]).map(Number),
+      check_in_time: cachedSettings.check_in_time,
+      check_out_time: cachedSettings.check_out_time,
     },
     monthBookings,
     blockedDates,

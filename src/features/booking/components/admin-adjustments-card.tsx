@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
 import {
   AlertCircleIcon,
   AlertTriangleIcon,
@@ -44,7 +43,6 @@ interface AdminAdjustmentsCardProps {
 }
 
 export function AdminAdjustmentsCard({ booking }: AdminAdjustmentsCardProps) {
-  const router = useRouter();
   const serverKey = `${booking.discount_amount}|${booking.discount_reason ?? ""}|${booking.extra_charge_amount}|${booking.extra_charge_note ?? ""}`;
   const [prevServerKey, setPrevServerKey] = useState(serverKey);
   const [discountInput, setDiscountInput] = useState(
@@ -138,7 +136,6 @@ export function AdminAdjustmentsCard({ booking }: AdminAdjustmentsCardProps) {
         : `Penyesuaian diskon & biaya tambahan tersimpan. Total tagihan diperbarui menjadi ${formatRupiah(result.data.total_amount)}.`
     );
     setIsSubmitting(false);
-    router.refresh();
   }
 
   return (

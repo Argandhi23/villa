@@ -16,15 +16,12 @@ import {
   CardDescription,
   CardHeader,
 } from "@/components/ui/card";
-import {
-  getAdminPaymentBookingOptions,
-  getAdminPaymentLedger,
-} from "@/features/payments/admin-queries";
+import { getAdminPaymentLedger } from "@/features/payments/admin-queries";
 import {
   buildAdminPaymentHref,
   parseAdminPaymentSearchParams,
 } from "@/features/payments/admin-schemas";
-import { AdminManualPaymentDialog } from "@/features/payments/components/admin-manual-payment-dialog";
+import { AdminManualPaymentTrigger } from "@/features/payments/components/admin-manual-payment-trigger";
 import { AdminPaymentFilters } from "@/features/payments/components/admin-payment-filters";
 import { AdminPaymentLedgerClient } from "@/features/payments/components/admin-payment-ledger-client";
 import { requireAdmin } from "@/lib/auth";
@@ -59,13 +56,10 @@ export default async function AdminPaymentsPage({
   const rawParams = await searchParams;
   const filters = parseAdminPaymentSearchParams(rawParams);
 
-  const [ledger, bookingOptions] = await Promise.all([
-    getAdminPaymentLedger(supabase, {
-      ...filters,
-      pageSize: PAGE_SIZE,
-    }),
-    getAdminPaymentBookingOptions(supabase),
-  ]);
+  const ledger = await getAdminPaymentLedger(supabase, {
+    ...filters,
+    pageSize: PAGE_SIZE,
+  });
 
   const startIndex =
     ledger.totalCount === 0 ? 0 : (ledger.page - 1) * ledger.pageSize + 1;
@@ -97,10 +91,7 @@ export default async function AdminPaymentsPage({
           </p>
         </div>
 
-        <AdminManualPaymentDialog
-          bookingOptions={bookingOptions}
-          todayIso={ledger.todayIso}
-        />
+        <AdminManualPaymentTrigger todayIso={ledger.todayIso} />
       </div>
 
       {/* Banner Antrean Menunggu Verifikasi */}

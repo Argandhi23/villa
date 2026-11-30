@@ -1,7 +1,6 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { useRouter } from "next/navigation";
 import { AlertCircleIcon, TagIcon } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -55,7 +54,6 @@ export function SpecialRateDialog({
   weekdayPrice,
   weekendPrice,
 }: SpecialRateDialogProps) {
-  const router = useRouter();
   const [mode, setMode] = useState<"single" | "range">(
     initialEndDate && initialEndDate > initialStartDate ? "range" : "single"
   );
@@ -112,7 +110,6 @@ export function SpecialRateDialog({
 
     setIsSubmitting(false);
     onOpenChange(false);
-    router.refresh();
   }
 
   return (

@@ -1,7 +1,9 @@
 import "server-only";
 
+import { cache } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { redirect } from "next/navigation";
+import { verifySupabaseSessionClaims } from "@/lib/supabase/jwks";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { actionErr, type ActionResult } from "@/types/action";
 import type { Database } from "@/types/database";
@@ -30,49 +32,48 @@ export type OptionalAdminResult =
     };
 
 /**
- * Memeriksa sesi Supabase Auth melalui `getUser()` (bukan `getSession()`)
+ * Memeriksa sesi Supabase Auth melalui `getClaims()` terverifikasi kriptografis (ES256 JWKS)
  * serta memverifikasi keanggotaan `public.admin_users(user_id)` di bawah RLS.
- * Selalu menggunakan `src/lib/supabase/server.ts` agar RLS aktif.
+ * Di-deduplikasi per-request via `React.cache()` sehingga Layout + Page berbagi 1 hasil.
  */
-export async function getOptionalAdmin(): Promise<OptionalAdminResult> {
-  const supabase = await createServerSupabaseClient();
-  const {
-    data: { user },
-    error: userError,
-  } = await supabase.auth.getUser();
+export const getOptionalAdmin = cache(
+  async (): Promise<OptionalAdminResult> => {
+    const supabase = await createServerSupabaseClient();
+    const identity = await verifySupabaseSessionClaims(supabase);
 
-  if (userError || !user) {
+    if (!identity) {
+      return {
+        supabase,
+        admin: null,
+        hasAuthenticatedUser: false,
+      };
+    }
+
+    const { data: adminRow, error: adminError } = await supabase
+      .from("admin_users")
+      .select("user_id, full_name")
+      .eq("user_id", identity.userId)
+      .maybeSingle();
+
+    if (adminError || !adminRow) {
+      return {
+        supabase,
+        admin: null,
+        hasAuthenticatedUser: true,
+      };
+    }
+
     return {
       supabase,
-      admin: null,
-      hasAuthenticatedUser: false,
-    };
-  }
-
-  const { data: adminRow, error: adminError } = await supabase
-    .from("admin_users")
-    .select("user_id, full_name")
-    .eq("user_id", user.id)
-    .maybeSingle();
-
-  if (adminError || !adminRow) {
-    return {
-      supabase,
-      admin: null,
+      admin: {
+        userId: identity.userId,
+        email: identity.email,
+        fullName: adminRow.full_name,
+      },
       hasAuthenticatedUser: true,
     };
   }
-
-  return {
-    supabase,
-    admin: {
-      userId: user.id,
-      email: user.email ?? null,
-      fullName: adminRow.full_name,
-    },
-    hasAuthenticatedUser: true,
-  };
-}
+);
 
 /**
  * Server Component & Layout Guard (`src/app/(admin)/admin/(protected)/layout.tsx`

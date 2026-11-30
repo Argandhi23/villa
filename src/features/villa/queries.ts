@@ -182,11 +182,85 @@ const fetchCachedVillaGallery = unstable_cache(
   }
 );
 
+export interface CachedBookingVillaSettings extends PublicVillaSettings {
+  bank_name: string;
+  bank_account_number: string;
+  bank_account_holder: string;
+  payment_notes: string | null;
+}
+
+const fetchCachedBookingVillaSettings = unstable_cache(
+  async (): Promise<CachedBookingVillaSettings | null> => {
+    const supabase = createPublicCacheSupabaseClient();
+
+    const { data, error } = await supabase
+      .from("villa_settings")
+      .select(
+        "name, tagline, short_description, full_description, address, maps_url, max_guests, bedrooms, bathrooms, check_in_time, check_out_time, timezone, weekday_price, weekend_price, weekend_nights, dp_percentage, hold_hours, max_nights_online, bank_name, bank_account_number, bank_account_holder, payment_notes, whatsapp_number, contact_email, instagram_handle, booking_policy, cancellation_policy"
+      )
+      .eq("id", 1)
+      .maybeSingle();
+
+    if (error) {
+      throw new Error(
+        `Gagal memuat informasi pengaturan villa: ${error.message}`
+      );
+    }
+
+    if (!data) {
+      return null;
+    }
+
+    return {
+      name: data.name,
+      tagline: data.tagline,
+      short_description: data.short_description,
+      full_description: data.full_description,
+      address: data.address,
+      maps_url: data.maps_url,
+      max_guests: Number(data.max_guests),
+      bedrooms: Number(data.bedrooms),
+      bathrooms: Number(data.bathrooms),
+      check_in_time: data.check_in_time,
+      check_out_time: data.check_out_time,
+      timezone: data.timezone,
+      weekday_price: Number(data.weekday_price),
+      weekend_price: Number(data.weekend_price),
+      weekend_nights: (data.weekend_nights ?? [5, 6]).map(Number),
+      dp_percentage: Number(data.dp_percentage),
+      hold_hours: Number(data.hold_hours),
+      max_nights_online: Number(data.max_nights_online),
+      bank_name: data.bank_name,
+      bank_account_number: data.bank_account_number,
+      bank_account_holder: data.bank_account_holder,
+      payment_notes: data.payment_notes,
+      whatsapp_number: data.whatsapp_number,
+      contact_email: data.contact_email,
+      instagram_handle: data.instagram_handle,
+      booking_policy: data.booking_policy,
+      cancellation_policy: data.cancellation_policy,
+    };
+  },
+  ["public-villa-booking-settings-v1"],
+  {
+    revalidate: PUBLIC_VILLA_REVALIDATE_SECONDS,
+    tags: [VILLA_CACHE_TAGS.settings],
+  }
+);
+
 /**
  * Mengambil pengaturan publik villa (ter-cache tag `villa-settings` + dedup per request).
  */
 export const getPublicVillaSettings = cache(async () =>
   fetchCachedVillaSettings()
+);
+
+/**
+ * Mengambil pengaturan lengkap villa termasuk rekening transfer (ter-cache tag `villa-settings`
+ * dan langsung di-invalidate via `updateTag` saat pengelola menyimpan pengaturan).
+ */
+export const getCachedBookingVillaSettings = cache(async () =>
+  fetchCachedBookingVillaSettings()
 );
 
 /**

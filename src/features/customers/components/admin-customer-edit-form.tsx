@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
 import {
   AlertCircleIcon,
   CheckCircle2Icon,
@@ -46,7 +45,6 @@ export function AdminCustomerEditForm({
   initialAddress,
   initialInternalNotes,
 }: AdminCustomerEditFormProps) {
-  const router = useRouter();
   const [savedBaseline, setSavedBaseline] = useState({
     fullName: initialFullName,
     email: initialEmail ?? "",
@@ -112,7 +110,6 @@ export function AdminCustomerEditForm({
     setInternalNotes(nextBaseline.internalNotes);
     setSavedFeedback(true);
     setIsSaving(false);
-    router.refresh();
   }
 
   return (

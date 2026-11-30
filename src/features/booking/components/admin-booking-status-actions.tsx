@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
 import {
   AlertCircleIcon,
   CheckCircle2Icon,
@@ -44,7 +43,6 @@ export function AdminBookingStatusActions({
   currentStatus,
   netPaidAmount,
 }: AdminBookingStatusActionsProps) {
-  const router = useRouter();
   const [activeDialog, setActiveDialog] =
     useState<AdminTargetBookingStatus | null>(null);
   const [cancellationReason, setCancellationReason] = useState("");
@@ -88,7 +86,6 @@ export function AdminBookingStatusActions({
     setActiveDialog(null);
     setCancellationReason("");
     setIsSubmitting(false);
-    router.refresh();
   }
 
   return (

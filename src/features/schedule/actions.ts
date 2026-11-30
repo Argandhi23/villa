@@ -36,7 +36,6 @@ function extractZodFieldErrors(error: z.ZodError): {
 }
 
 function revalidateScheduleRoutes() {
-  revalidatePath("/admin", "layout");
   revalidatePath("/admin/jadwal");
   revalidatePath("/booking");
 }

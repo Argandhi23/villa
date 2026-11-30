@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
 import type { Database } from "@/types/database";
@@ -20,9 +21,10 @@ function getPublicSupabaseConfig() {
 /**
  * Server Supabase client berbasis cookie sesi (@supabase/ssr) untuk
  * Server Components, Server Actions Admin, dan Route Handlers.
- * Selalu mewarisi RLS PostgreSQL penuh (termasuk verifikasi private.is_admin()).
+ * Di-deduplikasi per-request via `React.cache()` dan selalu mewarisi
+ * RLS PostgreSQL penuh (termasuk verifikasi `private.is_admin()`).
  */
-export async function createServerSupabaseClient() {
+export const createServerSupabaseClient = cache(async () => {
   const cookieStore = await cookies();
   const { url, key } = getPublicSupabaseConfig();
 
@@ -43,4 +45,4 @@ export async function createServerSupabaseClient() {
       },
     },
   });
-}
+});

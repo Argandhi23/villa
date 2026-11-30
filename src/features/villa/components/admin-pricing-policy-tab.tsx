@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
 import { AlertCircleIcon, CheckCircle2Icon, SaveIcon } from "lucide-react";
 import { cn } from "cn";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -56,8 +55,6 @@ function normalizeTimeInput(raw: string): string {
 export function AdminPricingPolicyTab({
   settings,
 }: AdminPricingPolicyTabProps) {
-  const router = useRouter();
-
   const [weekdayPrice, setWeekdayPrice] = useState(
     String(settings.weekday_price)
   );
@@ -139,7 +136,6 @@ export function AdminPricingPolicyTab({
       "Tarif dan kebijakan pemesanan berhasil disimpan. Pemesanan baru otomatis mengikuti ketentuan terbaru."
     );
     setIsSaving(false);
-    router.refresh();
   }
 
   return (

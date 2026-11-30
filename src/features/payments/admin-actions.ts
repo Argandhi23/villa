@@ -3,6 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { mapAdminBookingRpcError } from "@/features/booking/admin-rpc-errors";
+import { getAdminPaymentBookingOptions } from "@/features/payments/admin-queries";
+import type { AdminBookingPickerOption } from "@/features/payments/admin-types";
 import { triggerLazyHoldExpiry } from "@/features/payments/lookup-service";
 import {
   adminPaymentManualRecordSchema,
@@ -48,6 +50,31 @@ function revalidatePaymentRoutes(bookingId?: string) {
   }
   revalidatePath("/booking");
   revalidatePath("/cek-pesanan");
+}
+
+/**
+ * Memuat daftar opsi pemesanan secara on-demand untuk dialog "+ Catat Pembayaran Manual"
+ * agar halaman buku besar pembayaran tetap cepat pada setiap filter & paginasi.
+ */
+export async function fetchAdminPaymentBookingOptionsAction(): Promise<
+  ActionResult<AdminBookingPickerOption[]>
+> {
+  const guard = await requireAdminForAction();
+  if (!guard.ok) {
+    return guard.response;
+  }
+
+  try {
+    const options = await getAdminPaymentBookingOptions(guard.supabase);
+    return actionOk(options);
+  } catch (err) {
+    return actionErr(
+      "INTERNAL_ERROR",
+      err instanceof Error
+        ? err.message
+        : "Gagal memuat daftar pemesanan untuk pencatatan pembayaran."
+    );
+  }
 }
 
 /**
@@ -206,7 +233,7 @@ export async function recordManualPaymentAction(
   }
 
   try {
-    await triggerLazyHoldExpiry(guard.supabase);
+    await triggerLazyHoldExpiry(guard.supabase, { force: true });
 
     const { data: booking, error: fetchError } = await guard.supabase
       .from("bookings")
