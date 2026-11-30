@@ -96,7 +96,7 @@ export function buildAdminCustomerChatUrl(params: {
   villaName?: string;
 }): string | null {
   try {
-    const villaName = params.villaName?.trim() || "Villa Pondok Rummi";
+    const villaName = params.villaName?.trim() || "Villa";
     const greeting = `Halo Kak ${params.customerName.trim()}, kami dari pengelola ${villaName}.`;
     return buildWhatsAppUrl(params.whatsappNumber, greeting);
   } catch {

@@ -57,7 +57,7 @@ export interface GuestNewBookingWhatsAppParams {
 export function buildGuestNewBookingMessage(
   params: Omit<GuestNewBookingWhatsAppParams, "adminWhatsapp">
 ): string {
-  const villaName = params.villaName ?? "Villa Pondok Rummi";
+  const villaName = params.villaName ?? "Villa";
   const checkOrderUrl = buildCheckOrderUrl(params.siteUrl, params.bookingCode);
 
   return [
@@ -99,7 +99,7 @@ export interface GuestProofUploadedWhatsAppParams {
 export function buildGuestProofUploadedMessage(
   params: Omit<GuestProofUploadedWhatsAppParams, "adminWhatsapp">
 ): string {
-  const villaName = params.villaName ?? "Villa Pondok Rummi";
+  const villaName = params.villaName ?? "Villa";
 
   return [
     `Halo Admin ${villaName}, saya telah mengunggah bukti transfer:`,
@@ -141,7 +141,7 @@ export interface AdminDpReminderWhatsAppParams {
 export function buildAdminDpReminderMessage(
   params: Omit<AdminDpReminderWhatsAppParams, "guestWhatsapp">
 ): string {
-  const villaName = params.villaName ?? "Villa Pondok Rummi";
+  const villaName = params.villaName ?? "Villa";
   const checkOrderUrl = buildCheckOrderUrl(params.siteUrl, params.bookingCode);
 
   return [
@@ -188,7 +188,7 @@ export interface AdminBookingConfirmedWhatsAppParams {
 export function buildAdminBookingConfirmedMessage(
   params: Omit<AdminBookingConfirmedWhatsAppParams, "guestWhatsapp">
 ): string {
-  const villaName = params.villaName ?? "Villa Pondok Rummi";
+  const villaName = params.villaName ?? "Villa";
   const lines = [
     `Halo Kak ${params.guestName},`,
     `Pemesanan Anda di ${villaName} telah *DIKONFIRMASI*.`,
@@ -240,7 +240,7 @@ export interface AdminCheckInReminderWhatsAppParams {
 export function buildAdminCheckInReminderMessage(
   params: Omit<AdminCheckInReminderWhatsAppParams, "guestWhatsapp">
 ): string {
-  const villaName = params.villaName ?? "Villa Pondok Rummi";
+  const villaName = params.villaName ?? "Villa";
   const lines = [
     `Halo Kak ${params.guestName},`,
     `Mengingatkan bahwa besok jadwal check-in Anda di ${villaName}:`,
@@ -292,7 +292,7 @@ export interface AdminPaymentRejectedWhatsAppParams {
 export function buildAdminPaymentRejectedMessage(
   params: Omit<AdminPaymentRejectedWhatsAppParams, "guestWhatsapp">
 ): string {
-  const villaName = params.villaName ?? "Villa Pondok Rummi";
+  const villaName = params.villaName ?? "Villa";
   const checkOrderUrl = buildCheckOrderUrl(params.siteUrl, params.bookingCode);
 
   return [
@@ -332,7 +332,7 @@ export interface AdminBookingCancelledWhatsAppParams {
 export function buildAdminBookingCancelledMessage(
   params: Omit<AdminBookingCancelledWhatsAppParams, "guestWhatsapp">
 ): string {
-  const villaName = params.villaName ?? "Villa Pondok Rummi";
+  const villaName = params.villaName ?? "Villa";
   const checkOrderUrl = buildCheckOrderUrl(params.siteUrl, params.bookingCode);
 
   return [

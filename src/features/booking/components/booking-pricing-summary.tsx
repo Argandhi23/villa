@@ -90,10 +90,10 @@ export function BookingPricingSummary({
     : 0;
 
   return (
-    <Card className="lg:sticky lg:top-24">
+    <Card className="rounded-2xl lg:sticky lg:top-24">
       <CardHeader className="border-b border-border">
         {coverPhoto ? (
-          <div className="relative mb-3 aspect-video w-full overflow-hidden rounded-md border border-border bg-secondary">
+          <div className="relative mb-3 aspect-video w-full overflow-hidden rounded-xl border border-border bg-secondary">
             <Image
               src={coverPhoto.public_url}
               alt={coverPhoto.alt_text}
@@ -343,12 +343,12 @@ export function BookingPricingSummary({
         </div>
       </CardContent>
 
-      <CardFooter className="hidden flex-col items-stretch gap-2 lg:flex">
+      <CardFooter className="hidden flex-col items-stretch gap-2 rounded-b-2xl lg:flex">
         <Button
           type="submit"
           form={formId}
           size="lg"
-          className="w-full"
+          className="w-full rounded-full"
           disabled={isSubmitting || !pricing}
         >
           {isSubmitting ? (

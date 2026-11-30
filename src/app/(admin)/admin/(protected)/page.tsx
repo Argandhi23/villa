@@ -36,7 +36,9 @@ import {
 } from "@/lib/format";
 
 export const metadata: Metadata = {
-  title: "Dashboard",
+  title: {
+    absolute: "Dashboard | Panel Pengelola Villa",
+  },
 };
 
 export const dynamic = "force-dynamic";

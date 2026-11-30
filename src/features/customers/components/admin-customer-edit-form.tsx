@@ -266,8 +266,8 @@ export function AdminCustomerEditForm({
                 data-testid="customer-input-notes"
               />
               <FieldDescription>
-                Hanya terlihat oleh pengelola Villa Pondok Rummi dan tidak
-                ditampilkan kepada tamu.
+                Hanya terlihat oleh pengelola Villa dan tidak ditampilkan kepada
+                tamu.
               </FieldDescription>
               {fieldErrors.internalNotes?.[0] ? (
                 <FieldError>{fieldErrors.internalNotes[0]}</FieldError>

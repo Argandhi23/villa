@@ -63,7 +63,7 @@ export async function getAdminSchedulePageData(
     .single();
 
   if (settingsRes.error || !settingsRes.data) {
-    throw new Error("Pengaturan Villa Pondok Rummi belum tersedia.");
+    throw new Error("Pengaturan Villa belum tersedia.");
   }
 
   const timeZone = settingsRes.data.timezone?.trim() || DEFAULT_TIMEZONE;

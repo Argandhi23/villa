@@ -153,7 +153,7 @@ export function OrderLookupClient({
 
     return (
       <div className="mx-auto flex w-full max-w-lg flex-col gap-6">
-        <Card>
+        <Card className="rounded-2xl">
           <CardHeader className="border-b border-border">
             <CardTitle as="h2" className="flex items-center gap-2">
               <SearchCheckIcon
@@ -264,7 +264,7 @@ export function OrderLookupClient({
               <Button
                 type="submit"
                 size="lg"
-                className="w-full"
+                className="w-full rounded-full"
                 disabled={isSearching}
                 data-testid="lookup-submit"
               >
@@ -365,7 +365,7 @@ export function OrderLookupClient({
   return (
     <div data-testid="order-detail-view" className="flex flex-col gap-6">
       {/* Header Status, Kode Booking & Timeline 4 Tahap */}
-      <Card>
+      <Card className="rounded-2xl">
         <CardHeader className="gap-4 border-b border-border sm:flex sm:flex-row sm:items-start sm:justify-between">
           <div className="flex flex-col gap-2.5">
             <div className="flex flex-wrap items-center gap-2">
@@ -403,6 +403,7 @@ export function OrderLookupClient({
               type="button"
               variant="outline"
               size="sm"
+              className="rounded-full"
               disabled={isRefreshing}
               onClick={handleRefreshOrder}
             >
@@ -417,6 +418,7 @@ export function OrderLookupClient({
               type="button"
               variant="ghost"
               size="sm"
+              className="rounded-full"
               onClick={handleResetSearch}
             >
               Cari Pesanan Lain
@@ -470,6 +472,7 @@ export function OrderLookupClient({
                   <Button
                     variant="outline"
                     size="sm"
+                    className="rounded-full"
                     render={<Link href="/booking" />}
                     nativeButton={false}
                   >
@@ -495,6 +498,7 @@ export function OrderLookupClient({
                 <div>
                   <Button
                     size="sm"
+                    className="rounded-full"
                     render={<Link href="/booking" />}
                     nativeButton={false}
                   >
@@ -527,7 +531,7 @@ export function OrderLookupClient({
 
         {/* Kanan (5 kolom): Rincian Menginap, Rincian Biaya & Tombol WhatsApp */}
         <div className="flex flex-col gap-6 lg:col-span-5">
-          <Card>
+          <Card className="rounded-2xl">
             <CardHeader className="border-b border-border">
               <CardTitle className="flex items-center gap-2">
                 <CalendarIcon
@@ -760,7 +764,7 @@ export function OrderLookupClient({
                 {proofUploadedWaUrl ? (
                   <Button
                     size="lg"
-                    className="w-full"
+                    className="w-full rounded-full"
                     render={
                       <a
                         href={proofUploadedWaUrl}
@@ -783,7 +787,7 @@ export function OrderLookupClient({
                   <Button
                     variant={proofUploadedWaUrl ? "outline" : "default"}
                     size="lg"
-                    className="w-full"
+                    className="w-full rounded-full"
                     render={
                       <a
                         href={confirmBookingWaUrl}
@@ -804,7 +808,7 @@ export function OrderLookupClient({
                   <Button
                     variant="outline"
                     size="lg"
-                    className="w-full"
+                    className="w-full rounded-full"
                     render={
                       <a
                         href={generalAdminWaUrl}
@@ -824,7 +828,7 @@ export function OrderLookupClient({
               </div>
 
               {/* Lokasi Villa */}
-              <div className="flex items-start gap-2.5 rounded-md border border-border bg-secondary/40 p-3 text-xs leading-relaxed text-muted-foreground">
+              <div className="flex items-start gap-2.5 rounded-xl border border-border bg-secondary/40 p-3.5 text-xs leading-relaxed text-muted-foreground">
                 <MapPinIcon
                   strokeWidth={1.5}
                   className="mt-0.5 size-4 shrink-0 text-primary"

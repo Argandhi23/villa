@@ -1,6 +1,6 @@
 -- =============================================================================
 -- Migration 2: Enable RLS, Revoke Sensitive Grants & Modern Security Policies
--- Project: Villa Pondok Rummi
+-- Project: Villa
 -- =============================================================================
 
 -- 1. Enable Row Level Security on all 10 public tables

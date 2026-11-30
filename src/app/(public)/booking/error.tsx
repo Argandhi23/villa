@@ -18,17 +18,18 @@ export default function BookingError({
         <AlertTitle>Halaman Pemesanan Tidak Dapat Dimuat</AlertTitle>
         <AlertDescription>
           Terjadi kendala sementara saat memuat kalender ketersediaan terbaru
-          Villa Pondok Rummi. Silakan muat ulang halaman beberapa saat lagi.
+          Villa. Silakan muat ulang halaman beberapa saat lagi.
         </AlertDescription>
       </Alert>
 
       <div className="flex flex-wrap items-center gap-3">
-        <Button type="button" onClick={reset}>
+        <Button type="button" className="rounded-full" onClick={reset}>
           <RefreshCwIcon data-icon="inline-start" strokeWidth={1.5} />
           Coba Muat Ulang
         </Button>
         <Button
           variant="outline"
+          className="rounded-full"
           render={<Link href="/" />}
           nativeButton={false}
         >

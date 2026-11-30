@@ -9,6 +9,10 @@ import {
   MenuIcon,
   MessageCircleIcon,
 } from "lucide-react";
+import {
+  VillaBrandLockup,
+  VillaLogoMark,
+} from "@/components/shared/villa-logo";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import {
@@ -25,14 +29,10 @@ interface PublicNavbarProps {
   whatsappUrl: string | null;
 }
 
-const DESKTOP_LINKS = [
-  { href: "/galeri", label: "Galeri", prefetch: true },
-  { href: "/cek-pesanan", label: "Cek Pesanan", prefetch: false },
-] as const;
-
-const MOBILE_LINKS = [
+const NAV_LINKS = [
   { href: "/", label: "Beranda", prefetch: true },
-  { href: "/galeri", label: "Galeri & Fasilitas", prefetch: true },
+  { href: "/galeri", label: "Galeri", prefetch: true },
+  { href: "/booking", label: "Kalender", prefetch: true },
   { href: "/cek-pesanan", label: "Cek Pesanan", prefetch: false },
 ] as const;
 
@@ -51,62 +51,104 @@ export function PublicNavbar({ villaName, whatsappUrl }: PublicNavbarProps) {
     <header className="sticky top-0 z-40 border-b border-border bg-background">
       <a
         href="#konten-utama"
-        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-4 focus:z-50 focus:rounded-md focus:border focus:border-border focus:bg-card focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-4 focus:z-50 focus:rounded-full focus:border focus:border-border focus:bg-card focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
       >
         Lewati ke konten utama
       </a>
 
-      <div className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between gap-4 px-5 sm:px-8">
-        <Link
-          href="/"
-          className="min-w-0 truncate py-2 font-serif text-[1.375rem] leading-none font-semibold tracking-[-0.02em] text-foreground transition-opacity duration-150 hover:opacity-80 focus-visible:rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-        >
-          {villaName}
-        </Link>
+      <div className="mx-auto flex h-[72px] w-full max-w-[1320px] items-center justify-between gap-4 px-5 sm:px-8">
+        {/* Kiri: Emblem Logo + Pill Navbar (Desktop) */}
+        <div className="flex min-w-0 items-center gap-3">
+          <Link
+            href="/"
+            aria-label={`Beranda ${villaName}`}
+            className="inline-flex shrink-0 items-center gap-2.5 rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <VillaLogoMark
+              variant="badge"
+              className="size-10 hover:border-primary/40"
+            />
+            <span className="truncate font-sans text-lg font-bold tracking-[-0.025em] text-foreground md:hidden lg:inline">
+              {villaName}
+            </span>
+          </Link>
 
-        {/* Navigasi Desktop */}
-        <nav
-          aria-label="Navigasi utama"
-          className="hidden items-center gap-7 md:flex"
-        >
-          {DESKTOP_LINKS.map((item) => {
-            const active = isActiveRoute(pathname, item.href);
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                prefetch={item.prefetch}
-                aria-current={active ? "page" : undefined}
-                className={cn(
-                  "relative py-1 text-sm transition-colors duration-150 focus-visible:rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                  active
-                    ? "font-medium text-foreground after:absolute after:inset-x-0 after:-bottom-1 after:h-px after:bg-primary"
-                    : "text-muted-foreground hover:text-foreground"
-                )}
-              >
-                {item.label}
-              </Link>
-            );
-          })}
+          <nav
+            aria-label="Navigasi utama"
+            className="hidden shrink-0 items-center gap-1 rounded-full border border-border bg-card p-1 shadow-xs md:flex"
+          >
+            {NAV_LINKS.map((item) => {
+              const active = isActiveRoute(pathname, item.href);
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  prefetch={item.prefetch}
+                  aria-current={active ? "page" : undefined}
+                  className={cn(
+                    "whitespace-nowrap rounded-full px-3 py-1.5 text-sm transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring lg:px-4",
+                    active
+                      ? "bg-secondary font-semibold text-foreground"
+                      : "font-medium text-muted-foreground hover:bg-secondary/50 hover:text-foreground"
+                  )}
+                >
+                  {item.label}
+                </Link>
+              );
+            })}
+          </nav>
+        </div>
+
+        {/* Kanan: Aksi Pill Desktop (tombol Admin WA tampil di >= lg agar tablet 768px tetap lega & bebas tabrakan) */}
+        <div className="hidden shrink-0 items-center gap-2.5 md:flex">
+          {whatsappUrl ? (
+            <Button
+              variant="outline"
+              size="default"
+              className="hidden whitespace-nowrap rounded-full bg-card px-4 lg:inline-flex"
+              render={
+                <a
+                  href={whatsappUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                />
+              }
+              nativeButton={false}
+            >
+              <MessageCircleIcon data-icon="inline-start" strokeWidth={1.5} />
+              Admin {villaName}
+            </Button>
+          ) : null}
 
           <Button
             size="default"
+            className="whitespace-nowrap rounded-full px-4 lg:px-5"
             render={<Link href="/booking" />}
             nativeButton={false}
           >
             Booking Sekarang
           </Button>
-        </nav>
+        </div>
 
         {/* Menu Drawer Mobile (<768px) */}
-        <div className="flex items-center md:hidden">
+        <div className="flex items-center gap-2 md:hidden">
+          <Button
+            size="sm"
+            className="rounded-full px-3.5"
+            render={<Link href="/booking" />}
+            nativeButton={false}
+          >
+            Booking
+          </Button>
+
           <Sheet open={mobileMenuOpen} onOpenChange={setMobileMenuOpen}>
             <SheetTrigger
               render={
                 <Button
                   type="button"
                   variant="outline"
-                  size="icon-lg"
+                  size="icon"
+                  className="rounded-full bg-card"
                   aria-label="Buka menu navigasi"
                 />
               }
@@ -119,10 +161,13 @@ export function PublicNavbar({ villaName, whatsappUrl }: PublicNavbarProps) {
               className="w-[82vw] max-w-xs gap-0 bg-background p-0"
             >
               <SheetHeader className="border-b border-border px-5 py-4 text-left">
-                <SheetTitle className="font-serif text-xl font-medium tracking-[-0.02em]">
-                  {villaName}
-                </SheetTitle>
-                <SheetDescription>
+                <SheetTitle className="sr-only">{villaName}</SheetTitle>
+                <VillaBrandLockup
+                  name={villaName}
+                  size="sm"
+                  markVariant="badge"
+                />
+                <SheetDescription className="mt-1">
                   Menu informasi dan pemesanan villa
                 </SheetDescription>
               </SheetHeader>
@@ -130,9 +175,9 @@ export function PublicNavbar({ villaName, whatsappUrl }: PublicNavbarProps) {
               <div className="flex flex-1 flex-col justify-between gap-6 p-5">
                 <nav
                   aria-label="Navigasi mobile"
-                  className="flex flex-col gap-1"
+                  className="flex flex-col gap-1.5"
                 >
-                  {MOBILE_LINKS.map((item) => {
+                  {NAV_LINKS.map((item) => {
                     const active = isActiveRoute(pathname, item.href);
                     return (
                       <Link
@@ -142,10 +187,10 @@ export function PublicNavbar({ villaName, whatsappUrl }: PublicNavbarProps) {
                         onClick={() => setMobileMenuOpen(false)}
                         aria-current={active ? "page" : undefined}
                         className={cn(
-                          "rounded-md px-3 py-2.5 text-sm transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                          "rounded-xl px-3.5 py-2.5 text-sm transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                           active
-                            ? "bg-secondary font-medium text-foreground"
-                            : "text-muted-foreground hover:bg-secondary/60 hover:text-foreground"
+                            ? "bg-secondary font-semibold text-foreground"
+                            : "font-medium text-muted-foreground hover:bg-secondary/60 hover:text-foreground"
                         )}
                       >
                         {item.label}
@@ -159,7 +204,7 @@ export function PublicNavbar({ villaName, whatsappUrl }: PublicNavbarProps) {
 
                   <Button
                     size="lg"
-                    className="w-full"
+                    className="w-full rounded-full"
                     render={
                       <Link
                         href="/booking"
@@ -176,7 +221,7 @@ export function PublicNavbar({ villaName, whatsappUrl }: PublicNavbarProps) {
                     <Button
                       variant="outline"
                       size="default"
-                      className="w-full"
+                      className="w-full rounded-full"
                       render={
                         <a
                           href={whatsappUrl}

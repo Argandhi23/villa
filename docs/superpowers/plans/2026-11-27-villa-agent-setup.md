@@ -1,14 +1,14 @@
-# Villa Pondok Rummi Professional Agent Setup Implementation Plan
+# Villa Professional Agent Setup Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans (or superpowers:subagent-driven-development) to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Establish a complete, verified Antigravity AI coding agent workspace (`AGENTS.md`, 5 modular `docs/` blueprints, 3 TDD-verified custom workspace skills, curated external GitHub skills, and initialized Git repository) for Villa Pondok Rummi before application coding begins.
+**Goal:** Establish a complete, verified Antigravity AI coding agent workspace (`AGENTS.md`, 5 modular `docs/` blueprints, 3 TDD-verified custom workspace skills, curated external GitHub skills, and initialized Git repository) for Villa before application coding begins.
 
 **Architecture:** Use Antigravity's progressive-disclosure hierarchy — a concise always-on root `AGENTS.md` (< 8 KB) routing agents to 5 focused Single Source of Truth specs in `docs/` and on-demand skills in `.agents/skills/`. External GitHub skills (`impeccable`, `shadcn`, and non-Cache-Components `vercel/next.js` skills) are installed cleanly into `.agents/skills/` with zero architectural contradictions.
 
 **Tech Stack (Documented Target & Setup Tools):** Next.js (Classic App Router, TypeScript strict), Tailwind CSS v4, shadcn/ui, Zod, Supabase (Postgres + `btree_gist` + `pg_cron` + Auth `@supabase/ssr` + Storage + RLS), `exceljs`, Vercel + Supabase Cloud; Git + PowerShell + `npx`/git for workspace setup.
 
-**Spec:** `docs/superpowers/specs/2026-11-27-villa-pondok-rummi-agent-setup-design.md`
+**Spec:** `docs/superpowers/specs/2026-11-27-villa-agent-setup-design.md`
 
 ## Global Constraints
 
@@ -35,8 +35,8 @@
 **Files:**
 - Create: `c:\Projects\Villa\.gitignore`
 - Create: `c:\Projects\Villa\README.md`
-- Existing: `c:\Projects\Villa\docs\superpowers\specs\2026-11-27-villa-pondok-rummi-agent-setup-design.md`
-- Existing: `c:\Projects\Villa\docs\superpowers\plans\2026-11-27-villa-pondok-rummi-agent-setup.md`
+- Existing: `c:\Projects\Villa\docs\superpowers\specs\2026-11-27-villa-agent-setup-design.md`
+- Existing: `c:\Projects\Villa\docs\superpowers\plans\2026-11-27-villa-agent-setup.md`
 
 **Interfaces:**
 - Produces: Initialized Git repository on `main`, ignore rules compatible with Next.js + Supabase + Antigravity, and human entry-point `README.md`.
@@ -49,7 +49,7 @@
   Ignore Node/Next.js build artifacts (`node_modules/`, `.next/`, `out/`, `build/`, `.vercel/`), secrets (`.env`, `.env*.local`, `!.env.example`), Supabase local temp (`supabase/.temp/`, `supabase/.branches/`), logs, and OS files (`.DS_Store`, `Thumbs.db`). Do **not** ignore `.agents/`, `docs/`, or `AGENTS.md`.
 
 - [ ] **Step 3: Create `README.md`**
-  Concise Indonesian developer overview of **Villa Pondok Rummi** explaining the repository layout (`AGENTS.md`, `docs/01–05`, `.agents/skills/`), active Antigravity plugins, installed GitHub skills, and how to start Phase 0 using `docs/05-implementation-roadmap.md`.
+  Concise Indonesian developer overview of **Villa** explaining the repository layout (`AGENTS.md`, `docs/01–05`, `.agents/skills/`), active Antigravity plugins, installed GitHub skills, and how to start Phase 0 using `docs/05-implementation-roadmap.md`.
 
 - [ ] **Step 4: Verify git tracking & commit foundation**
   Run: `git status --short` -> confirm `.gitignore`, `README.md`, and `docs/superpowers/` are tracked cleanly, then commit `chore: initialize repository and design specifications`.
@@ -90,7 +90,7 @@
 - Create: `c:\Projects\Villa\docs\02-architecture.md`
 
 **Interfaces:**
-- Consumes: Master design spec `docs/superpowers/specs/2026-11-27-villa-pondok-rummi-agent-setup-design.md`.
+- Consumes: Master design spec `docs/superpowers/specs/2026-11-27-villa-agent-setup-design.md`.
 - Produces: Authoritative feature specs, state machine, route map, Server Action contracts, caching & security architecture referenced by Tasks 4–6.
 
 - [ ] **Step 1: Write `docs/01-prd.md`**
@@ -135,7 +135,7 @@
   - Atomic PostgreSQL RPCs & views: `expire_stale_holds()`, `get_public_availability(p_from, p_to)`, `create_guest_booking(...)`, `create_admin_booking(...)`, `reschedule_booking(...)`, `verify_payment(...)`, `reject_payment(...)`, `get_financial_report(p_start, p_end)` (cash-basis received, check-in booking value, intersected-night occupancy, outstanding balance).
   - Supabase Storage bucket & RLS policies (`villa-gallery` public read + admin write/upsert; `payment-proofs` private with admin/server-only access and Signed URLs).
   - `pg_cron` 15-minute maintenance job (`expire_stale_holds()` + prune `rate_limit_events` > 24h).
-  - Realistic Bahasa Indonesia initial seed SQL for Villa Pondok Rummi.
+  - Realistic Bahasa Indonesia initial seed SQL for Villa.
 
 - [ ] **Step 2: Write `docs/04-design-system.md`**
   Cover:
@@ -183,7 +183,7 @@
 
 - [ ] **Step 1 (RED): Run baseline pressure scenarios WITHOUT custom skills**
   Dispatch 3 parallel read-only subagents (`research`) simulating realistic coding-prompt pressures for:
-  1. Building the Villa Pondok Rummi homepage hero & booking CTA quickly (testing AI-slop temptation).
+  1. Building the Villa homepage hero & booking CTA quickly (testing AI-slop temptation).
   2. Writing the guest booking submission + admin proof rejection handler quickly (testing non-atomic overlap check, missing hold reset, wrong DP/extra-charge formula).
   3. Writing Supabase RLS policies + `/cek-pesanan` guest lookup + proof upload storage bucket quickly (testing `auth.role()`, public `bookings` SELECT, public storage bucket).
   Document observed baseline failures & rationalizations.
@@ -198,7 +198,7 @@
   Dispatch 3 parallel fresh subagents (`research`) instructed to read the corresponding `SKILL.md` before answering the identical pressure prompt. Verify every baseline violation is eliminated; refactor if any loophole appears and re-verify.
 
 - [ ] **Step 4: Commit verified custom skills**
-  `git add .agents/skills/villa-design-system .agents/skills/villa-booking-domain .agents/skills/supabase-security-rls && git commit -m "feat: add TDD-verified Villa Pondok Rummi custom workspace skills"`
+  `git add .agents/skills/villa-design-system .agents/skills/villa-booking-domain .agents/skills/supabase-security-rls && git commit -m "feat: add TDD-verified Villa custom workspace skills"`
 
 ---
 
@@ -242,4 +242,4 @@
   5. `git status` clean and `git log --oneline` shows clean atomic commits.
 
 - [ ] **Step 2: Dispatch fresh final reviewer subagent (`research`)**
-  Audit the complete workspace against `docs/superpowers/specs/2026-11-27-villa-pondok-rummi-agent-setup-design.md` and report any discrepancies or gaps; fix any real findings before final report.
+  Audit the complete workspace against `docs/superpowers/specs/2026-11-27-villa-agent-setup-design.md` and report any discrepancies or gaps; fix any real findings before final report.

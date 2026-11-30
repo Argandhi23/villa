@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ArrowLeftIcon } from "lucide-react";
+import { VillaBrandLockup } from "@/components/shared/villa-logo";
 import {
   Card,
   CardContent,
@@ -52,20 +53,28 @@ export default async function AdminLoginPage({
 
   const initialError =
     errorParam === "unauthorized"
-      ? "Akun yang sedang masuk tidak memiliki izin pengelola Villa Pondok Rummi. Silakan masuk dengan akun pengelola terdaftar."
+      ? "Akun yang sedang masuk tidak memiliki izin pengelola Villa. Silakan masuk dengan akun pengelola terdaftar."
       : undefined;
 
   return (
     <main className="flex min-h-screen flex-col items-center justify-center bg-background px-5 py-12">
       <div className="flex w-full max-w-md flex-col gap-6">
-        <div className="flex flex-col items-start gap-1.5">
-          <h1 className="text-2xl font-semibold tracking-tight text-foreground">
-            Panel Pengelola Villa Pondok Rummi
-          </h1>
-          <p className="text-sm leading-relaxed text-muted-foreground">
-            Masuk menggunakan akun pengelola terdaftar untuk mengelola pemesanan,
-            pembayaran, dan operasional villa.
-          </p>
+        <div className="flex flex-col items-start gap-3">
+          <VillaBrandLockup
+            name="Villa"
+            subtitle="Panel Pengelola"
+            size="md"
+            markVariant="solid"
+          />
+          <div className="flex flex-col gap-1">
+            <h1 className="text-2xl font-semibold tracking-tight text-foreground">
+              Panel Pengelola Villa
+            </h1>
+            <p className="text-sm leading-relaxed text-muted-foreground">
+              Masuk menggunakan akun pengelola terdaftar untuk mengelola
+              pemesanan, pembayaran, dan operasional villa.
+            </p>
+          </div>
         </div>
 
         <Card>

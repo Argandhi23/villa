@@ -2,7 +2,8 @@
 -- Migration 6: Initial Seed Data (Bahasa Indonesia Realistis)
 --              - villa_settings (singleton id = 1)
 --              - villa_facilities (8 fasilitas awal, 6 is_featured = true)
--- Project: Villa Pondok Rummi
+--              - villa_gallery (8 foto awal lokal aman offline/fresh deploy)
+-- Project: Villa
 -- =============================================================================
 
 INSERT INTO public.villa_settings (
@@ -37,11 +38,11 @@ INSERT INTO public.villa_settings (
 )
 VALUES (
   1,
-  'Villa Pondok Rummi',
+  'Villa',
   'Ketenangan tropis privat untuk berkumpul bersama keluarga dan sahabat.',
   'Satu unit villa utuh privat berkapasitas hingga 10 tamu dengan 3 kamar tidur ber-AC, kolam renang pribadi, ruang keluarga luas, dapur lengkap, dan taman asri.',
-  E'Villa Pondok Rummi dirancang sebagai ruang singgah yang hangat, tenang, dan sepenuhnya privat untuk keluarga maupun rombongan sahabat. Seluruh area villa disewakan secara eksklusif untuk satu rombongan dalam satu waktu sehingga Anda dapat menikmati suasana tanpa gangguan.\n\nNikmati pagi yang sejuk di tepi kolam renang pribadi, memasak bersama di dapur lengkap, serta bersantai di ruang keluarga terbuka yang menghadap taman hijau. Seluruh detail dipersiapkan dengan rapi agar waktu istirahat dan kebersamaan Anda terasa seperti di rumah sendiri.',
-  'Jl. Pondok Rummi Asri No. 18, Cisarua, Kabupaten Bogor, Jawa Barat 16750',
+  E'Villa dirancang sebagai ruang singgah yang hangat, tenang, dan sepenuhnya privat untuk keluarga maupun rombongan sahabat. Seluruh area villa disewakan secara eksklusif untuk satu rombongan dalam satu waktu sehingga Anda dapat menikmati suasana tanpa gangguan.\n\nNikmati pagi yang sejuk di tepi kolam renang pribadi, memasak bersama di dapur lengkap, serta bersantai di ruang keluarga terbuka yang menghadap taman hijau. Seluruh detail dipersiapkan dengan rapi agar waktu istirahat dan kebersamaan Anda terasa seperti di rumah sendiri.',
+  'Jl. Raya Cisarua Asri No. 18, Cisarua, Kabupaten Bogor, Jawa Barat 16750',
   'https://maps.google.com/?q=Cisarua+Bogor+Jawa+Barat',
   10,
   3,
@@ -57,11 +58,11 @@ VALUES (
   30,
   'BCA',
   '1234567890',
-  'Pengelola Villa Pondok Rummi',
+  'Pengelola Villa',
   'Cantumkan Kode Booking pada berita transfer, lalu unggah bukti transfer melalui halaman Cek Pesanan agar jadwal segera terkonfirmasi.',
   '6281234567890',
-  'halo@pondokrummi.id',
-  '@villapondokrummi',
+  'halo@villa.id',
+  '@villa.id',
   E'1. Check-in mulai pukul 14:00 WIB dan check-out paling lambat pukul 12:00 WIB.\n2. Kapasitas maksimal 10 tamu untuk kenyamanan bersama.\n3. Pemesanan akan ditahan selama 24 jam sambil menunggu pembayaran DP minimal 50% dan unggahan bukti transfer.\n4. Pelunasan sisa tagihan dilakukan paling lambat saat check-in.\n5. Mohon menjaga kebersihan, ketenangan lingkungan sekitar di atas pukul 22:00 WIB, serta merawat seluruh fasilitas villa.',
   E'1. Perubahan jadwal (reschedule) dapat diajukan maksimal H-7 sebelum tanggal check-in dengan menyesuaikan ketersediaan kalender dan selisih tarif bila ada.\n2. Pembatalan pemesanan setelah DP terverifikasi bersifat hangus, namun pengelola dapat membantu penjadwalan ulang sesuai kesepakatan.\n3. Untuk permintaan perubahan jadwal atau informasi lebih lanjut, silakan hubungi pengelola melalui WhatsApp.'
 )
@@ -143,4 +144,90 @@ FROM (
 ) AS v(name, description, icon_name, is_featured, sort_order)
 WHERE NOT EXISTS (
   SELECT 1 FROM public.villa_facilities
+);
+
+INSERT INTO public.villa_gallery (
+  storage_path,
+  category,
+  caption,
+  alt_text,
+  is_cover,
+  sort_order
+)
+SELECT
+  g.storage_path,
+  g.category::public.gallery_category,
+  g.caption,
+  g.alt_text,
+  g.is_cover,
+  g.sort_order
+FROM (
+  VALUES
+    (
+      '/images/villa/01-exterior-facade.jpg',
+      'exterior',
+      'Fasad utama villa dua lantai menghadap kolam renang dan perbukitan hijau',
+      'Tampak depan bangunan Villa bergaya tropis minimalis dengan kolam renang dan pemandangan perbukitan berkabut',
+      true,
+      1
+    ),
+    (
+      '/images/villa/02-private-pool.jpg',
+      'pool',
+      'Kolam renang privat batu alam dengan dek santai dan kursi berjemur',
+      'Kolam renang privat berlapis batu alam hijau dengan dua kursi santai menghadap lembah pegunungan',
+      false,
+      2
+    ),
+    (
+      '/images/villa/03-living-room.jpg',
+      'living_room',
+      'Ruang keluarga terbuka berlapis plafon kayu jati yang terhubung langsung ke teras kolam',
+      'Ruang keluarga luas berkonsep terbuka dengan sofa linen, meja kayu solid, dan pintu kaca geser menuju kolam renang',
+      false,
+      3
+    ),
+    (
+      '/images/villa/04-master-bedroom.jpg',
+      'bedroom',
+      'Kamar tidur utama bernuansa plester hangat dengan pencahayaan alami dan ruang santai',
+      'Kamar tidur utama minimalis tropis berdinding plester hangat dengan seprai linen putih, karpet anyaman, dan jendela tinggi',
+      false,
+      4
+    ),
+    (
+      '/images/villa/05-family-bedroom.jpg',
+      'bedroom',
+      'Kamar tidur keluarga yang tenang dengan tempat tidur linen lembut dan nakas rotan kayu',
+      'Kamar tidur keluarga bernuansa linen dan kayu hangat dengan selimut rajut krem, nakas rotan, dan pencahayaan hangat',
+      false,
+      5
+    ),
+    (
+      '/images/villa/06-kitchen-dining.jpg',
+      'kitchen',
+      'Dapur bersih berpanel kayu natural lengkap dengan kompor, kulkas, dan meja makan keluarga',
+      'Area dapur dan ruang makan minimalis hangat dengan kabinet kayu natural, meja makan panjang, dan perlengkapan masak lengkap',
+      false,
+      6
+    ),
+    (
+      '/images/villa/07-garden-bbq.jpg',
+      'exterior',
+      'Taman hijau privat dan area bersantai luar ruangan yang teduh untuk berkumpul serta BBQ',
+      'Taman tropis asri dengan jalan setapak batu alam, area duduk luar ruangan, dan pepohonan hijau di sekitar bangunan villa',
+      false,
+      7
+    ),
+    (
+      '/images/villa/08-bathroom.jpg',
+      'bathroom',
+      'Kamar mandi berlapis batu travertine hangat dengan shower air hangat dan wastafel ganda',
+      'Kamar mandi minimalis tropis berlapis batu travertine alami dengan wastafel ganda berlemari kayu dan rain shower',
+      false,
+      8
+    )
+) AS g(storage_path, category, caption, alt_text, is_cover, sort_order)
+WHERE NOT EXISTS (
+  SELECT 1 FROM public.villa_gallery
 );

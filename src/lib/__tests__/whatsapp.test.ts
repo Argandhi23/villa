@@ -17,11 +17,9 @@ function decodeWhatsAppText(url: string): string {
 
 describe("buildWhatsAppUrl", () => {
   it("membangun URL wa.me valid dengan nomor ternormalisasi dan pesan ter-encode", () => {
-    const url = buildWhatsAppUrl("0812-3456-7890", "Halo Villa Pondok Rummi!");
-    expect(url).toBe(
-      "https://wa.me/6281234567890?text=Halo%20Villa%20Pondok%20Rummi!"
-    );
-    expect(decodeWhatsAppText(url)).toBe("Halo Villa Pondok Rummi!");
+    const url = buildWhatsAppUrl("0812-3456-7890", "Halo Villa!");
+    expect(url).toBe("https://wa.me/6281234567890?text=Halo%20Villa!");
+    expect(decodeWhatsAppText(url)).toBe("Halo Villa!");
   });
 
   it("mengembalikan URL tanpa query text bila pesan kosong atau tidak diisi", () => {
@@ -51,7 +49,7 @@ describe("Template Click-to-WhatsApp Customer -> Admin", () => {
       guestCount: 6,
       totalAmount: 4_500_000,
       dpAmount: 2_250_000,
-      siteUrl: "https://pondokrummi.id/",
+      siteUrl: "https://villa.id/",
     });
 
     expect(url.startsWith("https://wa.me/6281299998888?text=")).toBe(true);
@@ -63,7 +61,7 @@ describe("Template Click-to-WhatsApp Customer -> Admin", () => {
     expect(text).toContain("Rp 4.500.000");
     expect(text).toContain("Rp 2.250.000");
     expect(text).toContain(
-      "https://pondokrummi.id/cek-pesanan?kode=VPR-2612-0042"
+      "https://villa.id/cek-pesanan?kode=VPR-2612-0042"
     );
   });
 
@@ -93,9 +91,9 @@ describe("Template Click-to-WhatsApp Admin -> Customer (4 Preset)", () => {
       dpAmount: 1_750_000,
       bankName: "BCA",
       bankAccountNumber: "1234567890",
-      bankAccountHolder: "Pengelola Villa Pondok Rummi",
+      bankAccountHolder: "Pengelola Villa",
       holdExpiresAt: "2026-12-10T07:30:00Z", // 14:30 WIB
-      siteUrl: "https://pondokrummi.id",
+      siteUrl: "https://villa.id",
     });
 
     expect(url.startsWith("https://wa.me/6281311112222?text=")).toBe(true);
@@ -106,7 +104,7 @@ describe("Template Click-to-WhatsApp Admin -> Customer (4 Preset)", () => {
     expect(text).toContain("BCA 1234567890");
     expect(text).toContain("WIB");
     expect(text).toContain(
-      "https://pondokrummi.id/cek-pesanan?kode=VPR-2612-0099"
+      "https://villa.id/cek-pesanan?kode=VPR-2612-0099"
     );
   });
 
@@ -119,13 +117,13 @@ describe("Template Click-to-WhatsApp Admin -> Customer (4 Preset)", () => {
       checkOut: "2026-12-20",
       checkInTime: "14:00",
       address: "Jl. Raya Puncak No. 12, Bogor",
-      mapsUrl: "https://maps.google.com/?q=pondok-rummi",
+      mapsUrl: "https://maps.google.com/?q=villa-cisarua",
       remainingAmount: 2_250_000,
     });
     const textRemaining = decodeWhatsAppText(withRemaining);
     expect(textRemaining).toContain("DIKONFIRMASI");
     expect(textRemaining).toContain("14:00 WIB");
-    expect(textRemaining).toContain("https://maps.google.com/?q=pondok-rummi");
+    expect(textRemaining).toContain("https://maps.google.com/?q=villa-cisarua");
     expect(textRemaining).toContain("Rp 2.250.000");
 
     const paidFull = buildAdminBookingConfirmedWhatsAppUrl({
@@ -165,13 +163,13 @@ describe("Template Click-to-WhatsApp Admin -> Customer (4 Preset)", () => {
       guestName: "Siti Rahma",
       bookingCode: "VPR-2612-0099",
       reason: "Nominal transfer tidak sesuai dengan jumlah DP minimal.",
-      siteUrl: "https://pondokrummi.id",
+      siteUrl: "https://villa.id",
     });
     const rejectedText = decodeWhatsAppText(rejectedUrl);
     expect(rejectedText).toContain("belum dapat kami verifikasi");
     expect(rejectedText).toContain("Nominal transfer tidak sesuai");
     expect(rejectedText).toContain(
-      "https://pondokrummi.id/cek-pesanan?kode=VPR-2612-0099"
+      "https://villa.id/cek-pesanan?kode=VPR-2612-0099"
     );
 
     const cancelledUrl = buildAdminBookingCancelledWhatsAppUrl({
@@ -179,7 +177,7 @@ describe("Template Click-to-WhatsApp Admin -> Customer (4 Preset)", () => {
       guestName: "Siti Rahma",
       bookingCode: "VPR-2612-0099",
       reason: "Permintaan pembatalan oleh tamu.",
-      siteUrl: "https://pondokrummi.id",
+      siteUrl: "https://villa.id",
     });
     const cancelledText = decodeWhatsAppText(cancelledUrl);
     expect(cancelledText).toContain("DIBATALKAN");

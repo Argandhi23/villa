@@ -200,7 +200,7 @@ export async function getFinancialReportData(
   });
 
   return {
-    villaName: settingsRes.data?.name?.trim() || "Villa Pondok Rummi",
+    villaName: settingsRes.data?.name?.trim() || "Villa",
     villaAddress: settingsRes.data?.address?.trim() || "",
     timeZone: settingsRes.data?.timezone?.trim() || DEFAULT_TIMEZONE,
     generatedAtIso: new Date().toISOString(),

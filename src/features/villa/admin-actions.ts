@@ -37,6 +37,10 @@ import type {
   AdminVillaGalleryItem,
 } from "@/features/villa/admin-types";
 import { VILLA_CACHE_TAGS } from "@/features/villa/types";
+import {
+  isLocalVillaGalleryPath,
+  resolveVillaGalleryPublicUrl,
+} from "@/features/villa/villa-utils";
 import { requireAdminForAction } from "@/lib/auth";
 import { normalizeIndonesianPhone } from "@/lib/phone";
 import { actionErr, actionOk, type ActionResult } from "@/types/action";
@@ -719,16 +723,20 @@ export async function updateVillaGalleryPhotoAction(
       return actionErr("NOT_FOUND", "Foto galeri tidak ditemukan.");
     }
 
-    const { data: urlData } = guard.supabase.storage
-      .from(VILLA_GALLERY_BUCKET)
-      .getPublicUrl(data.storage_path);
+    const publicUrl =
+      resolveVillaGalleryPublicUrl(data.storage_path, (cleanPath) => {
+        const { data: urlData } = guard.supabase.storage
+          .from(VILLA_GALLERY_BUCKET)
+          .getPublicUrl(cleanPath);
+        return urlData.publicUrl;
+      }) ?? "";
 
     revalidateVillaGalleryCache();
 
     return actionOk({
       id: data.id,
       storage_path: data.storage_path,
-      public_url: urlData.publicUrl,
+      public_url: publicUrl,
       category: data.category,
       caption: data.caption,
       alt_text: data.alt_text,
@@ -941,17 +949,20 @@ export async function deleteVillaGalleryPhotoAction(
       );
     }
 
-    const cleanPath = photoRow.storage_path.trim().replace(/^\/+/, "");
-    if (cleanPath) {
-      await guard.supabase.storage
-        .from(VILLA_GALLERY_BUCKET)
-        .remove([cleanPath]);
+    const rawPath = photoRow.storage_path.trim();
+    if (rawPath && !isLocalVillaGalleryPath(rawPath)) {
+      const cleanPath = rawPath.replace(/^\/+/, "");
+      if (cleanPath) {
+        await guard.supabase.storage
+          .from(VILLA_GALLERY_BUCKET)
+          .remove([cleanPath]);
+      }
     }
 
     revalidateVillaGalleryCache();
     return actionOk({
       id: photoRow.id,
-      storage_path: cleanPath,
+      storage_path: rawPath,
     });
   } catch {
     return actionErr(

@@ -1,6 +1,6 @@
 -- =============================================================================
 -- Migration 4: Storage Buckets (villa-gallery & payment-proofs) and RLS Policies
--- Project: Villa Pondok Rummi
+-- Project: Villa
 -- =============================================================================
 
 -- 1. Public bucket: villa-gallery (publicly readable by URL; Admin-only listing & mutations)

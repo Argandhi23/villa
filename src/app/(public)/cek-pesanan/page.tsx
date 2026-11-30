@@ -1,16 +1,17 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import Link from "next/link";
-import { ArrowLeftIcon, CalendarIcon } from "lucide-react";
+import { CalendarIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { OrderLookupClient } from "@/features/payments/components/order-lookup-client";
+import { PublicSubpageHeader } from "@/features/villa/components/public-subpage-header";
 
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "Cek Status Pesanan",
   description:
-    "Lacak status pemesanan Villa Pondok Rummi, lihat instruksi rekening pembayaran, dan unggah bukti transfer Anda secara aman.",
+    "Lacak status pemesanan Villa, lihat instruksi rekening pembayaran, dan unggah bukti transfer Anda secara aman.",
 };
 
 interface CekPesananPageProps {
@@ -60,44 +61,30 @@ export default async function CekPesananPage({
       : "http://localhost:3000");
 
   return (
-    <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-8 px-5 py-8 sm:px-8 sm:py-12">
-      <header className="flex flex-col gap-4 border-b border-border pb-6">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <Button
-            variant="ghost"
-            size="sm"
-            className="-ml-2.5 text-muted-foreground"
-            render={<Link href="/" />}
-            nativeButton={false}
-          >
-            <ArrowLeftIcon data-icon="inline-start" strokeWidth={1.5} />
-            Kembali ke Beranda
-          </Button>
-
+    <main className="flex flex-1 flex-col">
+      <PublicSubpageHeader
+        title="Cek Status Pesanan"
+        description="Pantau status reservasi Villa, salin nomor rekening pembayaran, dan unggah bukti transfer Anda di satu tempat."
+        actions={
           <Button
             variant="outline"
             size="sm"
+            className="rounded-full bg-card/95"
             render={<Link href="/booking" />}
             nativeButton={false}
           >
             <CalendarIcon data-icon="inline-start" strokeWidth={1.5} />
-            Cek Ketersediaan &amp; Booking
+            Kalender &amp; Booking
           </Button>
-        </div>
-
-        <div className="flex flex-col gap-2">
-          <h1 className="type-hero text-foreground">Cek Status Pesanan</h1>
-          <p className="max-w-2xl text-base leading-relaxed text-muted-foreground">
-            Pantau status reservasi Villa Pondok Rummi, salin nomor rekening
-            pembayaran, dan unggah bukti transfer Anda di satu tempat.
-          </p>
-        </div>
-      </header>
-
-      <OrderLookupClient
-        initialBookingCode={initialBookingCode}
-        siteUrl={siteUrl}
+        }
       />
+
+      <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col px-5 py-8 sm:px-8 sm:py-12">
+        <OrderLookupClient
+          initialBookingCode={initialBookingCode}
+          siteUrl={siteUrl}
+        />
+      </div>
     </main>
   );
 }

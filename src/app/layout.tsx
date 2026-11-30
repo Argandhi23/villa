@@ -12,17 +12,18 @@ const plusJakartaSans = Plus_Jakarta_Sans({
 const cormorantGaramond = Cormorant_Garamond({
   variable: "--font-cormorant-garamond",
   subsets: ["latin"],
-  weight: ["500", "600"],
+  weight: ["400", "500", "600"],
+  style: ["normal", "italic"],
   display: "swap",
 });
 
 export const metadata: Metadata = {
   title: {
-    default: "Villa Pondok Rummi",
-    template: "%s | Villa Pondok Rummi",
+    default: "Villa",
+    template: "%s | Villa",
   },
   description:
-    "Website resmi pemesanan dan informasi Villa Pondok Rummi — ketenangan tropis privat untuk berkumpul bersama keluarga dan sahabat.",
+    "Website resmi pemesanan dan informasi Villa — ketenangan tropis privat untuk berkumpul bersama keluarga dan sahabat.",
 };
 
 export default function RootLayout({

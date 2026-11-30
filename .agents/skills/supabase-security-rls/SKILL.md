@@ -1,9 +1,9 @@
 ---
 name: supabase-security-rls
-description: Use when authoring Supabase SQL migrations, RLS policies, Postgres RPC grants, Storage bucket policies, Next.js admin auth guards, or guest lookup and proof-upload Server Actions in Villa Pondok Rummi.
+description: Use when authoring Supabase SQL migrations, RLS policies, Postgres RPC grants, Storage bucket policies, Next.js admin auth guards, or guest lookup and proof-upload Server Actions in Villa.
 ---
 
-# Villa Pondok Rummi — Supabase Security & RLS Guard
+# Villa — Supabase Security & RLS Guard
 
 Prevent PII leaks, broken RLS policies, Storage misconfigurations, and auth bypasses. **Violating the letter of these rules is violating the spirit of security.**
 

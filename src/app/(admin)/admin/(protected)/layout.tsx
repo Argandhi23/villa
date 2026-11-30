@@ -5,7 +5,7 @@ import { requireAdmin } from "@/lib/auth";
 export const metadata: Metadata = {
   title: {
     default: "Dashboard Pengelola",
-    template: "%s | Panel Pengelola Villa Pondok Rummi",
+    template: "%s | Panel Pengelola Villa",
   },
   robots: {
     index: false,
@@ -34,7 +34,7 @@ export default async function ProtectedAdminLayout({
       .eq("status", "pending_verification"),
   ]);
 
-  const villaName = settingsRes.data?.name || "Villa Pondok Rummi";
+  const villaName = settingsRes.data?.name || "Villa";
   const pendingProofCount = pendingPaymentsRes.count ?? 0;
 
   return (

@@ -125,7 +125,7 @@ export async function getAdminCustomerList(
 
   const totalCount = customersRes.count ?? 0;
   const totalPages = Math.max(1, Math.ceil(totalCount / pageSize));
-  const villaName = settingsRes.data?.name?.trim() || "Villa Pondok Rummi";
+  const villaName = settingsRes.data?.name?.trim() || "Villa";
 
   const items: AdminCustomerListItem[] = customerRows.map((row) => {
     const stats = statsByCustomer.get(row.id);
@@ -276,7 +276,7 @@ export async function getAdminCustomerDetail(
     internal_notes: customerRes.data.internal_notes,
     created_at: customerRes.data.created_at,
     updated_at: customerRes.data.updated_at,
-    villaName: settingsRes.data?.name?.trim() || "Villa Pondok Rummi",
+    villaName: settingsRes.data?.name?.trim() || "Villa",
     timeZone: settingsRes.data?.timezone?.trim() || DEFAULT_TIMEZONE,
     booking_count: bookings.length,
     verified_spend: verifiedSpend,

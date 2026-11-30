@@ -11,6 +11,7 @@ import {
   type PublicVillaSettings,
   type PublicVillaStorefrontData,
 } from "@/features/villa/types";
+import { resolveVillaGalleryPublicUrl } from "@/features/villa/villa-utils";
 
 const PUBLIC_VILLA_REVALIDATE_SECONDS = 3600;
 
@@ -144,23 +145,26 @@ const fetchCachedVillaGallery = unstable_cache(
 
     const items: PublicVillaGalleryItem[] = [];
     for (const row of data ?? []) {
-      const storagePath = row.storage_path?.trim().replace(/^\/+/, "");
-      if (!storagePath) {
+      const rawPath = row.storage_path?.trim();
+      if (!rawPath) {
         continue;
       }
 
-      const { data: publicUrlData } = supabase.storage
-        .from("villa-gallery")
-        .getPublicUrl(storagePath);
+      const publicUrl = resolveVillaGalleryPublicUrl(rawPath, (cleanPath) => {
+        const { data: publicUrlData } = supabase.storage
+          .from("villa-gallery")
+          .getPublicUrl(cleanPath);
+        return publicUrlData?.publicUrl;
+      });
 
-      if (!publicUrlData?.publicUrl) {
+      if (!publicUrl) {
         continue;
       }
 
       items.push({
         id: row.id,
-        storage_path: storagePath,
-        public_url: publicUrlData.publicUrl,
+        storage_path: rawPath,
+        public_url: publicUrl,
         category: row.category,
         caption: row.caption,
         alt_text: row.alt_text,

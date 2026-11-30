@@ -358,7 +358,7 @@ export function AvailabilityCalendar({
   }
 
   return (
-    <Card>
+    <Card className="rounded-2xl">
       <CardHeader className="border-b border-border">
         <CardTitle as="h2" className="flex items-center gap-2">
           <CalendarDaysIcon

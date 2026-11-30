@@ -104,7 +104,7 @@ export function GuestBookingForm({
   const agreePolicyError = fieldErrors.agreePolicy?.[0];
 
   return (
-    <Card>
+    <Card className="rounded-2xl">
       <CardHeader className="border-b border-border">
         <CardTitle as="h2" className="flex items-center gap-2">
           <UserRoundIcon
@@ -426,7 +426,7 @@ export function GuestBookingForm({
             <Button
               type="submit"
               size="lg"
-              className="w-full"
+              className="w-full rounded-full"
               disabled={isSubmitting || !hasValidDates}
             >
               {isSubmitting ? (

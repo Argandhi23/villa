@@ -1,4 +1,4 @@
-# Design Spec: Professional Agent Setup & Blueprint — Villa Pondok Rummi
+# Design Spec: Professional Agent Setup & Blueprint — Villa
 
 **Date:** 2026-11-27  
 **Workspace:** `c:\Projects\Villa`  
@@ -8,7 +8,7 @@
 
 ## 1. Intent & Why
 
-Establish a production-grade AI coding agent configuration and Single Source of Truth documentation suite inside `c:\Projects\Villa` **before** scaffolding or writing application code. When the developer later prompts the agent to implement any feature of **Villa Pondok Rummi** (Customer booking website + Admin management system), the agent will automatically operate under clear architectural boundaries, verified Supabase security patterns, exact business rules, and an authentic **Warm Tropical Minimalist** design system — eliminating drift, rework, security holes, and generic "AI slop" UI.
+Establish a production-grade AI coding agent configuration and Single Source of Truth documentation suite inside `c:\Projects\Villa` **before** scaffolding or writing application code. When the developer later prompts the agent to implement any feature of **Villa** (Customer booking website + Admin management system), the agent will automatically operate under clear architectural boundaries, verified Supabase security patterns, exact business rules, and an authentic **Warm Tropical Minimalist** design system — eliminating drift, rework, security holes, and generic "AI slop" UI.
 
 ---
 
@@ -64,10 +64,10 @@ Three setup strategies were presented to the user:
 
 ---
 
-## 5. Locked Product & Technical Decisions (Villa Pondok Rummi)
+## 5. Locked Product & Technical Decisions (Villa)
 
 ### 5.1 Core Property & Business Model
-- **Single Whole-Villa Unit:** Villa Pondok Rummi is rented exclusively as one complete property per night. One active booking blocks the entire villa for its check-in → check-out date range (`[check_in, check_out)` half-open interval, so check-out day of Guest A can be check-in day of Guest B).
+- **Single Whole-Villa Unit:** Villa is rented exclusively as one complete property per night. One active booking blocks the entire villa for its check-in → check-out date range (`[check_in, check_out)` half-open interval, so check-out day of Guest A can be check-in day of Guest B).
 - **100% Dynamic Villa Content:** Name, tagline, description, address/location link, check-in/check-out hours, max guest capacity, bedroom/bathroom counts, facilities list (including optional pool toggle/item), photo gallery (ordered with cover image & room category), bank account details, WhatsApp admin number, and booking/cancellation policies are all stored in Supabase and editable in Admin Settings — initialized with realistic Bahasa Indonesia seed data.
 
 ### 5.2 Pricing, Discounts, Extra Charges & Down Payment (DP)
@@ -198,7 +198,7 @@ c:\Projects\Villa\
 │   ├── 04-design-system.md                    # Warm Tropical Minimalist tokens, layout blueprints, Anti-AI-Slop rules
 │   ├── 05-implementation-roadmap.md           # Phased build plan (Phase 0–7) + ready-to-use prompt templates
 │   └── superpowers/specs/
-│       └── 2026-11-27-villa-pondok-rummi-agent-setup-design.md
+│       └── 2026-11-27-villa-agent-setup-design.md
 └── .agents/
     └── skills/
         ├── villa-design-system/SKILL.md       # Custom project UI/UX anti-AI-slop enforcement skill
@@ -225,4 +225,4 @@ c:\Projects\Villa\
 ### Left to Implementation Phases (Phase 0+)
 - Exact Next.js version pinning (`create-next-app@latest` at Phase 0), Tailwind v4 CSS file structure, and `shadcn/ui` component generation.
 - Creating actual Supabase migration SQL files via `supabase migration new` once Supabase CLI is initialized in Phase 1.
-- Real Villa Pondok Rummi photographs, logo file, bank account number, and WhatsApp number (entered via Admin Settings or updated in seed SQL).
+- Real Villa photographs, logo file, bank account number, and WhatsApp number (entered via Admin Settings or updated in seed SQL).

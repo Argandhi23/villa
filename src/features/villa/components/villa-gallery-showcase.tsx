@@ -8,6 +8,8 @@ import {
   type KeyboardEvent as ReactKeyboardEvent,
 } from "react";
 import Image from "next/image";
+import { useSearchParams } from "next/navigation";
+import { cn } from "cn";
 import {
   CameraIcon,
   ChevronLeftIcon,
@@ -24,7 +26,6 @@ import {
   DialogDescription,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import type {
   GalleryFilterValue,
   PublicVillaGalleryItem,
@@ -33,21 +34,41 @@ import {
   buildActiveGalleryCategories,
   filterGalleryPhotos,
   getGalleryCategoryLabel,
+  parseGalleryCategoryParam,
 } from "@/features/villa/villa-utils";
 
 interface VillaGalleryShowcaseProps {
   photos: PublicVillaGalleryItem[];
   villaName: string;
   galleryWhatsAppUrl: string | null;
+  columns?: 3 | 4;
+  initialCategory?: GalleryFilterValue;
 }
 
 const SWIPE_THRESHOLD_PX = 48;
 const HORIZONTAL_DOMINANCE_RATIO = 1.25;
 
+export function VillaGalleryShowcaseWithQuery(
+  props: Omit<VillaGalleryShowcaseProps, "initialCategory">
+) {
+  const searchParams = useSearchParams();
+  const queryCategory = parseGalleryCategoryParam(searchParams.get("kategori"));
+
+  return (
+    <VillaGalleryShowcase
+      key={queryCategory}
+      {...props}
+      initialCategory={queryCategory}
+    />
+  );
+}
+
 export function VillaGalleryShowcase({
   photos,
   villaName,
   galleryWhatsAppUrl,
+  columns = 4,
+  initialCategory = "all",
 }: VillaGalleryShowcaseProps) {
   const categoryTabs = useMemo(
     () => buildActiveGalleryCategories(photos),
@@ -55,7 +76,7 @@ export function VillaGalleryShowcase({
   );
 
   const [selectedCategory, setSelectedCategory] =
-    useState<GalleryFilterValue>("all");
+    useState<GalleryFilterValue>(initialCategory);
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const [lightboxIndex, setLightboxIndex] = useState(0);
   const touchStartRef = useRef<{ x: number; y: number } | null>(null);
@@ -65,6 +86,9 @@ export function VillaGalleryShowcase({
   )
     ? selectedCategory
     : "all";
+
+  const activeTabInfo =
+    categoryTabs.find((tab) => tab.value === activeCategory) ?? null;
 
   const visiblePhotos = useMemo(
     () => filterGalleryPhotos(photos, activeCategory),
@@ -144,7 +168,7 @@ export function VillaGalleryShowcase({
     return (
       <div
         data-testid="gallery-empty-state"
-        className="flex flex-col items-start gap-4 rounded-lg border border-border bg-card p-7 sm:p-10"
+        className="flex flex-col items-start gap-4 rounded-2xl border border-border bg-card p-7 sm:p-10"
       >
         <CameraIcon
           aria-hidden={true}
@@ -152,14 +176,14 @@ export function VillaGalleryShowcase({
           className="size-7 text-primary"
         />
         <div className="flex max-w-xl flex-col gap-1.5">
-          <h2 className="font-serif text-2xl font-medium tracking-[-0.02em] text-foreground">
+          <h3 className="text-xl font-semibold tracking-tight text-foreground">
             Galeri foto sedang dipersiapkan
-          </h2>
+          </h3>
           <p className="text-sm leading-relaxed text-muted-foreground">
             Belum ada foto ruangan yang diunggah untuk {villaName} saat ini.
             Anda tetap dapat melihat daftar lengkap fasilitas, jam menginap, dan
-            ketentuan di bawah ini, atau meminta dokumentasi terbaru langsung
-            kepada pengelola.
+            ketentuan, atau meminta dokumentasi terbaru langsung kepada
+            pengelola.
           </p>
         </div>
 
@@ -167,6 +191,7 @@ export function VillaGalleryShowcase({
           <Button
             variant="outline"
             size="default"
+            className="rounded-full"
             render={
               <a
                 href={galleryWhatsAppUrl}
@@ -186,91 +211,123 @@ export function VillaGalleryShowcase({
 
   return (
     <div className="flex flex-col gap-6">
-      <Tabs
-        value={activeCategory}
-        onValueChange={(nextValue) => {
-          setSelectedCategory(nextValue as GalleryFilterValue);
-          setLightboxOpen(false);
-          setLightboxIndex(0);
-        }}
-      >
-        <div className="overflow-x-auto pb-1">
-          <TabsList
-            variant="line"
-            aria-label="Filter kategori foto ruangan"
-            className="w-max min-w-full justify-start gap-2"
-          >
-            {categoryTabs.map((tab) => (
-              <TabsTrigger
+      {/* Pill Category Tabs khas Vilarian (tab kategori kosong otomatis disembunyikan) */}
+      <div className="flex flex-col gap-4">
+        <div
+          role="tablist"
+          aria-label="Filter kategori foto ruangan"
+          className="flex flex-wrap items-center gap-2"
+        >
+          {categoryTabs.map((tab) => {
+            const isActive = tab.value === activeCategory;
+            return (
+              <button
                 key={tab.value}
-                value={tab.value}
-                className="flex-none px-3 py-2 text-sm"
+                type="button"
+                role="tab"
+                aria-selected={isActive}
+                onClick={() => {
+                  setSelectedCategory(tab.value);
+                  setLightboxOpen(false);
+                  setLightboxIndex(0);
+                }}
+                className={cn(
+                  "inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-4 py-2 text-sm transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                  isActive
+                    ? "border-primary bg-primary font-semibold text-primary-foreground"
+                    : "border-border bg-card font-medium text-foreground hover:bg-secondary"
+                )}
               >
-                <span>{tab.label}</span>{" "}
-                <span className="text-xs text-muted-foreground tabular-nums">
+                <span>{tab.label}</span>
+                <span
+                  className={cn(
+                    "text-xs tabular-nums",
+                    isActive
+                      ? "text-primary-foreground/80"
+                      : "text-muted-foreground"
+                  )}
+                >
                   ({tab.count})
                 </span>
-              </TabsTrigger>
-            ))}
-          </TabsList>
+              </button>
+            );
+          })}
         </div>
 
-        {categoryTabs.map((tab) => {
-          const tabPhotos = filterGalleryPhotos(photos, tab.value);
+        {activeTabInfo ? (
+          <div className="flex items-center justify-between gap-4">
+            <h3 className="text-lg font-semibold tracking-tight text-foreground">
+              {activeTabInfo.value === "all"
+                ? "Semua Ruangan & Area"
+                : activeTabInfo.label}
+            </h3>
+            <span className="rounded-full border border-border bg-secondary px-3 py-1 text-xs font-medium text-muted-foreground tabular-nums">
+              {visiblePhotos.length} foto
+            </span>
+          </div>
+        ) : null}
+      </div>
+
+      {/* Grid Kartu Foto rounded-2xl */}
+      <div
+        data-testid="gallery-photo-grid"
+        className={cn(
+          "grid grid-cols-1 gap-4 sm:grid-cols-2",
+          columns === 4 ? "lg:grid-cols-4" : "lg:grid-cols-3"
+        )}
+      >
+        {visiblePhotos.map((photo, index) => {
+          const categoryLabel = getGalleryCategoryLabel(photo.category);
+          const captionText = photo.caption?.trim() || photo.alt_text;
 
           return (
-            <TabsContent key={tab.value} value={tab.value} className="mt-4">
-              <div
-                data-testid="gallery-photo-grid"
-                className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3"
-              >
-                {tabPhotos.map((photo, index) => {
-                  const categoryLabel = getGalleryCategoryLabel(photo.category);
-                  const captionText = photo.caption?.trim() || photo.alt_text;
-
-                  return (
-                    <button
-                      key={photo.id}
-                      type="button"
-                      onClick={() => handleOpenLightbox(index)}
-                      aria-label={`Buka foto ${captionText} (${categoryLabel})`}
-                      className="group flex cursor-pointer flex-col overflow-hidden rounded-lg border border-border bg-card text-left transition-colors duration-150 hover:border-foreground/30 focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/35"
-                    >
-                      <div className="relative aspect-4/3 w-full overflow-hidden bg-secondary">
-                        <Image
-                          src={photo.public_url}
-                          alt={photo.alt_text}
-                          fill
-                          priority={index === 0}
-                          loading={index > 0 && index < 3 ? "eager" : undefined}
-                          sizes="(min-width: 1024px) 368px, (min-width: 640px) calc(50vw - 44px), calc(100vw - 40px)"
-                          className="object-cover transition-transform duration-300 group-hover:scale-[1.02]"
-                        />
-                      </div>
-
-                      <div className="flex items-start justify-between gap-3 border-t border-border px-4 py-3">
-                        <div className="flex min-w-0 flex-col gap-0.5">
-                          <span className="text-xs font-medium text-muted-foreground">
-                            {categoryLabel}
-                          </span>
-                          <span className="line-clamp-2 text-sm text-foreground">
-                            {captionText}
-                          </span>
-                        </div>
-                        <ExpandIcon
-                          aria-hidden={true}
-                          strokeWidth={1.5}
-                          className="mt-0.5 size-4 shrink-0 text-muted-foreground transition-colors duration-150 group-hover:text-foreground"
-                        />
-                      </div>
-                    </button>
-                  );
-                })}
+            <button
+              key={photo.id}
+              type="button"
+              onClick={() => handleOpenLightbox(index)}
+              aria-label={`Buka foto ${captionText} (${categoryLabel})`}
+              className="group flex cursor-pointer flex-col overflow-hidden rounded-2xl border border-border bg-card text-left transition-colors duration-150 hover:border-primary/40 focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/35"
+            >
+              <div className="relative aspect-4/3 w-full overflow-hidden bg-secondary">
+                <Image
+                  src={photo.public_url}
+                  alt={photo.alt_text}
+                  fill
+                  priority={index === 0}
+                  loading={index > 0 && index < 4 ? "eager" : undefined}
+                  sizes={
+                    columns === 4
+                      ? "(min-width: 1024px) 285px, (min-width: 640px) calc(50vw - 44px), calc(100vw - 40px)"
+                      : "(min-width: 1024px) 380px, (min-width: 640px) calc(50vw - 44px), calc(100vw - 40px)"
+                  }
+                  className="object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+                />
+                {photo.is_cover ? (
+                  <span className="absolute top-3 left-3 rounded-full bg-primary/90 px-2.5 py-0.5 text-[0.6875rem] font-medium text-primary-foreground">
+                    Foto Utama
+                  </span>
+                ) : null}
               </div>
-            </TabsContent>
+
+              <div className="flex flex-1 items-start justify-between gap-3 border-t border-border px-4 py-3.5">
+                <div className="flex min-w-0 flex-col gap-1">
+                  <span className="text-[0.6875rem] font-semibold tracking-[0.06em] text-primary uppercase">
+                    {categoryLabel}
+                  </span>
+                  <span className="line-clamp-2 text-sm leading-snug text-foreground">
+                    {captionText}
+                  </span>
+                </div>
+                <ExpandIcon
+                  aria-hidden={true}
+                  strokeWidth={1.5}
+                  className="mt-0.5 size-4 shrink-0 text-muted-foreground transition-colors duration-150 group-hover:text-primary"
+                />
+              </div>
+            </button>
           );
         })}
-      </Tabs>
+      </div>
 
       {/* Lightbox Aksesibel (Keyboard ArrowLeft/ArrowRight/Home/End/Escape + Swipe Horizontal + Tombol Tutup) */}
       <Dialog
@@ -285,16 +342,16 @@ export function VillaGalleryShowcase({
           showCloseButton={false}
           data-testid="gallery-lightbox"
           onKeyDown={handleDialogKeyDown}
-          className="flex h-[min(calc(100dvh-2rem),48rem)] max-h-[calc(100dvh-2rem)] flex-col gap-0 overflow-hidden bg-card p-0 text-foreground sm:max-w-5xl"
+          className="flex h-[min(calc(100dvh-2rem),48rem)] max-h-[calc(100dvh-2rem)] flex-col gap-0 overflow-hidden rounded-2xl bg-card p-0 text-foreground sm:max-w-5xl"
         >
           {displayedPhoto ? (
             <>
               <div className="flex shrink-0 items-center justify-between gap-4 border-b border-border px-4 py-3 sm:px-5">
                 <div className="flex min-w-0 items-center gap-3">
-                  <DialogTitle className="truncate text-sm font-medium">
+                  <DialogTitle className="truncate text-sm font-semibold">
                     {getGalleryCategoryLabel(displayedPhoto.category)}
                   </DialogTitle>
-                  <DialogDescription className="shrink-0 text-xs tabular-nums">
+                  <DialogDescription className="shrink-0 rounded-full bg-secondary px-2.5 py-0.5 text-xs tabular-nums">
                     {safeIndex + 1} / {visiblePhotos.length}
                   </DialogDescription>
                 </div>
@@ -305,6 +362,7 @@ export function VillaGalleryShowcase({
                       type="button"
                       variant="outline"
                       size="sm"
+                      className="rounded-full"
                       aria-label="Tutup pratinjau foto"
                     />
                   }
@@ -341,7 +399,8 @@ export function VillaGalleryShowcase({
                   const deltaY = end.clientY - start.y;
                   if (
                     Math.abs(deltaX) < SWIPE_THRESHOLD_PX ||
-                    Math.abs(deltaX) <= Math.abs(deltaY) * HORIZONTAL_DOMINANCE_RATIO
+                    Math.abs(deltaX) <=
+                      Math.abs(deltaY) * HORIZONTAL_DOMINANCE_RATIO
                   ) {
                     return;
                   }
@@ -376,6 +435,7 @@ export function VillaGalleryShowcase({
                       type="button"
                       variant="outline"
                       size="sm"
+                      className="rounded-full"
                       onClick={handlePreviousPhoto}
                       aria-label="Foto sebelumnya"
                     >
@@ -389,6 +449,7 @@ export function VillaGalleryShowcase({
                       type="button"
                       variant="outline"
                       size="sm"
+                      className="rounded-full"
                       onClick={handleNextPhoto}
                       aria-label="Foto berikutnya"
                     >

@@ -2,6 +2,7 @@ import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { VILLA_GALLERY_BUCKET } from "@/features/villa/admin-schemas";
+import { resolveVillaGalleryPublicUrl } from "@/features/villa/villa-utils";
 import type {
   AdminVillaFacility,
   AdminVillaGalleryItem,
@@ -101,15 +102,22 @@ export async function getAdminVillaSettingsPageData(
 
   const gallery: AdminVillaGalleryItem[] = [];
   for (const row of galleryRes.data ?? []) {
-    const cleanPath = row.storage_path.trim().replace(/^\/+/, "");
-    const { data: urlData } = supabase.storage
-      .from(VILLA_GALLERY_BUCKET)
-      .getPublicUrl(cleanPath);
+    const rawPath = row.storage_path.trim();
+    const publicUrl = resolveVillaGalleryPublicUrl(rawPath, (cleanPath) => {
+      const { data: urlData } = supabase.storage
+        .from(VILLA_GALLERY_BUCKET)
+        .getPublicUrl(cleanPath);
+      return urlData.publicUrl;
+    });
+
+    if (!publicUrl) {
+      continue;
+    }
 
     gallery.push({
       id: row.id,
-      storage_path: cleanPath,
-      public_url: urlData.publicUrl,
+      storage_path: rawPath,
+      public_url: publicUrl,
       category: row.category,
       caption: row.caption,
       alt_text: row.alt_text,

@@ -34,13 +34,13 @@ const TEXT_BYTES = new Uint8Array([0x3c, 0x73, 0x76, 0x67, 0x3e]);
 describe("admin villa settings schemas (Tab 1, 2, 5)", () => {
   it("memvalidasi Tab 1 Identitas & Deskripsi termasuk batas kapasitas & URL Maps aman", () => {
     const valid = adminVillaIdentitySchema.safeParse({
-      name: "Villa Pondok Rummi",
+      name: "Villa",
       tagline: "Ketenangan tropis privat untuk keluarga.",
       shortDescription:
         "Satu unit villa utuh privat berkapasitas hingga 10 tamu di Cisarua.",
       fullDescription:
-        "Villa Pondok Rummi menghadirkan ketenangan tropis dengan kolam renang privat.",
-      address: "Jl. Pondok Rummi Asri No. 18, Cisarua, Kabupaten Bogor",
+        "Villa menghadirkan ketenangan tropis dengan kolam renang privat.",
+      address: "Jl. Raya Cisarua Asri No. 18, Cisarua, Kabupaten Bogor",
       mapsUrl: "https://maps.google.com/?q=Cisarua+Bogor",
       maxGuests: "10",
       bedrooms: "3",
@@ -56,7 +56,7 @@ describe("admin villa settings schemas (Tab 1, 2, 5)", () => {
 
     // URL javascript: wajib ditolak
     const badMaps = adminVillaIdentitySchema.safeParse({
-      name: "Villa Pondok Rummi",
+      name: "Villa",
       tagline: "Tagline valid",
       shortDescription: "Deskripsi singkat minimal sepuluh karakter.",
       fullDescription: "Deskripsi lengkap minimal sepuluh karakter.",
@@ -70,7 +70,7 @@ describe("admin villa settings schemas (Tab 1, 2, 5)", () => {
 
     // maxGuests di luar 1..50 ditolak
     const overCapacity = adminVillaIdentitySchema.safeParse({
-      name: "Villa Pondok Rummi",
+      name: "Villa",
       tagline: "Tagline valid",
       shortDescription: "Deskripsi singkat minimal sepuluh karakter.",
       fullDescription: "Deskripsi lengkap minimal sepuluh karakter.",
@@ -127,21 +127,19 @@ describe("admin villa settings schemas (Tab 1, 2, 5)", () => {
     const valid = adminVillaContactPaymentSchema.safeParse({
       bankName: "BCA",
       bankAccountNumber: "1234 5678 90",
-      bankAccountHolder: "Pengelola Villa Pondok Rummi",
+      bankAccountHolder: "Pengelola Villa",
       paymentNotes: "Sertakan kode booking.",
       whatsappNumber: "0812-3456-7890",
-      contactEmail: "halo@pondokrummi.id",
-      instagramHandle: "villapondokrummi",
+      contactEmail: "halo@villa.id",
+      instagramHandle: "villa.id",
     });
 
     expect(valid.success).toBe(true);
-    expect(normalizeInstagramInput("villapondokrummi")).toBe(
-      "@villapondokrummi"
+    expect(normalizeInstagramInput("villa.id")).toBe("@villa.id");
+    expect(normalizeInstagramInput("@@villa.privat")).toBe("@villa.privat");
+    expect(normalizeInstagramInput("https://instagram.com/villa.id")).toBe(
+      "https://instagram.com/villa.id"
     );
-    expect(normalizeInstagramInput("@@villa.rummi")).toBe("@villa.rummi");
-    expect(
-      normalizeInstagramInput("https://instagram.com/villapondokrummi")
-    ).toBe("https://instagram.com/villapondokrummi");
     expect(isValidInstagramInput("javascript:alert(1)")).toBe(false);
 
     // WA tidak valid ditolak
@@ -302,7 +300,7 @@ describe("gallery image validation & metadata helpers (Tab 4)", () => {
     expect(
       adminGalleryUploadFieldsSchema.safeParse({
         category: "pool",
-        altText: "Kolam renang privat Villa Pondok Rummi",
+        altText: "Kolam renang privat Villa",
         caption: "Area kolam renang pagi hari",
         isCover: true,
       }).success

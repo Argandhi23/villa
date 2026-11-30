@@ -17,6 +17,7 @@ import {
   WalletCardsIcon,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { VillaLogoMark } from "@/components/shared/villa-logo";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import {
@@ -246,14 +247,21 @@ export function AdminShell({
         data-testid="admin-desktop-sidebar"
         className="print-hidden hidden w-60 shrink-0 flex-col border-r border-sidebar-border bg-sidebar lg:sticky lg:top-0 lg:flex lg:h-screen"
       >
-        <div className="flex flex-col gap-0.5 border-b border-sidebar-border px-5 py-4">
+        <div className="flex items-center gap-2.5 border-b border-sidebar-border px-4 py-3.5">
           <Link
             href="/admin"
-            className="truncate text-base font-semibold tracking-tight text-foreground focus-visible:rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="flex min-w-0 items-center gap-2.5 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
-            {villaName}
+            <VillaLogoMark variant="solid" className="size-8" />
+            <span className="flex min-w-0 flex-col">
+              <span className="truncate text-base leading-tight font-bold tracking-tight text-foreground">
+                {villaName}
+              </span>
+              <span className="truncate text-xs text-muted-foreground">
+                Panel Pengelola
+              </span>
+            </span>
           </Link>
-          <p className="text-xs text-muted-foreground">Panel Pengelola</p>
         </div>
 
         <AdminNavContent
@@ -290,9 +298,16 @@ export function AdminShell({
               side="left"
               className="w-72 gap-0 bg-sidebar p-0 text-sidebar-foreground"
             >
-              <SheetHeader className="border-b border-sidebar-border px-5 py-4">
-                <SheetTitle className="truncate">{villaName}</SheetTitle>
-                <SheetDescription>Panel Pengelola Villa</SheetDescription>
+              <SheetHeader className="border-b border-sidebar-border px-5 py-4 text-left">
+                <div className="flex items-center gap-2.5">
+                  <VillaLogoMark variant="solid" className="size-8" />
+                  <div className="min-w-0">
+                    <SheetTitle className="truncate font-bold">
+                      {villaName}
+                    </SheetTitle>
+                    <SheetDescription>Panel Pengelola Villa</SheetDescription>
+                  </div>
+                </div>
               </SheetHeader>
 
               <AdminNavContent
@@ -305,13 +320,16 @@ export function AdminShell({
             </SheetContent>
           </Sheet>
 
-          <div className="flex min-w-0 flex-col">
-            <span className="truncate text-sm font-semibold text-foreground">
-              {mobileTitle}
-            </span>
-            <span className="truncate text-xs text-muted-foreground">
-              {villaName}
-            </span>
+          <div className="flex min-w-0 items-center gap-2">
+            <VillaLogoMark variant="solid" className="size-7 shrink-0" />
+            <div className="flex min-w-0 flex-col">
+              <span className="truncate text-sm font-semibold text-foreground">
+                {mobileTitle}
+              </span>
+              <span className="truncate text-xs text-muted-foreground">
+                {villaName}
+              </span>
+            </div>
           </div>
         </div>
 

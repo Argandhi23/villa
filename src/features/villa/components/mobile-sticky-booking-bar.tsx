@@ -48,7 +48,7 @@ export function MobileStickyBookingBar({
 
         <Button
           size="default"
-          className="shrink-0"
+          className="shrink-0 rounded-full px-5"
           render={<Link href="/booking" />}
           nativeButton={false}
         >

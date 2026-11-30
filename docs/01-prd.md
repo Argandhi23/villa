@@ -1,4 +1,4 @@
-# 01 — Product Requirements Document (PRD): Villa Pondok Rummi
+# 01 — Product Requirements Document (PRD): Villa
 
 **Versi:** 1.0  
 **Target Stack:** Next.js (Classic App Router) + Supabase + Vercel  
@@ -8,10 +8,10 @@
 
 ## 1. Ringkasan Produk & Model Bisnis
 
-**Villa Pondok Rummi** adalah website resmi sekaligus sistem informasi manajemen properti untuk **1 unit villa utuh yang disewa eksklusif per malam** (*whole-property exclusive rental*).
+**Villa** adalah website resmi sekaligus sistem informasi manajemen properti untuk **1 unit villa utuh yang disewa eksklusif per malam** (*whole-property exclusive rental*).
 
 Sistem dibagi menjadi dua area utama:
-1. **Portal Pelanggan (Customer — Publik, Tanpa Login):** Mengenal Villa Pondok Rummi, melihat galeri & fasilitas, mengecek ketersediaan tanggal beserta kalkulasi harga real-time, mengajukan pemesanan, melihat instruksi pembayaran & mengunggah bukti transfer, serta melacak status pemesanan menggunakan **Kode Booking + Nomor WhatsApp**.
+1. **Portal Pelanggan (Customer — Publik, Tanpa Login):** Mengenal Villa, melihat galeri & fasilitas, mengecek ketersediaan tanggal beserta kalkulasi harga real-time, mengajukan pemesanan, melihat instruksi pembayaran & mengunggah bukti transfer, serta melacak status pemesanan menggunakan **Kode Booking + Nomor WhatsApp**.
 2. **Panel Pengelola (Admin — Single Role, Login Tertutup):** Mengelola operasional harian villa secara menyeluruh: Dashboard KPI, Manajemen Pemesanan (termasuk booking manual, reschedule langsung, diskon & biaya tambahan), Kalender Jadwal (booking, blokir tanggal, tarif peak season), Data Pelanggan, Manajemen Pembayaran (DP, pelunasan, tambahan, refund), Laporan Periode (Cetak PDF & Ekspor Excel), serta Pengaturan Informasi Villa yang 100% dinamis.
 
 ---
@@ -79,7 +79,7 @@ Sistem dibagi menjadi dua area utama:
 ## 3. Spesifikasi Fitur Pelanggan (Customer — 6 Modul)
 
 ### C1. Halaman Beranda (`/`)
-- **Konten:** Hero editorial menampilkan foto unggulan Villa Pondok Rummi, nama properti, tagline singkat, lokasi singkat, ringkasan kapasitas (tamu, kamar tidur, kamar mandi), deskripsi hangat, highlight 4–6 fasilitas unggulan, pratinjau galeri pilihan, ringkasan tarif ("Mulai dari Rp .../malam"), dan CTA utama **Booking Sekarang** + tautan **Cek Pesanan**.
+- **Konten:** Hero editorial menampilkan foto unggulan Villa, nama properti, tagline singkat, lokasi singkat, ringkasan kapasitas (tamu, kamar tidur, kamar mandi), deskripsi hangat, highlight 4–6 fasilitas unggulan, pratinjau galeri pilihan, ringkasan tarif ("Mulai dari Rp .../malam"), dan CTA utama **Booking Sekarang** + tautan **Cek Pesanan**.
 - **Kriteria Terima:**
   - Seluruh data tampil dinamis dari `villa_settings`, `villa_facilities`, dan `villa_gallery`.
   - Mobile-first: CTA booking selalu mudah dijangkau (termasuk *sticky bottom bar* ringan di layar mobile).

@@ -623,7 +623,7 @@ export const adminVillaContactPaymentSchema = z.object({
     .max(120, "Handle atau tautan Instagram maksimal 120 karakter.")
     .refine(
       (value) => isValidInstagramInput(value),
-      "Masukkan handle Instagram yang valid (contoh: @villapondokrummi) atau tautan https://instagram.com/..."
+      "Masukkan handle Instagram yang valid (contoh: @villa.id) atau tautan https://instagram.com/..."
     )
     .optional()
     .default(""),

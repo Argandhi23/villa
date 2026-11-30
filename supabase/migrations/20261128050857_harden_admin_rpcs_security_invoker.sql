@@ -2,7 +2,7 @@
 -- Migration 7: Harden Admin RPCs & Internal Helpers to SECURITY INVOKER
 --              so Admin RPCs enforce BOTH explicit private.is_admin() checks
 --              AND full PostgreSQL Row Level Security (defense-in-depth).
--- Project: Villa Pondok Rummi
+-- Project: Villa
 -- =============================================================================
 
 -- 1. Switch internal helpers in non-exposed private schema to SECURITY INVOKER

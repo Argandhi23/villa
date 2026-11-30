@@ -10,6 +10,7 @@ import {
   PAYMENT_TYPE_LABEL,
   PaymentSummaryBadgeTag,
 } from "@/components/shared/status-badge";
+import { VillaLogoMark } from "@/components/shared/villa-logo";
 import { Badge } from "@/components/ui/badge";
 import {
   Card,
@@ -92,15 +93,18 @@ export function PrintableReportView({
         className="hidden border-b border-border pb-3 print:flex print:flex-col print:gap-1"
       >
         <div className="flex items-start justify-between gap-4">
-          <div className="flex flex-col gap-0.5">
-            <p className="text-lg font-semibold tracking-tight text-foreground">
-              {report.villaName} — Laporan Pemesanan &amp; Pendapatan
-            </p>
-            {report.villaAddress ? (
-              <p className="text-xs text-muted-foreground">
-                {report.villaAddress}
+          <div className="flex items-start gap-2.5">
+            <VillaLogoMark variant="plain" className="mt-0.5 size-6 shrink-0 text-foreground" />
+            <div className="flex flex-col gap-0.5">
+              <p className="text-lg font-semibold tracking-tight text-foreground">
+                {report.villaName} — Laporan Pemesanan &amp; Pendapatan
               </p>
-            ) : null}
+              {report.villaAddress ? (
+                <p className="text-xs text-muted-foreground">
+                  {report.villaAddress}
+                </p>
+              ) : null}
+            </div>
           </div>
           <div className="flex flex-col items-end gap-0.5 text-right text-xs tabular-nums">
             <span className="font-semibold text-foreground">

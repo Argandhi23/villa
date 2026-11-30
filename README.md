@@ -1,6 +1,6 @@
-# Villa Pondok Rummi — Website & Sistem Manajemen Villa
+# Villa — Website & Sistem Manajemen Villa
 
-Workspace ini berisi konfigurasi AI coding agent kelas profesional (*Single Source of Truth*) dan blueprint arsitektur untuk membangun website pemesanan pelanggan serta sistem informasi manajemen pengelola **Villa Pondok Rummi**.
+Workspace ini berisi konfigurasi AI coding agent kelas profesional (*Single Source of Truth*) dan blueprint arsitektur untuk membangun website pemesanan pelanggan serta sistem informasi manajemen pengelola **Villa**.
 
 ## Ringkasan Produk & Tech Stack
 

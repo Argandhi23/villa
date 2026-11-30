@@ -18,7 +18,11 @@ import {
   getIndonesianTimeZoneAbbr,
   getStartingNightlyPrice,
   getTodayIsoInTimeZone,
+  isLocalVillaGalleryPath,
+  parseGalleryCategoryParam,
+  pickDiverseRoomHighlightPhotos,
   resolveHeroAndPreviewPhotos,
+  resolveVillaGalleryPublicUrl,
   safeAddDaysIso,
   sanitizeExternalUrl,
   splitPolicyItems,
@@ -120,6 +124,55 @@ describe("villa gallery category utilities", () => {
       remainingCount: 0,
     });
   });
+
+  it("menyelesaikan path lokal aman dan path Supabase Storage tanpa traversal", () => {
+    const fakeStorage = (path: string) =>
+      `https://example.supabase.co/storage/v1/object/public/villa-gallery/${path}`;
+
+    expect(isLocalVillaGalleryPath("/images/villa/01-exterior-facade.jpg")).toBe(
+      true
+    );
+    expect(isLocalVillaGalleryPath("/images/../etc/passwd")).toBe(false);
+    expect(isLocalVillaGalleryPath("//evil.example/a.jpg")).toBe(false);
+    expect(isLocalVillaGalleryPath("villa/01-exterior-facade.jpg")).toBe(false);
+
+    expect(
+      resolveVillaGalleryPublicUrl(
+        "/images/villa/01-exterior-facade.jpg",
+        fakeStorage
+      )
+    ).toBe("/images/villa/01-exterior-facade.jpg");
+    expect(
+      resolveVillaGalleryPublicUrl("villa/01-exterior-facade.jpg", fakeStorage)
+    ).toBe(
+      "https://example.supabase.co/storage/v1/object/public/villa-gallery/villa/01-exterior-facade.jpg"
+    );
+    expect(resolveVillaGalleryPublicUrl("   ", fakeStorage)).toBeNull();
+  });
+
+  it("memvalidasi parameter kategori galeri dan memprioritaskan variasi kategori di sorotan ruangan", () => {
+    expect(parseGalleryCategoryParam("pool")).toBe("pool");
+    expect(parseGalleryCategoryParam("BEDROOM")).toBe("bedroom");
+    expect(parseGalleryCategoryParam("invalid-cat")).toBe("all");
+    expect(parseGalleryCategoryParam(null)).toBe("all");
+
+    const photos: PublicVillaGalleryItem[] = [
+      makePhoto({ id: "cover", category: "exterior", is_cover: true }),
+      makePhoto({ id: "pool", category: "pool" }),
+      makePhoto({ id: "bed1", category: "bedroom" }),
+      makePhoto({ id: "bed2", category: "bedroom" }),
+      makePhoto({ id: "kitchen", category: "kitchen" }),
+      makePhoto({ id: "bath", category: "bathroom" }),
+    ];
+
+    const highlighted = pickDiverseRoomHighlightPhotos(photos, 4);
+    expect(highlighted.map((p) => p.id)).toEqual([
+      "pool",
+      "bed1",
+      "kitchen",
+      "bath",
+    ]);
+  });
 });
 
 describe("villa facilities & pricing helpers", () => {
@@ -196,7 +249,7 @@ describe("text, url, and quick availability helpers", () => {
   it("mengekstrak ringkasan lokasi dari alamat lengkap", () => {
     expect(
       extractShortLocation(
-        "Jl. Pondok Rummi Asri No. 18, Cisarua, Kabupaten Bogor, Jawa Barat 16750"
+        "Jl. Raya Cisarua Asri No. 18, Cisarua, Kabupaten Bogor, Jawa Barat 16750"
       )
     ).toBe("Cisarua, Kabupaten Bogor");
     expect(extractShortLocation("Cisarua")).toBe("Cisarua");
@@ -209,15 +262,10 @@ describe("text, url, and quick availability helpers", () => {
       "https://maps.google.com/?q=Cisarua"
     );
 
-    expect(buildInstagramUrl("@villapondokrummi")).toBe(
-      "https://instagram.com/villapondokrummi"
-    );
+    expect(buildInstagramUrl("@villa.id")).toBe("https://instagram.com/villa.id");
     expect(buildInstagramUrl("javascript:alert(1)")).toBeNull();
 
-    const waUrl = buildGeneralInquiryWhatsAppUrl(
-      "6281234567890",
-      "Villa Pondok Rummi"
-    );
+    const waUrl = buildGeneralInquiryWhatsAppUrl("6281234567890", "Villa");
     expect(waUrl).toContain("https://wa.me/6281234567890?text=");
     expect(buildGeneralInquiryWhatsAppUrl("invalid", "Villa")).toBeNull();
   });

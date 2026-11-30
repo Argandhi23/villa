@@ -120,7 +120,7 @@ export function BookingConfirmationView({
       className="flex flex-col gap-6"
     >
       {/* Header Struk & Kode Booking */}
-      <Card>
+      <Card className="rounded-2xl">
         <CardHeader className="gap-4 sm:flex sm:flex-row sm:items-start sm:justify-between">
           <div className="flex flex-col gap-2">
             <div className="flex items-center gap-2">
@@ -136,7 +136,7 @@ export function BookingConfirmationView({
             </p>
           </div>
 
-          <div className="flex shrink-0 flex-col gap-2 rounded-lg border border-border bg-secondary/60 px-4 py-3 sm:min-w-60">
+          <div className="flex shrink-0 flex-col gap-2 rounded-xl border border-border bg-secondary/60 px-4 py-3 sm:min-w-60">
             <span className="text-xs font-medium text-muted-foreground">
               Kode Booking Anda
             </span>
@@ -169,7 +169,7 @@ export function BookingConfirmationView({
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start">
         {/* Kiri (7 kolom): Rekening Tujuan + Langkah Selanjutnya + Aksi */}
         <div className="flex flex-col gap-6 lg:col-span-7">
-          <Card>
+          <Card className="rounded-2xl">
             <CardHeader className="border-b border-border">
               <CardTitle className="flex items-center gap-2">
                 <LandmarkIcon
@@ -186,7 +186,7 @@ export function BookingConfirmationView({
             </CardHeader>
 
             <CardContent className="flex flex-col gap-4">
-              <div className="flex flex-col gap-3 rounded-lg border border-border bg-secondary/45 p-4">
+              <div className="flex flex-col gap-3 rounded-xl border border-border bg-secondary/45 p-4">
                 <div className="flex items-center justify-between gap-3">
                   <div className="flex flex-col gap-0.5">
                     <span className="text-xs text-muted-foreground">
@@ -316,7 +316,7 @@ export function BookingConfirmationView({
               <div className="flex flex-col gap-3 pt-1 sm:flex-row">
                 <Button
                   size="lg"
-                  className="flex-1"
+                  className="flex-1 rounded-full"
                   render={<Link href={checkOrderHref} prefetch={false} />}
                   nativeButton={false}
                 >
@@ -329,7 +329,7 @@ export function BookingConfirmationView({
                   <Button
                     variant="outline"
                     size="lg"
-                    className="flex-1"
+                    className="flex-1 rounded-full"
                     render={
                       <a
                         href={whatsappUrl}
@@ -355,6 +355,7 @@ export function BookingConfirmationView({
               type="button"
               variant="ghost"
               size="sm"
+              className="rounded-full"
               onClick={onBackToCalendar}
             >
               <ArrowLeftIcon data-icon="inline-start" strokeWidth={1.5} />
@@ -373,7 +374,7 @@ export function BookingConfirmationView({
         </div>
 
         {/* Kanan (5 kolom): Struk Ringkasan Pemesanan */}
-        <Card className="lg:col-span-5">
+        <Card className="rounded-2xl lg:col-span-5">
           <CardHeader className="border-b border-border">
             <CardTitle className="flex items-center gap-2">
               <CalendarIcon

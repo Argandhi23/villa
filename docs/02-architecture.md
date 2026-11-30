@@ -1,4 +1,4 @@
-# 02 — System Architecture: Villa Pondok Rummi
+# 02 — System Architecture: Villa
 
 **Target Stack:** Next.js (Classic App Router, TypeScript strict) + Tailwind CSS v4 + shadcn/ui + Supabase + Vercel
 
@@ -184,7 +184,7 @@ export type ActionResult<T = void> =
 
 - **Cetak / PDF:** Halaman `/admin/laporan` merender komponen `PrintableReportView` dengan aturan `@media print` di `globals.css`:
   - Menyembunyikan sidebar, topbar, filter kontrol, dan tombol aksi (`print:hidden`).
-  - Memformat header resmi **Villa Pondok Rummi**, rentang periode, tabel KPI, serta rincian pemesanan & kas dalam ukuran A4 bersih (`@page { size: A4; margin: 14mm; }`, `break-inside: avoid` pada baris/kartu).
+  - Memformat header resmi **Villa**, rentang periode, tabel KPI, serta rincian pemesanan & kas dalam ukuran A4 bersih (`@page { size: A4; margin: 14mm; }`, `break-inside: avoid` pada baris/kartu).
 - **Ekspor Excel & CSV (`/api/admin/reports/export`):**
   - Method `GET` dengan query `?from=YYYY-MM-DD&to=YYYY-MM-DD&format=xlsx|csv` (divalidasi Zod + `requireAdmin()`).
   - Memanggil RPC `get_financial_report` dan detail baris periode tersebut.

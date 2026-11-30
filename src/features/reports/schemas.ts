@@ -308,7 +308,7 @@ export function buildReportExportFilename(
 ): string {
   const safeFrom = from.replace(/[^0-9-]/g, "");
   const safeTo = to.replace(/[^0-9-]/g, "");
-  return `laporan-pondok-rummi-${safeFrom}-sd-${safeTo}.${format}`;
+  return `laporan-villa-${safeFrom}-sd-${safeTo}.${format}`;
 }
 
 const strictIsoDateSchema = (label: string) =>

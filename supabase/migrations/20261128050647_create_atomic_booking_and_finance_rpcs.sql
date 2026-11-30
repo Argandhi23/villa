@@ -1,7 +1,7 @@
 -- =============================================================================
 -- Migration 3: Atomic Booking, Payment, Availability, Reschedule, Blocked Dates
 --              and Financial Reporting RPCs (Advisory Lock 72301 + Lazy Expiry)
--- Project: Villa Pondok Rummi
+-- Project: Villa
 -- =============================================================================
 
 -- -----------------------------------------------------------------------------

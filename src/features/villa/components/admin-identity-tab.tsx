@@ -141,7 +141,7 @@ export function AdminIdentityTab({ settings }: AdminIdentityTabProps) {
                   name="name"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  placeholder="Contoh: Villa Pondok Rummi"
+                  placeholder="Contoh: Villa"
                   disabled={isSaving}
                   aria-invalid={Boolean(fieldErrors.name) || undefined}
                 />
@@ -240,7 +240,7 @@ export function AdminIdentityTab({ settings }: AdminIdentityTabProps) {
                 rows={2}
                 value={address}
                 onChange={(e) => setAddress(e.target.value)}
-                placeholder="Jl. Pondok Rummi Asri No. 18, Cisarua, Kabupaten Bogor, Jawa Barat"
+                placeholder="Jl. Raya Cisarua Asri No. 18, Cisarua, Kabupaten Bogor, Jawa Barat"
                 disabled={isSaving}
                 aria-invalid={Boolean(fieldErrors.address) || undefined}
               />

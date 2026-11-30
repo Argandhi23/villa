@@ -19,7 +19,7 @@ import {
 import type { FinancialReportData } from "@/features/reports/types";
 
 const SAMPLE_REPORT: FinancialReportData = {
-  villaName: "Villa Pondok Rummi",
+  villaName: "Villa",
   villaAddress: "Jl. Tropis Damai No. 12, Bogor",
   timeZone: "Asia/Jakarta",
   generatedAtIso: "2026-11-28T07:30:00.000Z",
@@ -215,7 +215,7 @@ describe("resolveReportPeriod & reportExportQuerySchema", () => {
     ).toBe(false);
 
     expect(buildReportExportFilename("2026-11-01", "2026-11-30", "xlsx")).toBe(
-      "laporan-pondok-rummi-2026-11-01-sd-2026-11-30.xlsx"
+      "laporan-villa-2026-11-01-sd-2026-11-30.xlsx"
     );
     expect(formatReportPeriodLabelFromDates("2026-11-01", "2026-11-30")).toBe(
       "November 2026"
@@ -271,7 +271,7 @@ describe("Excel (.xlsx) builder", () => {
 
     const summarySheet = parsedWorkbook.getWorksheet("Ringkasan");
     expect(summarySheet).toBeDefined();
-    expect(summarySheet?.getCell("A1").value).toContain("Villa Pondok Rummi");
+    expect(summarySheet?.getCell("A1").value).toContain("Villa");
     expect(summarySheet?.getCell("B7").value).toBe(5_750_000);
     expect(summarySheet?.getCell("B7").numFmt).toBe(EXCEL_RUPIAH_FORMAT);
 

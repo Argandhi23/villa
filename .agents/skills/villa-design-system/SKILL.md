@@ -1,9 +1,9 @@
 ---
 name: villa-design-system
-description: Use when creating, editing, reviewing, or styling any UI component, page, layout, print view, or Tailwind/shadcn theme in Villa Pondok Rummi.
+description: Use when creating, editing, reviewing, or styling any UI component, page, layout, print view, or Tailwind/shadcn theme in Villa.
 ---
 
-# Villa Pondok Rummi — Design System Guard
+# Villa — Design System Guard
 
 Enforce the **Warm Tropical Minimalist (Linen & Earth)** aesthetic for Customer pages and **Quiet Operational Clarity** for Admin pages. **Violating the letter of these rules is violating the spirit of the design.**
 

@@ -120,9 +120,7 @@ export function AdminLoginForm({
 
       if (adminError || !adminRow) {
         await supabase.auth.signOut();
-        setFormError(
-          "Akun ini tidak terdaftar sebagai pengelola Villa Pondok Rummi."
-        );
+        setFormError("Akun ini tidak terdaftar sebagai pengelola Villa.");
         setIsSubmitting(false);
         return;
       }
@@ -160,7 +158,7 @@ export function AdminLoginForm({
             name="email"
             type="email"
             autoComplete="email"
-            placeholder="pengelola@pondokrummi.id"
+            placeholder="pengelola@villa.id"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             disabled={isSubmitting}

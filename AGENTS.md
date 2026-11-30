@@ -1,6 +1,6 @@
-# AGENTS.md — Villa Pondok Rummi
+# AGENTS.md — Villa
 
-Konstitusi kerja untuk AI coding agent di workspace **Villa Pondok Rummi** (website pemesanan pelanggan + sistem informasi manajemen pengelola untuk 1 unit villa utuh eksklusif).
+Konstitusi kerja untuk AI coding agent di workspace **Villa** (website pemesanan pelanggan + sistem informasi manajemen pengelola untuk 1 unit villa utuh eksklusif).
 
 ## 1. Tech Stack & Architectural Contract
 

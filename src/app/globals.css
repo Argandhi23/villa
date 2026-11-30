@@ -70,20 +70,20 @@
   --color-chart-4: var(--chart-4);
   --color-chart-5: var(--chart-5);
 
-  /* Radius Terkendali: 6px tombol/input, 8px kartu/foto, pill hanya untuk badge/avatar */
+  /* Radius Terkendali: 6px tombol/input Admin, 8px kartu Admin, 16px-24px kartu publik ala Vilarian, pill untuk navigasi/CTA */
   --radius-sm: 4px;
   --radius-md: 6px;
   --radius-lg: 8px;
-  --radius-xl: 8px;
-  --radius-2xl: 8px;
-  --radius-3xl: 8px;
+  --radius-xl: 12px;
+  --radius-2xl: 16px;
+  --radius-3xl: 24px;
   --radius-4xl: 9999px;
 }
 
 @theme {
-  /* Elevasi Datar Berbasis Hairline: hilangkan shadow berat bawaan */
-  --shadow-xs: 0 0 #0000;
-  --shadow-sm: 0 1px 3px rgb(31 29 26 / 0.06);
+  /* Elevasi Datar Berbasis Hairline + shadow halus khusus floating dock/popover */
+  --shadow-xs: 0 1px 2px rgb(31 29 26 / 0.04);
+  --shadow-sm: 0 4px 16px rgb(31 29 26 / 0.06);
 }
 
 :root {
@@ -153,18 +153,26 @@
 }
 
 @utility type-hero {
-  font-family: var(--font-serif);
-  font-size: clamp(2.25rem, 4.5vw, 3.75rem);
-  font-weight: 500;
+  font-family: var(--font-sans);
+  font-size: clamp(2rem, 4vw, 3.25rem);
+  font-weight: 700;
   line-height: 1.08;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.025em;
 }
 
 @utility type-section {
-  font-family: var(--font-serif);
-  font-size: clamp(1.75rem, 2.8vw, 2.5rem);
-  font-weight: 500;
+  font-family: var(--font-sans);
+  font-size: clamp(1.5rem, 2.5vw, 2.125rem);
+  font-weight: 700;
   line-height: 1.15;
+  letter-spacing: -0.02em;
+}
+
+@utility type-editorial-accent {
+  font-family: var(--font-serif);
+  font-size: clamp(2.125rem, 4.2vw, 3.375rem);
+  font-weight: 600;
+  line-height: 1.04;
   letter-spacing: -0.02em;
 }
 
@@ -175,6 +183,30 @@
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--muted-foreground);
+}
+
+/* Motif garis tropis tipis khas Vilarian dalam palet Linen & Earth */
+@utility bg-villa-pattern {
+  background-color: var(--background);
+  background-image: url("/images/pattern-tropical-lines.svg");
+  background-repeat: repeat;
+  background-size: 320px 320px;
+}
+
+@utility bg-villa-pattern-sand {
+  background-color: var(--secondary);
+  background-image: url("/images/pattern-tropical-lines.svg");
+  background-repeat: repeat;
+  background-size: 320px 320px;
+}
+
+@utility bg-villa-dots {
+  background-image: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--foreground) 16%, transparent) 1.25px,
+    transparent 1.25px
+  );
+  background-size: 26px 26px;
 }
 
 @layer base {

@@ -242,7 +242,7 @@ export async function getAdminManualBookingContext(
   ]);
 
   if (settingsRes.error || !settingsRes.data) {
-    throw new Error("Pengaturan Villa Pondok Rummi belum tersedia.");
+    throw new Error("Pengaturan Villa belum tersedia.");
   }
 
   const timeZone = settingsRes.data.timezone?.trim() || DEFAULT_TIMEZONE;
@@ -351,7 +351,7 @@ export async function getAdminBookingDetail(
   }
 
   if (settingsRes.error || !settingsRes.data) {
-    throw new Error("Pengaturan Villa Pondok Rummi belum tersedia.");
+    throw new Error("Pengaturan Villa belum tersedia.");
   }
 
   const booking = bookingRes.data;

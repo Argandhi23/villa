@@ -2,7 +2,7 @@
 -- Migration 5: Scheduled Maintenance via pg_cron (every 15 minutes)
 --              - Expires stale awaiting_payment holds under advisory lock 72301
 --              - Cleans up rate_limit_events older than 24 hours
--- Project: Villa Pondok Rummi
+-- Project: Villa
 -- =============================================================================
 
 DO $$

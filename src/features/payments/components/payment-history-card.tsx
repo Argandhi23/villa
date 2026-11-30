@@ -48,7 +48,7 @@ export function PaymentHistoryCard({
 
   return (
     <>
-      <Card>
+      <Card className="rounded-2xl">
         <CardHeader className="border-b border-border">
           <CardTitle className="flex items-center gap-2">
             <ReceiptTextIcon

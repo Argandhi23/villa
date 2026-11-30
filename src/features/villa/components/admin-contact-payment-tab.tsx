@@ -291,7 +291,7 @@ export function AdminContactPaymentTab({
                   type="email"
                   value={contactEmail}
                   onChange={(e) => setContactEmail(e.target.value)}
-                  placeholder="halo@pondokrummi.id"
+                  placeholder="halo@villa.id"
                   disabled={isSaving}
                   aria-invalid={Boolean(fieldErrors.contactEmail) || undefined}
                 />
@@ -311,7 +311,7 @@ export function AdminContactPaymentTab({
                   name="instagramHandle"
                   value={instagramHandle}
                   onChange={(e) => setInstagramHandle(e.target.value)}
-                  placeholder="@villapondokrummi"
+                  placeholder="@villa.id"
                   disabled={isSaving}
                   aria-invalid={
                     Boolean(fieldErrors.instagramHandle) || undefined

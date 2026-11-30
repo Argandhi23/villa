@@ -4,6 +4,7 @@ import { unstable_noStore as noStore } from "next/cache";
 import { getTodayJakartaIso } from "@/lib/format";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { addDaysIso } from "@/features/availability/calendar-utils";
+import { resolveVillaGalleryPublicUrl } from "@/features/villa/villa-utils";
 import type {
   BookingPageInitialData,
   PublicAvailabilityData,
@@ -156,7 +157,7 @@ export async function getBookingPageInitialData(): Promise<BookingPageInitialDat
     ]);
 
   if (settingsRes.error || !settingsRes.data) {
-    throw new Error("Pengaturan Villa Pondok Rummi belum tersedia.");
+    throw new Error("Pengaturan Villa belum tersedia.");
   }
 
   if (availabilityRes.error) {
@@ -230,14 +231,20 @@ export async function getBookingPageInitialData(): Promise<BookingPageInitialDat
 
   let coverPhoto: VillaCoverPhoto | null = null;
   if (!coverRes.error && coverRes.data?.storage_path) {
-    const { data: publicUrlData } = supabase.storage
-      .from("villa-gallery")
-      .getPublicUrl(coverRes.data.storage_path);
+    const publicUrl = resolveVillaGalleryPublicUrl(
+      coverRes.data.storage_path,
+      (cleanPath) => {
+        const { data: publicUrlData } = supabase.storage
+          .from("villa-gallery")
+          .getPublicUrl(cleanPath);
+        return publicUrlData?.publicUrl;
+      }
+    );
 
-    if (publicUrlData?.publicUrl) {
+    if (publicUrl) {
       coverPhoto = {
         storage_path: coverRes.data.storage_path,
-        public_url: publicUrlData.publicUrl,
+        public_url: publicUrl,
         alt_text: coverRes.data.alt_text || settings.name,
       };
     }

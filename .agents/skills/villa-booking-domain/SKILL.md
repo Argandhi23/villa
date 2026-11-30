@@ -1,9 +1,9 @@
 ---
 name: villa-booking-domain
-description: Use when implementing or modifying Villa Pondok Rummi availability checks, pricing calculations, guest or admin booking creation, 24-hour hold expiry, payment verification or rejection, in-place rescheduling, discounts or extra charges, financial reports, or WhatsApp links.
+description: Use when implementing or modifying Villa availability checks, pricing calculations, guest or admin booking creation, 24-hour hold expiry, payment verification or rejection, in-place rescheduling, discounts or extra charges, financial reports, or WhatsApp links.
 ---
 
-# Villa Pondok Rummi — Booking & Finance Domain Rules
+# Villa — Booking & Finance Domain Rules
 
 Enforce exact canonical enums, column names, atomic RPCs, and financial accounting rules for a **single whole-villa unit** (`[check_in, check_out)` half-open interval, timezone `Asia/Jakarta`).
 

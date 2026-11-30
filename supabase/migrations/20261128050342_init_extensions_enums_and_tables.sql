@@ -1,6 +1,6 @@
 -- =============================================================================
 -- Migration 1: Extensions, Private Schema, Enums, Helper Functions & 10 Tables
--- Project: Villa Pondok Rummi
+-- Project: Villa
 -- =============================================================================
 
 -- 1. Extensions (installed outside public schema to keep API surface clean)

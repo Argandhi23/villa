@@ -43,6 +43,120 @@ export function getGalleryCategoryLabel(category: GalleryCategory): string {
 }
 
 /**
+ * Memeriksa apakah `storage_path` merujuk aset statis lokal aman di dalam `/images/`
+ * (dipakai untuk seed bawaan / fallback offline agar tetap dapat diedit dan dihapus dari Admin).
+ */
+export function isLocalVillaGalleryPath(
+  storagePath: string | null | undefined
+): boolean {
+  if (!storagePath) {
+    return false;
+  }
+  const trimmed = storagePath.trim();
+  if (!trimmed.startsWith("/images/") || trimmed.startsWith("//")) {
+    return false;
+  }
+  if (trimmed.includes("..") || trimmed.includes("\\")) {
+    return false;
+  }
+  return /^\/images\/[a-zA-Z0-9/._-]+$/.test(trimmed);
+}
+
+/**
+ * Menyelesaikan `storage_path` galeri menjadi URL publik yang aman:
+ * - Path lokal aman `/images/...` dikembalikan langsung (berfungsi offline / fresh deploy).
+ * - Path object Supabase Storage diselesaikan melalui `getStoragePublicUrl`.
+ */
+export function resolveVillaGalleryPublicUrl(
+  storagePath: string | null | undefined,
+  getStoragePublicUrl: (cleanStoragePath: string) => string | null | undefined
+): string | null {
+  if (!storagePath) {
+    return null;
+  }
+
+  const trimmed = storagePath.trim();
+  if (!trimmed) {
+    return null;
+  }
+
+  if (isLocalVillaGalleryPath(trimmed)) {
+    return trimmed;
+  }
+
+  const cleanPath = trimmed.replace(/^\/+/, "");
+  if (!cleanPath) {
+    return null;
+  }
+
+  return getStoragePublicUrl(cleanPath) || null;
+}
+
+/**
+ * Memvalidasi query parameter `?kategori=` menjadi nilai filter galeri yang sah.
+ */
+export function parseGalleryCategoryParam(
+  raw: string | null | undefined
+): GalleryFilterValue {
+  if (!raw) {
+    return "all";
+  }
+  const normalized = raw.trim().toLowerCase();
+  if (normalized === "all") {
+    return "all";
+  }
+  if ((GALLERY_CATEGORY_ORDER as readonly string[]).includes(normalized)) {
+    return normalized as GalleryCategory;
+  }
+  return "all";
+}
+
+/**
+ * Memilih sorotan ruangan yang beragam untuk strip horizontal Beranda:
+ * memprioritaskan variasi kategori ruangan (1 foto per kategori terlebih dahulu),
+ * mengecualikan foto sampul utama apabila tersedia lebih dari 1 foto.
+ */
+export function pickDiverseRoomHighlightPhotos(
+  photos: readonly PublicVillaGalleryItem[],
+  maxCount = 5
+): PublicVillaGalleryItem[] {
+  if (photos.length === 0 || maxCount <= 0) {
+    return [];
+  }
+
+  const cover = photos.find((photo) => photo.is_cover) ?? photos[0];
+  const candidates =
+    photos.length > 1
+      ? photos.filter((photo) => photo.id !== cover.id)
+      : [...photos];
+
+  const picked: PublicVillaGalleryItem[] = [];
+  const seenCategories = new Set<GalleryCategory>();
+  const deferred: PublicVillaGalleryItem[] = [];
+
+  for (const photo of candidates) {
+    if (!seenCategories.has(photo.category)) {
+      seenCategories.add(photo.category);
+      picked.push(photo);
+      if (picked.length >= maxCount) {
+        return picked;
+      }
+    } else {
+      deferred.push(photo);
+    }
+  }
+
+  for (const photo of deferred) {
+    if (picked.length >= maxCount) {
+      break;
+    }
+    picked.push(photo);
+  }
+
+  return picked;
+}
+
+/**
  * Membangun daftar tab filter galeri secara dinamis:
  * - Hanya menampilkan kategori yang memiliki minimal 1 foto.
  * - Otomatis memetakan `other` -> `Lainnya`.
@@ -188,7 +302,7 @@ export function splitPolicyItems(text: string): string[] {
 
 /**
  * Mengekstrak ringkasan area lokasi dari alamat lengkap untuk meta hero
- * (mis. "Jl. Pondok Rummi Asri No. 18, Cisarua, Kabupaten Bogor, Jawa Barat 16750" -> "Cisarua, Kabupaten Bogor").
+ * (mis. "Jl. Raya Cisarua Asri No. 18, Cisarua, Kabupaten Bogor, Jawa Barat 16750" -> "Cisarua, Kabupaten Bogor").
  */
 export function extractShortLocation(address: string): string {
   const cleaned = address.trim();
@@ -237,7 +351,7 @@ export function sanitizeExternalUrl(rawUrl: string | null | undefined): string |
 }
 
 /**
- * Mengonversi handle Instagram (mis. "@villapondokrummi") menjadi URL aman.
+ * Mengonversi handle Instagram (mis. "@villa.id") menjadi URL aman.
  */
 export function buildInstagramUrl(
   rawHandle: string | null | undefined

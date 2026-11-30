@@ -1,13 +1,14 @@
-# 04 — Design System & Anti-AI-Slop Spec: Villa Pondok Rummi
+# 04 — Design System & Anti-AI-Slop Spec: Villa
 
-**Arah Visual:** *Warm Tropical Minimalist (Linen & Earth)* untuk sisi Customer + *Quiet Operational Clarity* untuk sisi Admin.  
+**Arah Visual:** *Warm Tropical Minimalist (Linen & Earth)* dengan pola tata letak terinspirasi Vilarian untuk sisi Customer + *Quiet Operational Clarity* untuk sisi Admin.  
+**Identitas Brand & Logo:** Nama netral **Villa** dengan monogram arsitektural minimalis huruf **V** berpadu garis atap tropis bersih (`VillaLogoMark` / `VillaBrandLockup` + `src/app/icon.svg`, monokrom berbasis token, tanpa gradien).  
 **Prinsip Inti:** Sederhana, minimalis, hangat, mudah dipakai tamu segala usia (termasuk di HP), dan **sama sekali tidak terlihat seperti template generik AI**.
 
 ---
 
 ## 1. Filosofi Desain
 
-1. **Fotografi & Ruang Kosong adalah Pahlawan (Customer):** Biarkan foto Villa Pondok Rummi bernapas dalam bingkai lebar tanpa teks bertumpuk berlebihan atau efek visual murahan.
+1. **Fotografi & Ruang Kosong adalah Pahlawan (Customer):** Biarkan foto Villa bernapas dalam bingkai lebar tanpa teks bertumpuk berlebihan atau efek visual murahan.
 2. **Satu DNA Hangat antara Customer & Admin:** Panel Admin tidak meloncat ke tema gelap-neon SaaS; ia tetap memakai netral linen-batu yang tenang dengan kepadatan informasi lebih efisien, kontras tinggi, dan angka sejajar (*tabular numerals*).
 3. **Kejelasan di Atas Dekorasi:** Setiap tombol, label status, dan langkah booking harus langsung dipahami dalam 3 detik oleh calon tamu di HP.
 
@@ -44,15 +45,16 @@
 
 ## 3. Tipografi & Skala
 
-Gunakan `next/font/google` dengan dua keluarga huruf yang ringan dan legibel:
-- **Display Serif (KHUSUS Hero & Judul Seksi Customer):** `Cormorant Garamond` (weights `500`, `600`) atau `Instrument Serif` (`400`) — tracking rapat (`-0.02em`), line-height `1.1`. **Jangan dipakai** untuk label form, tombol, tabel, angka harga, atau panel Admin!
-- **UI & Body Sans (Seluruh UI, Form, Harga & Panel Admin):** `Plus Jakarta Sans` (weights `400`, `500`, `600`, `700`).
+Gunakan `next/font/google` dengan dua keluarga huruf yang ringan dan legibel (Hibrida Vilarian + Editorial Hangat):
+- **UI, Judul Seksi, Kartu & Panel Admin (Sans):** `Plus Jakarta Sans` (weights `400`, `500`, `600`, `700`) — digunakan untuk judul section (`type-section`), header subhalaman (`type-hero`), tombol, formulir, kartu, harga, dan seluruh panel Admin.
+- **Aksen Editorial (Serif Hemat):** `Cormorant Garamond` (weights `400`, `500`, `600`, normal & italic) — dipakai hemat khusus pada aksen editorial Customer (`type-editorial-accent`, quote di Hero Split banner, dan judul ruangan pada strip sorotan). **Jangan dipakai** untuk label form, tombol, tabel, angka harga, atau panel Admin!
 - **Angka Wajib Sejajar:** Terapkan kelas `tabular-nums` (`font-variant-numeric: tabular-nums`) pada **semua** nominal Rupiah, hitungan malam, KPI Dashboard, kalender harga, dan kolom tanggal/angka di tabel & laporan.
 
 | Level | Gaya | Contoh Penggunaan |
 | :--- | :--- | :--- |
-| Hero Title (Customer) | Serif, `clamp(2.25rem, 4.5vw, 3.75rem)`, `leading-[1.08]` | *"Villa Pondok Rummi"* |
-| Section Title (Customer) | Serif, `clamp(1.75rem, 2.8vw, 2.5rem)`, `leading-[1.15]` | *"Ruang & Fasilitas"* |
+| Editorial Accent (Customer Hero) | Serif, `clamp(2.125rem, 4.2vw, 3.375rem)`, `leading-[1.04]` | *"Tenang di Tengah Hijau"* |
+| Hero / Subpage Title (Customer) | Sans Bold, `clamp(2rem, 4vw, 3.25rem)`, `leading-[1.08]` | *"Galeri Foto & Informasi"* |
+| Section Title (Customer) | Sans Bold, `clamp(1.5rem, 2.5vw, 2.125rem)`, `leading-[1.15]` | *"Eksplorasi Ruangan & Galeri"* |
 | Page Title (Admin) | Sans `1.5rem` (`24px`), `font-semibold`, `tracking-tight` | *"Manajemen Pemesanan"* |
 | Body | Sans `1rem` (`16px`) Customer / `0.875rem` (`14px`) Admin, `leading-relaxed` | Paragraf & isi tabel |
 | Micro Label | Sans `0.75rem` (`12px`), `font-medium`, `tracking-[0.08em] uppercase`, `#635D54` | Label seksi editorial & header tabel |
@@ -61,9 +63,11 @@ Gunakan `next/font/google` dengan dua keluarga huruf yang ringan dan legibel:
 
 ## 4. Spacing, Radius, Border & Elevasi
 
-- **Container:** Maks `1200px` (`max-w-6xl mx-auto px-5 sm:px-8`) untuk halaman publik; maks `1360px` untuk konten Admin.
-- **Border Radius (Terkendali):** `rounded-md` (`6px`) untuk tombol/input, `rounded-lg` (`8px`) untuk kartu & foto, `rounded-full` **hanya** untuk status pill kecil & avatar. Hindari kartu super bulat (`rounded-3xl`) di mana-mana.
-- **Elevasi Datar Berbasis Hairline:** Gunakan `border border-[#E5DDD0]` + kontras permukaan (`#FAF8F4` vs `#FFFFFF`) sebagai pemisah utama. **Dilarang** memakai `shadow-lg`/`shadow-xl` pada kartu statis; bayangan halus (`shadow-sm`) hanya diperbolehkan untuk popover kalender, dropdown, dan dialog modal.
+- **Container:** Kanvas publik `max-w-[1320px]` berbatas hairline samping di dalam margin bermotif garis tropis tipis (`bg-villa-pattern`), isi utama `max-w-6xl mx-auto px-5 sm:px-8`; konten Admin maks `1360px`.
+- **Border Radius (Terkendali & Kontekstual):**
+  - **Sisi Customer (Adaptasi Vilarian):** `rounded-2xl` (`16px`) untuk kartu ruangan/galeri/booking/FAQ, `rounded-3xl` (`24px`) khusus panel Hero Split & CTA banner utama, `rounded-full` untuk pill navbar, tab filter kategori, dan tombol CTA utama.
+  - **Sisi Admin (Operasional Tenang):** Tetap mempertahankan `rounded-md` (`6px`) untuk tombol/input dan `rounded-lg` (`8px`) untuk kartu/tabel operasional.
+- **Elevasi Datar Berbasis Hairline:** Gunakan `border border-[#E5DDD0]` + kontras permukaan (`#FAF8F4` vs `#FFFFFF`) sebagai pemisah utama. **Dilarang** memakai `shadow-lg`/`shadow-xl` pada kartu statis; bayangan halus (`shadow-xs`/`shadow-sm`) hanya diperbolehkan untuk pill navbar, floating dock, popover kalender, dropdown, dan dialog modal.
 - **Ikonografi:** `lucide-react` monokrom dengan `strokeWidth={1.5}` berukuran `16px–20px`.
 
 ---
@@ -73,10 +77,10 @@ Gunakan `next/font/google` dengan dua keluarga huruf yang ringan dan legibel:
 ### 5.1 Customer — Beranda (`/`)
 ```text
 +-------------------------------------------------------------------+
-| [Navbar tipis: Pondok Rummi | Galeri | Cek Pesanan | (Booking)]   |
+| [Navbar pill: V Villa | Beranda | Galeri | Kalender | Cek Pesanan]  |
 +-------------------------------------------------------------------+
-|  [Editorial Split / Full-Bleed Warm Hero]                         |
-|  Judul Serif "Villa Pondok Rummi" + Tagline 1 baris               |
+|  [Editorial Split Banner + Brand Ledger & Kartu Ruangan]          |
+|  Judul "Villa" + Tagline 1 baris + Aksen Serif Editorial          |
 |  Meta ringkas: 3 Kamar • 3 Kamar Mandi • Maks 10 Tamu             |
 |  [Foto Utama Besar Rasio 16:9 / 4:3 — bersih tanpa overlay ramai] |
 |  [Quick Availability Bar: Check-in | Check-out | Cek Harga →]     |
@@ -113,7 +117,7 @@ Gunakan `next/font/google` dengan dua keluarga huruf yang ringan dan legibel:
 - **Desktop:** Sidebar kiri `240px` berlatar Warm Sand (`#F2EDE4`) + border kanan `#E5DDD0` berisi 7 tautan bernavigasi jelas (`Dashboard`, `Pemesanan`, `Jadwal Villa`, `Pelanggan`, `Pembayaran`, `Laporan`, `Pengaturan`) + tombol *Lihat Website* & *Keluar*.
 - **Mobile (<1024px):** Top header ringkas dengan menu drawer (`Sheet`) agar pemilik villa nyaman memverifikasi bukti transfer langsung dari HP.
 - **Kepadatan Data:** KPI cards datar ber-hairline (tanpa dekorasi chart palsu), tabel dengan padding nyaman (`py-3 px-4`), tombol aksi utama tegas, dan pratinjau bukti transfer via dialog/drawer dengan zoom bersih.
-- **Print Layout (`/admin/laporan` `@media print`):** Latar putih murni, teks hitam pekat, border tabel tipis `#D4D4D4`, menyembunyikan sidebar/filter/tombol (`print:hidden`), menyertakan kop judul **Villa Pondok Rummi — Laporan Pemesanan & Pendapatan** beserta tanggal cetak.
+- **Print Layout (`/admin/laporan` `@media print`):** Latar putih murni, teks hitam pekat, border tabel tipis `#D4D4D4`, menyembunyikan sidebar/filter/tombol (`print:hidden`), menyertakan kop logo monokrom dan judul **Villa — Laporan Pemesanan & Pendapatan** beserta tanggal cetak.
 
 ---
 

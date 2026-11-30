@@ -1,5 +1,6 @@
 import Link from "next/link";
 import {
+  ArrowRightIcon,
   ArrowUpRightIcon,
   AtSignIcon,
   ClockIcon,
@@ -7,6 +8,7 @@ import {
   MapPinIcon,
   MessageCircleIcon,
 } from "lucide-react";
+import { VillaBrandLockup } from "@/components/shared/villa-logo";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import type { PublicVillaSettings } from "@/features/villa/types";
@@ -17,13 +19,14 @@ import {
   getTodayIsoInTimeZone,
   sanitizeExternalUrl,
 } from "@/features/villa/villa-utils";
+import { formatWhatsappDisplay } from "@/lib/phone";
 
 interface PublicFooterProps {
   settings: PublicVillaSettings | null;
 }
 
 export function PublicFooter({ settings }: PublicFooterProps) {
-  const villaName = settings?.name ?? "Villa Pondok Rummi";
+  const villaName = settings?.name ?? "Villa";
   const mapsUrl = sanitizeExternalUrl(settings?.maps_url);
   const whatsappUrl = settings
     ? buildGeneralInquiryWhatsAppUrl(settings.whatsapp_number, settings.name)
@@ -33,57 +36,48 @@ export function PublicFooter({ settings }: PublicFooterProps) {
   const currentYear = getTodayIsoInTimeZone(settings?.timezone).slice(0, 4);
 
   return (
-    <footer className="border-t border-border bg-secondary pt-14 pb-28 text-foreground md:pb-14">
-      <div className="mx-auto flex w-full max-w-6xl flex-col gap-10 px-5 sm:px-8">
+    <footer className="border-t border-border bg-card pt-14 pb-28 text-foreground md:pb-24">
+      <div className="mx-auto flex w-full max-w-[1320px] flex-col gap-10 px-5 sm:px-8">
         <div className="grid gap-10 md:grid-cols-12 md:gap-8">
-          {/* Identitas & Lokasi */}
-          <div className="flex flex-col gap-4 md:col-span-5">
+          {/* Kolom 1: Identitas Brand */}
+          <div className="flex flex-col gap-4 md:col-span-4">
             <Link
               href="/"
-              className="w-fit font-serif text-2xl leading-tight font-medium tracking-[-0.02em] text-foreground transition-opacity duration-150 hover:opacity-80"
+              className="w-fit rounded-lg transition-opacity duration-150 hover:opacity-85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
-              {villaName}
+              <VillaBrandLockup
+                name={villaName}
+                size="md"
+                markVariant="solid"
+              />
             </Link>
 
-            {settings?.tagline ? (
-              <p className="max-w-md text-sm leading-relaxed text-muted-foreground">
-                {settings.tagline}
+            {settings?.short_description || settings?.tagline ? (
+              <p className="max-w-sm text-sm leading-relaxed text-muted-foreground">
+                {settings.short_description || settings.tagline}
               </p>
             ) : null}
 
-            {settings?.address ? (
-              <div className="mt-1 flex flex-col gap-2 text-sm text-muted-foreground">
-                <p className="flex items-start gap-2.5 leading-relaxed">
-                  <MapPinIcon
-                    aria-hidden={true}
-                    strokeWidth={1.5}
-                    className="mt-0.5 size-4 shrink-0 text-primary"
-                  />
-                  <span>{settings.address}</span>
-                </p>
-
-                {mapsUrl ? (
-                  <a
-                    href={mapsUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="ml-6.5 inline-flex min-h-7 w-fit items-center gap-1 py-1 text-sm font-medium text-primary underline-offset-4 transition-colors duration-150 hover:underline focus-visible:rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                  >
-                    <span>Buka di Google Maps</span>
-                    <ArrowUpRightIcon
-                      aria-hidden={true}
-                      strokeWidth={1.5}
-                      className="size-3.5"
-                    />
-                  </a>
-                ) : null}
-              </div>
+            {settings ? (
+              <p className="inline-flex items-center gap-2 text-xs font-medium text-muted-foreground tabular-nums">
+                <ClockIcon
+                  aria-hidden={true}
+                  strokeWidth={1.5}
+                  className="size-3.5 shrink-0 text-primary"
+                />
+                <span>
+                  Check-in {settings.check_in_time} {tzAbbr} &bull; Check-out{" "}
+                  {settings.check_out_time} {tzAbbr}
+                </span>
+              </p>
             ) : null}
           </div>
 
-          {/* Navigasi Cepat */}
-          <div className="flex flex-col gap-2.5 md:col-span-3">
-            <h2 className="text-sm font-semibold text-foreground">Navigasi</h2>
+          {/* Kolom 2: Menu Cepat */}
+          <div className="flex flex-col gap-3 md:col-span-2">
+            <h2 className="text-sm font-semibold text-foreground">
+              Menu Cepat
+            </h2>
             <ul className="flex flex-col gap-1 text-sm text-muted-foreground">
               <li>
                 <Link
@@ -106,7 +100,7 @@ export function PublicFooter({ settings }: PublicFooterProps) {
                   href="/booking"
                   className="inline-flex min-h-7 items-center py-1 transition-colors duration-150 hover:text-foreground focus-visible:rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
-                  Cek Ketersediaan &amp; Booking
+                  Kalender &amp; Booking
                 </Link>
               </li>
               <li>
@@ -115,53 +109,62 @@ export function PublicFooter({ settings }: PublicFooterProps) {
                   prefetch={false}
                   className="inline-flex min-h-7 items-center py-1 transition-colors duration-150 hover:text-foreground focus-visible:rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
-                  Cek Status Pesanan
+                  Cek Pesanan
                 </Link>
               </li>
             </ul>
           </div>
 
-          {/* Kontak Pengelola & Jam Operasional */}
-          <div className="flex flex-col gap-4 md:col-span-4">
+          {/* Kolom 3: Info Kontak */}
+          <div className="flex flex-col gap-3 md:col-span-3">
             <h2 className="text-sm font-semibold text-foreground">
-              Kontak Pengelola
+              Info Kontak
             </h2>
 
-            {whatsappUrl ? (
-              <div className="flex flex-wrap gap-2.5">
-                <Button
-                  variant="outline"
-                  size="default"
-                  render={
+            <ul className="flex flex-col gap-2 text-sm text-muted-foreground">
+              {settings?.address ? (
+                <li className="flex flex-col gap-1">
+                  <span className="flex items-start gap-2 leading-relaxed">
+                    <MapPinIcon
+                      aria-hidden={true}
+                      strokeWidth={1.5}
+                      className="mt-0.5 size-4 shrink-0 text-primary"
+                    />
+                    <span>{settings.address}</span>
+                  </span>
+                  {mapsUrl ? (
                     <a
-                      href={whatsappUrl}
+                      href={mapsUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                    />
-                  }
-                  nativeButton={false}
-                >
-                  <MessageCircleIcon
-                    data-icon="inline-start"
-                    strokeWidth={1.5}
-                  />
-                  Hubungi via WhatsApp
-                </Button>
-              </div>
-            ) : null}
+                      className="ml-6 inline-flex w-fit items-center gap-1 text-xs font-medium text-primary underline-offset-4 hover:underline"
+                    >
+                      <span>Buka di Google Maps</span>
+                      <ArrowUpRightIcon
+                        aria-hidden={true}
+                        strokeWidth={1.5}
+                        className="size-3"
+                      />
+                    </a>
+                  ) : null}
+                </li>
+              ) : null}
 
-            <ul className="flex flex-col gap-1 text-sm text-muted-foreground">
-              {settings ? (
-                <li className="flex min-h-7 items-center gap-2.5 py-1 tabular-nums">
-                  <ClockIcon
-                    aria-hidden={true}
-                    strokeWidth={1.5}
-                    className="size-4 shrink-0 text-primary"
-                  />
-                  <span>
-                    Check-in {settings.check_in_time} {tzAbbr} &bull; Check-out{" "}
-                    {settings.check_out_time} {tzAbbr}
-                  </span>
+              {settings?.whatsapp_number && whatsappUrl ? (
+                <li>
+                  <a
+                    href={whatsappUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-2 transition-colors duration-150 hover:text-foreground tabular-nums"
+                  >
+                    <MessageCircleIcon
+                      aria-hidden={true}
+                      strokeWidth={1.5}
+                      className="size-4 shrink-0 text-primary"
+                    />
+                    <span>{formatWhatsappDisplay(settings.whatsapp_number)}</span>
+                  </a>
                 </li>
               ) : null}
 
@@ -169,7 +172,7 @@ export function PublicFooter({ settings }: PublicFooterProps) {
                 <li>
                   <a
                     href={`mailto:${settings.contact_email}`}
-                    className="inline-flex min-h-7 items-center gap-2.5 py-1 transition-colors duration-150 hover:text-foreground focus-visible:rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    className="inline-flex items-center gap-2 transition-colors duration-150 hover:text-foreground"
                   >
                     <MailIcon
                       aria-hidden={true}
@@ -187,7 +190,7 @@ export function PublicFooter({ settings }: PublicFooterProps) {
                     href={instagramUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex min-h-7 items-center gap-2.5 py-1 transition-colors duration-150 hover:text-foreground focus-visible:rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    className="inline-flex items-center gap-2 transition-colors duration-150 hover:text-foreground"
                   >
                     <AtSignIcon
                       aria-hidden={true}
@@ -199,6 +202,37 @@ export function PublicFooter({ settings }: PublicFooterProps) {
                 </li>
               ) : null}
             </ul>
+          </div>
+
+          {/* Kolom 4: Reservasi Langsung */}
+          <div className="flex flex-col gap-3 md:col-span-3">
+            <h2 className="text-sm font-semibold text-foreground">
+              Reservasi Langsung
+            </h2>
+            <p className="text-sm leading-relaxed text-muted-foreground">
+              Pesan langsung satu unit villa utuh tanpa perantara dengan rincian
+              tarif transparan per malam.
+            </p>
+            <div className="mt-1 flex flex-col gap-2">
+              <Button
+                size="default"
+                className="w-full rounded-full"
+                render={<Link href="/booking" />}
+                nativeButton={false}
+              >
+                Booking Sekarang
+                <ArrowRightIcon data-icon="inline-end" strokeWidth={1.5} />
+              </Button>
+              <Button
+                variant="outline"
+                size="default"
+                className="w-full rounded-full"
+                render={<Link href="/cek-pesanan" prefetch={false} />}
+                nativeButton={false}
+              >
+                Cek Status Pesanan
+              </Button>
+            </div>
           </div>
         </div>
 

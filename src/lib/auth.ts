@@ -114,7 +114,7 @@ export async function requireAdminForAction(): Promise<AdminActionGuardResult> {
       response: actionErr(
         "UNAUTHORIZED",
         result.hasAuthenticatedUser
-          ? "Akses ditolak. Akun ini tidak terdaftar sebagai pengelola Villa Pondok Rummi."
+          ? "Akses ditolak. Akun ini tidak terdaftar sebagai pengelola Villa."
           : "Sesi pengelola Anda telah berakhir. Silakan masuk kembali."
       ),
     };

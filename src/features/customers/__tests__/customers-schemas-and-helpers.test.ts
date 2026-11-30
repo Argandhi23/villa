@@ -108,13 +108,13 @@ describe("buildAdminCustomerChatUrl", () => {
     const url = buildAdminCustomerChatUrl({
       whatsappNumber: "6281234567890",
       customerName: "Budi Santoso",
-      villaName: "Villa Pondok Rummi",
+      villaName: "Villa",
     });
 
     expect(url).not.toBeNull();
     expect(url).toMatch(/^https:\/\/wa\.me\/6281234567890\?text=/);
     expect(decodeURIComponent(url ?? "")).toContain("Budi Santoso");
-    expect(decodeURIComponent(url ?? "")).toContain("Villa Pondok Rummi");
+    expect(decodeURIComponent(url ?? "")).toContain("Villa");
 
     expect(
       buildAdminCustomerChatUrl({

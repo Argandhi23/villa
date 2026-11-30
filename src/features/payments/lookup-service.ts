@@ -91,7 +91,7 @@ export async function fetchVerifiedGuestOrderDetail(
   }
 
   if (settingsRes.error || !settingsRes.data) {
-    throw new Error("Pengaturan Villa Pondok Rummi belum tersedia.");
+    throw new Error("Pengaturan Villa belum tersedia.");
   }
 
   const rawPayments = paymentsRes.data ?? [];

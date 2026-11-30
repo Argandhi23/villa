@@ -274,7 +274,7 @@ export function PaymentProofUploadForm({
     selectedFile !== null && selectedFile.size > MAX_PROOF_FILE_SIZE_BYTES;
 
   return (
-    <Card>
+    <Card className="rounded-2xl">
       <CardHeader className="border-b border-border">
         <CardTitle className="flex items-center gap-2">
           <LandmarkIcon
@@ -292,7 +292,7 @@ export function PaymentProofUploadForm({
 
       <CardContent className="flex flex-col gap-5">
         {/* Kartu Rekening Tujuan */}
-        <div className="flex flex-col gap-3 rounded-lg border border-border bg-secondary/45 p-4">
+        <div className="flex flex-col gap-3 rounded-xl border border-border bg-secondary/45 p-4">
           <div className="flex items-center justify-between gap-3">
             <div className="flex flex-col gap-0.5">
               <span className="text-xs text-muted-foreground">Bank Tujuan</span>
@@ -397,6 +397,7 @@ export function PaymentProofUploadForm({
                 <div>
                   <Button
                     size="sm"
+                    className="rounded-full"
                     render={
                       <a
                         href={uploadedWaUrl}
@@ -436,6 +437,7 @@ export function PaymentProofUploadForm({
                   <Button
                     variant="outline"
                     size="sm"
+                    className="rounded-full"
                     render={
                       <a
                         href={adminHelpWaUrl}
@@ -618,7 +620,7 @@ export function PaymentProofUploadForm({
                   <span className="text-destructive">*</span>
                 </FieldLabel>
 
-                <div className="flex flex-col gap-3 rounded-lg border border-dashed border-border bg-background p-4">
+                <div className="flex flex-col gap-3 rounded-xl border border-dashed border-border bg-background p-4">
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <div className="flex min-w-0 items-center gap-3">
                       <span className="flex size-9 shrink-0 items-center justify-center rounded-md border border-border bg-card text-primary">
@@ -663,6 +665,7 @@ export function PaymentProofUploadForm({
                         type="button"
                         variant="outline"
                         size="sm"
+                        className="rounded-full"
                         disabled={isSubmitting}
                         onClick={() => fileInputRef.current?.click()}
                       >
@@ -698,7 +701,7 @@ export function PaymentProofUploadForm({
             <Button
               type="submit"
               size="lg"
-              className="w-full sm:w-auto"
+              className="w-full rounded-full sm:w-auto sm:px-6"
               disabled={isSubmitting}
               data-testid="proof-upload-submit"
             >

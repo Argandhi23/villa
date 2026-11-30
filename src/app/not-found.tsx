@@ -1,25 +1,28 @@
 import Link from "next/link";
 import { ArrowLeftIcon, CalendarIcon } from "lucide-react";
+import { VillaBrandLockup } from "@/components/shared/villa-logo";
 import { Button } from "@/components/ui/button";
 
 export default function NotFound() {
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center bg-background px-5 py-16 text-foreground">
-      <div className="flex w-full max-w-lg flex-col items-start gap-6 rounded-lg border border-border bg-card p-7 sm:p-10">
+    <main className="bg-villa-pattern flex min-h-screen flex-col items-center justify-center px-5 py-16 text-foreground">
+      <div className="flex w-full max-w-lg flex-col items-start gap-6 rounded-2xl border border-border bg-card p-7 sm:p-10">
+        <VillaBrandLockup name="Villa" size="sm" markVariant="badge" />
         <div className="flex flex-col gap-2.5">
           <h1 className="type-section text-foreground">
             Halaman Tidak Ditemukan
           </h1>
           <p className="text-sm leading-relaxed text-muted-foreground">
             Tautan yang Anda buka tidak tersedia (404) atau telah dipindahkan di
-            website Villa Pondok Rummi. Silakan kembali ke beranda atau cek
-            kalender ketersediaan villa.
+            website Villa. Silakan kembali ke beranda atau cek kalender
+            ketersediaan villa.
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
           <Button
             size="default"
+            className="rounded-full"
             render={<Link href="/" />}
             nativeButton={false}
           >
@@ -29,6 +32,7 @@ export default function NotFound() {
           <Button
             variant="outline"
             size="default"
+            className="rounded-full"
             render={<Link href="/booking" />}
             nativeButton={false}
           >

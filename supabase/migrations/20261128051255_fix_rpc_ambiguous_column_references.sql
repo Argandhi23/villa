@@ -1,7 +1,7 @@
 -- =============================================================================
 -- Migration 8: Qualify Table Aliases in RPCs to Eliminate PL/pgSQL OUT Variable
 --              Ambiguity (e.g., created_at in create_guest_booking)
--- Project: Villa Pondok Rummi
+-- Project: Villa
 -- =============================================================================
 
 CREATE OR REPLACE FUNCTION public.create_guest_booking(

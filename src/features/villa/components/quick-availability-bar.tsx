@@ -127,7 +127,7 @@ export function QuickAvailabilityBar({
       onSubmit={handleSubmit}
       aria-label="Cek cepat ketersediaan tanggal"
       data-testid="quick-availability-bar"
-      className="flex flex-col gap-4 rounded-lg border border-border bg-card p-4 sm:p-5"
+      className="flex flex-col gap-4 rounded-2xl border border-border bg-card p-5 sm:p-6"
     >
       <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-border pb-3">
         <p className="text-sm font-medium text-foreground">
@@ -245,7 +245,7 @@ export function QuickAvailabilityBar({
         <Button
           type="submit"
           size="lg"
-          className="h-10 w-full sm:col-span-2 lg:col-span-1 lg:w-auto lg:px-6"
+          className="h-10 w-full rounded-full sm:col-span-2 lg:col-span-1 lg:w-auto lg:px-6"
         >
           Cek Harga
           <ArrowRightIcon data-icon="inline-end" strokeWidth={1.5} />

@@ -1,4 +1,4 @@
-# 03 — Database Schema, RLS, RPC & Seed Blueprint: Villa Pondok Rummi
+# 03 — Database Schema, RLS, RPC & Seed Blueprint: Villa
 
 **Database:** PostgreSQL (Supabase Cloud)  
 **Konvensi:** Semua tabel berada di schema `public` dengan **Row Level Security (RLS) wajib aktif**. Helper internal berada di schema non-exposed `private`. Tidak ada `auth.role()`, tidak ada otorisasi via `user_metadata`, dan tidak ada akses `anon` ke tabel PII.
@@ -439,7 +439,7 @@ CREATE POLICY "admin_delete_bookings" ON public.bookings
 
 ## 5. Atomic RPC Functions & Concurrency Lock
 
-Semua mutasi tanggal memakai transaksi tunggal dengan `PERFORM pg_advisory_xact_lock(72301);` (kunci properti tunggal Villa Pondok Rummi) dan selalu memanggil `PERFORM private.expire_stale_holds();` terlebih dahulu.
+Semua mutasi tanggal memakai transaksi tunggal dengan `PERFORM pg_advisory_xact_lock(72301);` (kunci properti tunggal Villa) dan selalu memanggil `PERFORM private.expire_stale_holds();` terlebih dahulu.
 
 | Fungsi RPC | Akses Eksekusi | Tanggung Jawab Atomik |
 | :--- | :--- | :--- |
@@ -473,7 +473,7 @@ Semua mutasi tanggal memakai transaksi tunggal dengan `PERFORM pg_advisory_xact_
 ```sql
 -- Setiap 15 menit: kedaluwarsakan hold yang lewat batas + bersihkan log rate limit > 24 jam
 SELECT cron.schedule(
-  'pondok-rummi-maintenance',
+  'villa-maintenance',
   '*/15 * * * *',
   $$
     SELECT private.expire_stale_holds();
@@ -488,11 +488,11 @@ SELECT cron.schedule(
 
 Saat Phase 1, jalankan seed awal untuk:
 - `villa_settings` (`id = 1`):
-  - `name`: `'Villa Pondok Rummi'`
+  - `name`: `'Villa'`
   - `tagline`: `'Ketenangan tropis privat untuk berkumpul bersama keluarga dan sahabat.'`
   - `max_guests`: `10`, `bedrooms`: `3`, `bathrooms`: `3`
   - `weekday_price`: `1750000`, `weekend_price`: `2250000`, `weekend_nights`: `'{5,6}'`
   - `dp_percentage`: `50`, `hold_hours`: `24`, `check_in_time`: `'14:00'`, `check_out_time`: `'12:00'`
-  - Placeholder rekening & WA (`'BCA'`, `'1234567890'`, `'Pengelola Villa Pondok Rummi'`, `'6281234567890'`) — siap diubah langsung dari `/admin/pengaturan`.
+  - Placeholder rekening & WA (`'BCA'`, `'1234567890'`, `'Pengelola Villa'`, `'6281234567890'`) — siap diubah langsung dari `/admin/pengaturan`.
 - `villa_facilities`: 8 fasilitas awal (mis. Kolam Renang Privat, 3 Kamar Tidur AC, Ruang Keluarga Luas, Dapur Lengkap, Wi-Fi Cepat, Parkir 3 Mobil, Area BBQ & Taman, Water Heater — 6 ditandai `is_featured = true`).
-- Catatan seed Admin pertama: buat user via Supabase Dashboard -> Auth -> Users, lalu jalankan `INSERT INTO public.admin_users (user_id, full_name) VALUES ('<auth-user-uuid>', 'Pengelola Pondok Rummi');`.
+- Catatan seed Admin pertama: buat user via Supabase Dashboard -> Auth -> Users, lalu jalankan `INSERT INTO public.admin_users (user_id, full_name) VALUES ('<auth-user-uuid>', 'Pengelola Villa');`.
