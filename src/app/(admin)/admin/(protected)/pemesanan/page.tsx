@@ -28,6 +28,7 @@ import {
 import { ADMIN_BOOKING_STATUS_OPTIONS } from "@/features/booking/admin-schemas";
 import { AdminBookingFilters } from "@/features/booking/components/admin-booking-filters";
 import { AdminManualBookingTrigger } from "@/features/booking/components/admin-manual-booking-trigger";
+import { getPublicVillaRooms } from "@/features/villa/queries";
 import { requireAdmin } from "@/lib/auth";
 import {
   formatDateRangeId,
@@ -50,6 +51,7 @@ interface AdminBookingsPageProps {
   searchParams: Promise<{
     q?: string | string[];
     status?: string | string[];
+    kamar?: string | string[];
     from?: string | string[];
     to?: string | string[];
     page?: string | string[];
@@ -73,6 +75,7 @@ function parseStatusParam(raw: string): BookingStatus | "all" {
 function buildPageHref(params: {
   q: string;
   status: BookingStatus | "all";
+  roomId: string;
   from: string;
   to: string;
   page: number;
@@ -80,6 +83,7 @@ function buildPageHref(params: {
   const qs = new URLSearchParams();
   if (params.q) qs.set("q", params.q);
   if (params.status !== "all") qs.set("status", params.status);
+  if (params.roomId && params.roomId !== "all") qs.set("kamar", params.roomId);
   if (params.from) qs.set("from", params.from);
   if (params.to) qs.set("to", params.to);
   if (params.page > 1) qs.set("page", String(params.page));
@@ -95,6 +99,7 @@ export default async function AdminBookingsPage({
 
   const q = readSingleParam(rawParams.q).trim();
   const status = parseStatusParam(readSingleParam(rawParams.status).trim());
+  const roomId = readSingleParam(rawParams.kamar).trim() || "all";
   const rawFrom = readSingleParam(rawParams.from).trim();
   const rawTo = readSingleParam(rawParams.to).trim();
   const from = parseIsoDateStrict(rawFrom) ? rawFrom : "";
@@ -103,15 +108,17 @@ export default async function AdminBookingsPage({
   const page = Number.isInteger(rawPage) && rawPage > 0 ? rawPage : 1;
   const openNewDialog = readSingleParam(rawParams.baru) === "1";
 
-  const [listResult, manualContext] = await Promise.all([
+  const [listResult, rooms, manualContext] = await Promise.all([
     getAdminBookingList(supabase, {
       q,
       status,
+      roomId,
       from,
       to,
       page,
       pageSize: PAGE_SIZE,
     }),
+    getPublicVillaRooms(),
     openNewDialog ? getAdminManualBookingContext(supabase) : Promise.resolve(null),
   ]);
 
@@ -151,6 +158,8 @@ export default async function AdminBookingsPage({
       <AdminBookingFilters
         initialQ={q}
         initialStatus={status}
+        initialRoomId={roomId}
+        rooms={rooms}
         initialFrom={from}
         initialTo={to}
       />
@@ -219,6 +228,9 @@ export default async function AdminBookingsPage({
 
                     <TableCell>
                       <div className="flex flex-col gap-0.5 tabular-nums">
+                        <span className="text-xs font-semibold text-primary">
+                          {booking.room_name_snapshot}
+                        </span>
                         <span className="text-foreground">
                           {formatDateRangeId(
                             booking.check_in,
@@ -301,6 +313,9 @@ export default async function AdminBookingsPage({
                   </div>
 
                   <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground tabular-nums">
+                    <span className="font-medium text-primary">
+                      {booking.room_name_snapshot}
+                    </span>
                     <span>
                       {formatDateRangeId(booking.check_in, booking.check_out)} (
                       {booking.nights_count} malam)
@@ -358,6 +373,7 @@ export default async function AdminBookingsPage({
                       href={buildPageHref({
                         q,
                         status,
+                        roomId,
                         from,
                         to,
                         page: listResult.page - 1,
@@ -385,6 +401,7 @@ export default async function AdminBookingsPage({
                       href={buildPageHref({
                         q,
                         status,
+                        roomId,
                         from,
                         to,
                         page: listResult.page + 1,

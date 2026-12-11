@@ -27,6 +27,14 @@ import {
   FieldLabel,
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
 import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
@@ -37,7 +45,10 @@ import {
 import { rescheduleBookingAction } from "@/features/booking/admin-actions";
 import type { AdminBookingDetail } from "@/features/booking/admin-types";
 import { formatDateRangeId, formatRupiah } from "@/lib/format";
-import { calculateBookingPricing } from "@/lib/pricing";
+import {
+  calculateBookingPricing,
+  resolveRoomSpecialRates,
+} from "@/lib/pricing";
 
 interface AdminRescheduleDialogProps {
   booking: AdminBookingDetail;
@@ -46,6 +57,7 @@ interface AdminRescheduleDialogProps {
 export function AdminRescheduleDialog({ booking }: AdminRescheduleDialogProps) {
   const [open, setOpen] = useState(false);
 
+  const [newRoomId, setNewRoomId] = useState(booking.room_id);
   const [newCheckIn, setNewCheckIn] = useState(booking.check_in);
   const [newCheckOut, setNewCheckOut] = useState(booking.check_out);
   const [recalculatePrice, setRecalculatePrice] = useState(true);
@@ -53,6 +65,28 @@ export function AdminRescheduleDialog({ booking }: AdminRescheduleDialogProps) {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string[]>>({});
+
+  const targetRoom = useMemo(
+    () =>
+      booking.rooms.find((room) => room.id === newRoomId) ??
+      booking.rooms.find((room) => room.id === booking.room_id) ??
+      null,
+    [booking.room_id, booking.rooms, newRoomId]
+  );
+
+  const activeSpecialRates = useMemo(
+    () =>
+      resolveRoomSpecialRates(
+        booking.special_rates,
+        targetRoom?.id ?? booking.room_id
+      ),
+    [booking.room_id, booking.special_rates, targetRoom]
+  );
+
+  const targetWeekdayPrice =
+    targetRoom?.weekday_price ?? booking.villa.weekday_price;
+  const targetWeekendPrice =
+    targetRoom?.weekend_price ?? booking.villa.weekend_price;
 
   const isEligible =
     booking.status === "awaiting_payment" ||
@@ -86,10 +120,10 @@ export function AdminRescheduleDialog({ booking }: AdminRescheduleDialogProps) {
       const base = calculateBookingPricing({
         checkIn: newCheckIn,
         checkOut: newCheckOut,
-        weekdayPrice: booking.villa.weekday_price,
-        weekendPrice: booking.villa.weekend_price,
+        weekdayPrice: targetWeekdayPrice,
+        weekendPrice: targetWeekendPrice,
         weekendNights: booking.villa.weekend_nights,
-        specialRates: booking.special_rates,
+        specialRates: activeSpecialRates,
         dpPercentage: booking.dp_percentage_snapshot,
         discountAmount: 0,
         extraChargeAmount: booking.extra_charge_amount,
@@ -110,10 +144,10 @@ export function AdminRescheduleDialog({ booking }: AdminRescheduleDialogProps) {
       const recalculated = calculateBookingPricing({
         checkIn: newCheckIn,
         checkOut: newCheckOut,
-        weekdayPrice: booking.villa.weekday_price,
-        weekendPrice: booking.villa.weekend_price,
+        weekdayPrice: targetWeekdayPrice,
+        weekendPrice: targetWeekendPrice,
         weekendNights: booking.villa.weekend_nights,
-        specialRates: booking.special_rates,
+        specialRates: activeSpecialRates,
         dpPercentage: booking.dp_percentage_snapshot,
         discountAmount: booking.discount_amount,
         extraChargeAmount: booking.extra_charge_amount,
@@ -141,20 +175,20 @@ export function AdminRescheduleDialog({ booking }: AdminRescheduleDialogProps) {
       };
     }
   }, [
+    activeSpecialRates,
     booking.discount_amount,
     booking.dp_amount,
     booking.dp_percentage_snapshot,
     booking.extra_charge_amount,
     booking.payment_summary.net_paid_amount,
-    booking.special_rates,
     booking.subtotal_amount,
     booking.total_amount,
-    booking.villa.weekday_price,
     booking.villa.weekend_nights,
-    booking.villa.weekend_price,
     newCheckIn,
     newCheckOut,
     recalculatePrice,
+    targetWeekdayPrice,
+    targetWeekendPrice,
   ]);
 
   if (!isEligible) {
@@ -182,6 +216,7 @@ export function AdminRescheduleDialog({ booking }: AdminRescheduleDialogProps) {
 
     const result = await rescheduleBookingAction({
       bookingId: booking.id,
+      newRoomId: newRoomId !== booking.room_id ? newRoomId : undefined,
       newCheckIn,
       newCheckOut,
       recalculatePrice,
@@ -208,6 +243,7 @@ export function AdminRescheduleDialog({ booking }: AdminRescheduleDialogProps) {
       onOpenChange={(nextOpen) => {
         setOpen(nextOpen);
         if (nextOpen) {
+          setNewRoomId(booking.room_id);
           setNewCheckIn(booking.check_in);
           setNewCheckOut(booking.check_out);
           setRecalculatePrice(true);
@@ -260,6 +296,40 @@ export function AdminRescheduleDialog({ booking }: AdminRescheduleDialogProps) {
           ) : null}
 
           <FieldGroup className="gap-4">
+            {booking.rooms.length > 0 ? (
+              <Field>
+                <FieldLabel htmlFor="reschedule-room">Tipe Kamar</FieldLabel>
+                <Select
+                  value={newRoomId}
+                  onValueChange={(value) => {
+                    if (value) setNewRoomId(value);
+                  }}
+                  disabled={isSubmitting}
+                >
+                  <SelectTrigger id="reschedule-room" className="w-full tabular-nums">
+                    <SelectValue>
+                      {targetRoom
+                        ? `${targetRoom.name} — ${formatRupiah(targetRoom.weekday_price)}/malam`
+                        : booking.room_name_snapshot}
+                    </SelectValue>
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectGroup>
+                      {booking.rooms.map((room) => (
+                        <SelectItem
+                          key={room.id}
+                          value={room.id}
+                          className="tabular-nums"
+                        >
+                          {room.name} — {formatRupiah(room.weekday_price)}/malam
+                        </SelectItem>
+                      ))}
+                    </SelectGroup>
+                  </SelectContent>
+                </Select>
+              </Field>
+            ) : null}
+
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <Field
                 data-invalid={Boolean(fieldErrors.newCheckIn) || undefined}

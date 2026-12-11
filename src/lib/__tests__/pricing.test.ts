@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   calculateBookingPaymentSummary,
   calculateBookingPricing,
+  resolveRoomSpecialRates,
 } from "@/lib/pricing";
 
 describe("calculateBookingPricing", () => {
@@ -266,5 +267,57 @@ describe("calculateBookingPaymentSummary", () => {
     expect(summary.net_paid_amount).toBe(1_000_000);
     expect(summary.remaining_amount).toBe(0);
     expect(summary.payment_badge).toBe("Sebagian");
+  });
+});
+
+describe("resolveRoomSpecialRates", () => {
+  it("memprioritaskan tarif khusus per kamar di atas tarif khusus global dan mengabaikan kamar lain", () => {
+    const resolved = resolveRoomSpecialRates(
+      [
+        {
+          room_id: null,
+          rate_date: "2026-12-31",
+          nightly_price: 400_000,
+          label: "Malam Tahun Baru Global",
+        },
+        {
+          room_id: "room-premier",
+          rate_date: "2026-12-31",
+          nightly_price: 500_000,
+          label: "Tahun Baru Premier View",
+        },
+        {
+          room_id: "room-standard",
+          rate_date: "2026-12-25",
+          nightly_price: 250_000,
+          label: "Natal Standard",
+        },
+      ],
+      "room-premier"
+    );
+
+    expect(resolved.get("2026-12-31")?.nightly_price).toBe(500_000);
+    expect(resolved.get("2026-12-31")?.label).toBe("Tahun Baru Premier View");
+    expect(resolved.has("2026-12-25")).toBe(false);
+
+    const standardResolved = resolveRoomSpecialRates(
+      [
+        {
+          room_id: null,
+          rate_date: "2026-12-31",
+          nightly_price: 400_000,
+          label: "Malam Tahun Baru Global",
+        },
+        {
+          room_id: "room-premier",
+          rate_date: "2026-12-31",
+          nightly_price: 500_000,
+          label: "Tahun Baru Premier View",
+        },
+      ],
+      "room-standard"
+    );
+
+    expect(standardResolved.get("2026-12-31")?.nightly_price).toBe(400_000);
   });
 });

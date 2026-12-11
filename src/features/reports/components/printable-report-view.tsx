@@ -324,9 +324,16 @@ export function PrintableReportView({
                         </Link>
                       </TableCell>
                       <TableCell className="print:whitespace-normal print:px-2 print:py-1.5 print:text-xs">
-                        <span className="font-medium text-foreground">
-                          {booking.guest_name}
-                        </span>
+                        <div className="flex flex-col">
+                          <span className="font-medium text-foreground">
+                            {booking.guest_name}
+                          </span>
+                          {booking.room_name_snapshot ? (
+                            <span className="text-[0.6875rem] text-muted-foreground">
+                              {booking.room_name_snapshot}
+                            </span>
+                          ) : null}
+                        </div>
                       </TableCell>
                       <TableCell className="tabular-nums print:whitespace-normal print:px-2 print:py-1.5 print:text-xs">
                         {formatDateRangeId(booking.check_in, booking.check_out)}

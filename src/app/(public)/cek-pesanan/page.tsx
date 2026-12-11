@@ -11,7 +11,7 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: "Cek Status Pesanan",
   description:
-    "Lacak status pemesanan Villa, lihat instruksi rekening pembayaran, dan unggah bukti transfer Anda secara aman.",
+    "Lacak status pemesanan Villa Pondok Rumi, lihat instruksi rekening pembayaran, dan unggah bukti transfer Anda secara aman.",
 };
 
 interface CekPesananPageProps {
@@ -64,7 +64,7 @@ export default async function CekPesananPage({
     <main className="flex flex-1 flex-col">
       <PublicSubpageHeader
         title="Cek Status Pesanan"
-        description="Pantau status reservasi Villa, salin nomor rekening pembayaran, dan unggah bukti transfer Anda di satu tempat."
+        description="Pantau status reservasi Villa Pondok Rumi, salin nomor rekening pembayaran, dan unggah bukti transfer Anda di satu tempat."
         actions={
           <Button
             variant="outline"

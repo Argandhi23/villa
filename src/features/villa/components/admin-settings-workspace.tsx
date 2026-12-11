@@ -4,6 +4,7 @@ import { useState } from "react";
 import dynamic from "next/dynamic";
 import {
   BadgePercentIcon,
+  BedDoubleIcon,
   HomeIcon,
   ImagesIcon,
   LandmarkIcon,
@@ -17,6 +18,7 @@ import type {
   AdminSettingsTab,
   AdminVillaFacility,
   AdminVillaGalleryItem,
+  AdminVillaRoom,
   AdminVillaSettings,
 } from "@/features/villa/admin-types";
 
@@ -41,6 +43,8 @@ function SettingsTabSkeleton() {
 
 const preloadIdentityTab = () =>
   import("@/features/villa/components/admin-identity-tab");
+const preloadRoomsTab = () =>
+  import("@/features/villa/components/admin-rooms-tab");
 const preloadPricingTab = () =>
   import("@/features/villa/components/admin-pricing-policy-tab");
 const preloadFacilitiesTab = () =>
@@ -52,6 +56,11 @@ const preloadContactTab = () =>
 
 const LazyAdminIdentityTab = dynamic(
   () => preloadIdentityTab().then((mod) => ({ default: mod.AdminIdentityTab })),
+  { loading: () => <SettingsTabSkeleton /> }
+);
+
+const LazyAdminRoomsTab = dynamic(
+  () => preloadRoomsTab().then((mod) => ({ default: mod.AdminRoomsTab })),
   { loading: () => <SettingsTabSkeleton /> }
 );
 
@@ -86,6 +95,7 @@ const LazyAdminContactPaymentTab = dynamic(
 
 interface AdminSettingsWorkspaceProps {
   settings: AdminVillaSettings;
+  rooms: AdminVillaRoom[];
   facilities: AdminVillaFacility[];
   gallery: AdminVillaGalleryItem[];
   initialTab: AdminSettingsTab;
@@ -93,6 +103,7 @@ interface AdminSettingsWorkspaceProps {
 
 export function AdminSettingsWorkspace({
   settings,
+  rooms,
   facilities,
   gallery,
   initialTab,
@@ -125,6 +136,16 @@ export function AdminSettingsWorkspace({
         >
           <HomeIcon strokeWidth={1.5} />
           Identitas &amp; Deskripsi
+        </TabsTrigger>
+        <TabsTrigger
+          value="kamar"
+          className="flex-none py-1.5 tabular-nums"
+          data-testid="settings-tab-kamar"
+          onMouseEnter={preloadRoomsTab}
+          onFocus={preloadRoomsTab}
+        >
+          <BedDoubleIcon strokeWidth={1.5} />
+          Tipe Kamar ({rooms.length})
         </TabsTrigger>
         <TabsTrigger
           value="tarif"
@@ -174,6 +195,10 @@ export function AdminSettingsWorkspace({
         ) : null}
       </TabsContent>
 
+      <TabsContent value="kamar">
+        {activeTab === "kamar" ? <LazyAdminRoomsTab rooms={rooms} /> : null}
+      </TabsContent>
+
       <TabsContent value="tarif">
         {activeTab === "tarif" ? (
           <LazyAdminPricingPolicyTab settings={settings} />
@@ -188,7 +213,7 @@ export function AdminSettingsWorkspace({
 
       <TabsContent value="galeri">
         {activeTab === "galeri" ? (
-          <LazyAdminGalleryTab gallery={gallery} />
+          <LazyAdminGalleryTab gallery={gallery} rooms={rooms} />
         ) : null}
       </TabsContent>
 

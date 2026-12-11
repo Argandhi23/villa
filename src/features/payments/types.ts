@@ -41,6 +41,8 @@ export interface GuestOrderVillaInfo {
 export interface GuestOrderDetail {
   id: string;
   booking_code: string;
+  room_id: string;
+  room_name_snapshot: string;
   guest_name: string;
   guest_whatsapp: string;
   guest_email: string | null;

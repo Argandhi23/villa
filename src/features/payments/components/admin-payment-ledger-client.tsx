@@ -263,7 +263,10 @@ export function AdminPaymentLedgerClient({
                       <BookingStatusBadge status={payment.booking_status} />
                     </div>
                     <span className="text-xs text-foreground">
-                      {payment.guest_name}
+                      {payment.guest_name}{" "}
+                      <span className="text-primary">
+                        &bull; {payment.room_name_snapshot}
+                      </span>
                     </span>
                     <span className="text-[0.6875rem] text-muted-foreground tabular-nums">
                       Total {formatRupiah(payment.booking_total_amount)} &bull;

@@ -25,6 +25,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { FacilityIcon } from "@/features/villa/facility-icon";
 import { QuickAvailabilityBar } from "@/features/villa/components/quick-availability-bar";
+import { RoomsShowcaseSection } from "@/features/villa/components/rooms-showcase-section";
 import {
   VillaFaqAccordion,
   type VillaFaqItem,
@@ -40,13 +41,10 @@ import {
   buildGeneralInquiryWhatsAppUrl,
   buildInstagramUrl,
   extractShortLocation,
-  formatWeekdayScheduleNote,
-  formatWeekendScheduleNote,
   getFeaturedFacilities,
-  getGalleryCategoryLabel,
   getIndonesianTimeZoneAbbr,
-  getStartingNightlyPrice,
-  pickDiverseRoomHighlightPhotos,
+  getRoomPhotos,
+  getStartingRoomPrice,
   resolveHeroAndPreviewPhotos,
   sanitizeExternalUrl,
   splitPolicyItems,
@@ -59,28 +57,28 @@ export async function generateMetadata(): Promise<Metadata> {
   const settings = await getPublicVillaSettings();
   if (!settings) {
     return {
-      title: "Villa",
+      title: "Villa Pondok Rumi",
       description:
-        "Informasi resmi, galeri ruangan, ketersediaan tanggal, dan pemesanan langsung Villa.",
+        "Informasi resmi, pilihan tipe kamar, galeri ruangan, ketersediaan tanggal, dan pemesanan langsung Villa Pondok Rumi.",
     };
   }
 
   return {
     title: {
-      absolute: `${settings.name} — Sewa Villa Privat`,
+      absolute: `${settings.name} — Penginapan & Pemesanan Langsung`,
     },
     description: settings.short_description || settings.tagline,
   };
 }
 
 export default async function HomePage() {
-  const { settings, facilities, gallery } =
+  const { settings, rooms, facilities, gallery } =
     await getPublicVillaStorefrontData();
 
   if (!settings) {
     return (
       <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col justify-center gap-4 px-5 py-20 sm:px-8">
-        <h1 className="type-hero text-foreground">Villa</h1>
+        <h1 className="type-hero text-foreground">Villa Pondok Rumi</h1>
         <p className="max-w-xl text-base leading-relaxed text-muted-foreground">
           Informasi properti belum tersedia saat ini. Silakan periksa kembali
           beberapa saat lagi.
@@ -90,11 +88,17 @@ export default async function HomePage() {
   }
 
   const { coverPhoto } = resolveHeroAndPreviewPhotos(gallery, 6);
-  // Kartu sorotan ruangan pada panel kanan ledger (memprioritaskan variasi kategori ruangan selain cover)
-  const roomHighlightPhotos = pickDiverseRoomHighlightPhotos(gallery, 5);
-
   const featuredFacilities = getFeaturedFacilities(facilities, 6);
-  const startingPrice = getStartingNightlyPrice(settings);
+  const startingPrice = getStartingRoomPrice(rooms, settings);
+  const highestPrice =
+    rooms.length > 0
+      ? Math.max(...rooms.map((r) => Math.max(r.weekday_price, r.weekend_price)))
+      : Math.max(settings.weekday_price, settings.weekend_price);
+  const roomCount = rooms.length > 0 ? rooms.length : settings.bedrooms;
+  const maxRoomGuests =
+    rooms.length > 0
+      ? Math.max(...rooms.map((r) => r.max_guests))
+      : settings.max_guests;
   const shortLocation = extractShortLocation(settings.address);
   const storyParagraphs = splitTextBlocks(settings.full_description);
   const bookingPolicyItems = splitPolicyItems(settings.booking_policy);
@@ -103,12 +107,6 @@ export default async function HomePage() {
   );
   const bookingPolicyPreview = bookingPolicyItems.slice(0, 4);
   const tzAbbr = getIndonesianTimeZoneAbbr(settings.timezone);
-  const weekdayScheduleNote = formatWeekdayScheduleNote(
-    settings.weekend_nights
-  );
-  const weekendScheduleNote = formatWeekendScheduleNote(
-    settings.weekend_nights
-  );
   const generalWhatsAppUrl = buildGeneralInquiryWhatsAppUrl(
     settings.whatsapp_number,
     settings.name
@@ -120,17 +118,24 @@ export default async function HomePage() {
   const mapsUrl = sanitizeExternalUrl(settings.maps_url);
   const instagramUrl = buildInstagramUrl(settings.instagram_handle);
 
+  const roomPriceSummaryText =
+    rooms.length > 0
+      ? rooms
+          .map((room) => `${room.name} (${formatRupiah(room.weekday_price)}/malam)`)
+          .join(", ")
+      : `mulai ${formatRupiah(startingPrice)}/malam`;
+
   // FAQ dinamis berbasis data asli database (tanpa klaim mengarang)
   const faqItems: VillaFaqItem[] = [
     {
       id: "cara-reservasi",
-      question: `Bagaimana cara melakukan pemesanan di ${settings.name}?`,
-      answer: `Buka halaman Kalender & Booking, pilih tanggal check-in dan check-out yang tersedia, lalu isi data tamu. Jadwal akan ditahan otomatis selama ${settings.hold_hours} jam sambil menunggu pembayaran DP minimal ${settings.dp_percentage}% dan unggahan bukti transfer di halaman Cek Pesanan.`,
+      question: `Bagaimana cara melakukan pemesanan kamar di ${settings.name}?`,
+      answer: `Buka halaman Kalender & Booking, pilih salah satu dari ${roomCount} tipe kamar yang diinginkan, tentukan tanggal check-in dan check-out yang tersedia, lalu isi data tamu. Jadwal kamar akan ditahan otomatis selama ${settings.hold_hours} jam sambil menunggu pembayaran DP minimal ${settings.dp_percentage}% dan unggahan bukti transfer di halaman Cek Pesanan.`,
     },
     {
-      id: "unit-privat-kapasitas",
-      question: "Apakah villa disewakan penuh privat dan berapa kapasitasnya?",
-      answer: `Ya, ${settings.name} disewakan eksklusif satu unit utuh hanya untuk rombongan Anda (tidak digabung dengan tamu lain). Tersedia ${settings.bedrooms} kamar tidur, ${settings.bathrooms} kamar mandi, dengan kapasitas maksimal ${settings.max_guests} tamu.`,
+      id: "pilihan-kamar-tarif",
+      question: "Tipe kamar apa saja yang tersedia dan berapa tarifnya?",
+      answer: `Tersedia ${roomCount} pilihan tipe kamar dengan tarif transparan per malam: ${roomPriceSummaryText}. Tarif standar berlaku flat untuk hari biasa maupun akhir pekan (kecuali terdapat tarif tanggal khusus libur tertentu yang ditampilkan jelas pada kalender).`,
     },
     {
       id: "jam-check-in-out",
@@ -138,9 +143,9 @@ export default async function HomePage() {
       answer: `Waktu check-in dimulai pukul ${settings.check_in_time} ${tzAbbr} dan check-out paling lambat pukul ${settings.check_out_time} ${tzAbbr}. Untuk kebutuhan penyesuaian waktu kedatangan, silakan koordinasikan terlebih dahulu dengan pengelola melalui WhatsApp.`,
     },
     {
-      id: "tarif-menginap",
-      question: "Berapa tarif menginap per malam untuk hari kerja dan akhir pekan?",
-      answer: `Tarif hari kerja (${weekdayScheduleNote.toLowerCase()}) adalah ${formatRupiah(settings.weekday_price)}/malam dan tarif akhir pekan (${weekendScheduleNote.toLowerCase()}) adalah ${formatRupiah(settings.weekend_price)}/malam untuk satu unit penuh. Tarif khusus hari libur atau peak season akan ditampilkan otomatis saat memilih tanggal di halaman Booking.`,
+      id: "kapasitas-fasilitas",
+      question: "Berapa kapasitas tamu per kamar dan fasilitas apa yang tersedia?",
+      answer: `Kapasitas per kamar berkisar 2 hingga ${maxRoomGuests} tamu tergantung tipe kamar pilihan Anda. Seluruh kamar dilengkapi kamar mandi dalam, TV LED/Smart TV, serta jaringan Wi-Fi, sementara tipe Suite View & Premier View memiliki balkon menghadap panorama perairan.`,
     },
     {
       id: "reschedule-batal",
@@ -154,15 +159,15 @@ export default async function HomePage() {
 
   return (
     <main className="flex flex-1 flex-col">
-      {/* 1. Hero Split Editorial (Adaptasi pola split Vilarian dalam palet Linen & Earth, tanpa promo/countdown) */}
+      {/* 1. Hero Split Editorial (Adaptasi pola split Vilarian dalam palet Linen & Earth) */}
       <section className="px-5 pt-6 pb-8 sm:px-8 sm:pt-8 sm:pb-10">
         <div className="mx-auto w-full max-w-6xl">
           <div className="grid overflow-hidden rounded-3xl border border-border bg-card lg:grid-cols-12">
             {/* Kiri: Panel Editorial Bermotif Garis Tropis Tipis + Aksen Serif */}
             <div className="bg-villa-pattern-sand relative flex flex-col justify-between gap-8 p-7 sm:p-10 lg:col-span-6 lg:p-12">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="inline-flex items-center gap-2 rounded-full border border-border bg-card/95 px-3.5 py-1 text-[0.6875rem] font-semibold tracking-[0.08em] text-primary uppercase">
-                  Satu Unit Utuh Privat
+                <span className="inline-flex items-center gap-2 rounded-full border border-border bg-card/95 px-3.5 py-1 text-[0.6875rem] font-semibold tracking-[0.08em] text-primary uppercase tabular-nums">
+                  {roomCount} Pilihan Tipe Kamar
                 </span>
                 {shortLocation ? (
                   <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card/95 px-3 py-1 text-xs font-medium text-muted-foreground">
@@ -178,7 +183,7 @@ export default async function HomePage() {
 
               <div className="flex flex-col gap-4 py-2">
                 <p className="type-editorial-accent text-balance text-foreground">
-                  Tenang di Tengah Hijau
+                  Istirahat Tenang di Tepian Air
                 </p>
                 <p className="max-w-md font-serif text-lg leading-relaxed text-foreground/85 italic sm:text-xl">
                   &ldquo;{settings.tagline}&rdquo;
@@ -187,8 +192,7 @@ export default async function HomePage() {
 
               <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border/80 pt-4 text-xs text-muted-foreground sm:text-sm">
                 <span className="tabular-nums">
-                  {settings.bedrooms} Kamar &bull; {settings.bathrooms} Kamar
-                  Mandi &bull; Maks. {settings.max_guests} Tamu
+                  {roomCount} Tipe Kamar &bull; Kamar Mandi Dalam &bull; Wi-Fi &amp; TV
                 </span>
                 <span className="font-semibold text-foreground tabular-nums">
                   Mulai {formatRupiah(startingPrice)}
@@ -264,14 +268,14 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* 2. Brand Ledger + Strip Sorotan Ruangan (Pola ikonik Vilarian disesuaikan 1 villa) */}
+      {/* 2. Brand Ledger + Strip Sorotan Tipe Kamar */}
       <section className="border-y border-border bg-card">
         <div className="mx-auto grid w-full max-w-[1320px] lg:grid-cols-12">
           {/* Kiri: Ledger Bergaris Hairline */}
           <div className="flex min-w-0 flex-col divide-y divide-border lg:col-span-6 lg:border-r lg:border-border">
             <div className="px-5 py-6 sm:px-8 lg:px-10">
               <h1 className="sr-only">
-                {settings.name} — Sewa Villa Privat di{" "}
+                {settings.name} — Penginapan &amp; Pemesanan Langsung di{" "}
                 {shortLocation || "Indonesia"}
               </h1>
               <VillaBrandLockup
@@ -284,7 +288,7 @@ export default async function HomePage() {
 
             <div className="px-5 py-3.5 sm:px-8 lg:px-10">
               <ul
-                aria-label="Ringkasan kapasitas dan spesifikasi villa"
+                aria-label="Ringkasan tipe kamar dan tarif"
                 className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-muted-foreground"
               >
                 <li className="inline-flex items-center gap-1.5 tabular-nums">
@@ -293,7 +297,7 @@ export default async function HomePage() {
                     strokeWidth={1.5}
                     className="size-4 text-primary"
                   />
-                  <span>{settings.bedrooms} Kamar Tidur</span>
+                  <span>{roomCount} Tipe Kamar</span>
                 </li>
                 <li className="inline-flex items-center gap-1.5 tabular-nums">
                   <BathIcon
@@ -301,7 +305,7 @@ export default async function HomePage() {
                     strokeWidth={1.5}
                     className="size-4 text-primary"
                   />
-                  <span>{settings.bathrooms} Kamar Mandi</span>
+                  <span>Kamar Mandi Dalam</span>
                 </li>
                 <li className="inline-flex items-center gap-1.5 tabular-nums">
                   <UsersIcon
@@ -309,7 +313,10 @@ export default async function HomePage() {
                     strokeWidth={1.5}
                     className="size-4 text-primary"
                   />
-                  <span>Maks. {settings.max_guests} Tamu</span>
+                  <span>
+                    {formatRupiah(startingPrice)} – {formatRupiah(highestPrice)}
+                    /malam
+                  </span>
                 </li>
               </ul>
             </div>
@@ -324,46 +331,48 @@ export default async function HomePage() {
               <Button
                 size="default"
                 className="rounded-full px-5"
-                render={<Link href="/galeri" />}
+                render={<Link href="/booking" />}
                 nativeButton={false}
               >
-                <ImagesIcon data-icon="inline-start" strokeWidth={1.5} />
-                Lihat Semua Foto
+                <CalendarIcon data-icon="inline-start" strokeWidth={1.5} />
+                Cek Ketersediaan &amp; Booking
               </Button>
 
               <Button
                 variant="outline"
                 size="default"
                 className="rounded-full px-5"
-                render={<Link href="/booking" />}
+                render={<Link href="/galeri" />}
                 nativeButton={false}
               >
-                <CalendarIcon data-icon="inline-start" strokeWidth={1.5} />
-                Cek Ketersediaan
+                <ImagesIcon data-icon="inline-start" strokeWidth={1.5} />
+                Lihat Semua Foto ({gallery.length})
               </Button>
             </div>
           </div>
 
-          {/* Kanan: Panel Motif Tropis + Kartu Sorotan Ruangan Horizontal */}
+          {/* Kanan: Panel Motif Tropis + Kartu Sorotan 6 Tipe Kamar Horizontal */}
           <div className="bg-villa-pattern flex min-w-0 items-center overflow-hidden border-t border-border p-5 sm:p-8 lg:col-span-6 lg:border-t-0">
-            {roomHighlightPhotos.length > 0 ? (
+            {rooms.length > 0 ? (
               <div className="flex w-full snap-x snap-mandatory gap-4 overflow-x-auto pb-2">
-                {roomHighlightPhotos.map((photo) => {
-                  const categoryLabel = getGalleryCategoryLabel(photo.category);
+                {rooms.map((room) => {
+                  const roomPhoto = getRoomPhotos(gallery, room.id)[0] ?? coverPhoto;
                   return (
                     <Link
-                      key={photo.id}
-                      href={`/galeri?kategori=${photo.category}`}
+                      key={room.id}
+                      href={`/booking?kamar=${room.slug}`}
                       className="group relative aspect-[4/5] w-[220px] shrink-0 snap-start overflow-hidden rounded-2xl border border-border bg-secondary focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/40 sm:w-[240px]"
                     >
-                      <Image
-                        src={photo.public_url}
-                        alt={photo.alt_text}
-                        fill
-                        sizes="240px"
-                        className="object-cover transition-transform duration-300 group-hover:scale-[1.04]"
-                      />
-                      <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-foreground/80 via-foreground/15 to-transparent" />
+                      {roomPhoto ? (
+                        <Image
+                          src={roomPhoto.public_url}
+                          alt={roomPhoto.alt_text}
+                          fill
+                          sizes="240px"
+                          className="object-cover transition-transform duration-300 group-hover:scale-[1.04]"
+                        />
+                      ) : null}
+                      <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-foreground/85 via-foreground/20 to-transparent" />
 
                       <span
                         aria-hidden="true"
@@ -374,10 +383,13 @@ export default async function HomePage() {
 
                       <div className="absolute inset-x-0 bottom-0 flex flex-col gap-1 p-4 text-primary-foreground">
                         <span className="font-serif text-xl leading-tight font-semibold tracking-[-0.01em]">
-                          {categoryLabel}
+                          {room.name}
                         </span>
-                        <span className="line-clamp-2 text-xs leading-snug text-primary-foreground/85">
-                          {photo.caption?.trim() || photo.alt_text}
+                        <span className="text-xs font-semibold text-primary-foreground tabular-nums">
+                          {formatRupiah(room.weekday_price)} / malam
+                        </span>
+                        <span className="line-clamp-1 text-[0.6875rem] text-primary-foreground/80">
+                          {room.bed_type} &bull; Maks. {room.max_guests} tamu
                         </span>
                       </div>
                     </Link>
@@ -392,11 +404,10 @@ export default async function HomePage() {
                   className="size-6 text-primary"
                 />
                 <p className="text-sm font-medium text-foreground">
-                  Sorotan Ruangan {settings.name}
+                  Pilihan Kamar {settings.name}
                 </p>
                 <p className="text-xs text-muted-foreground">
-                  Foto ruangan yang diunggah pengelola akan tampil otomatis di
-                  sini.
+                  Daftar kamar dan foto ruangan akan tampil otomatis di sini.
                 </p>
               </div>
             )}
@@ -408,25 +419,34 @@ export default async function HomePage() {
       <section className="px-5 pt-8 sm:px-8 md:hidden">
         <div className="mx-auto w-full max-w-6xl">
           <QuickAvailabilityBar
-            maxGuests={settings.max_guests}
+            maxGuests={maxRoomGuests}
             startingPrice={startingPrice}
             maxNightsOnline={settings.max_nights_online}
             timezone={settings.timezone}
+            rooms={rooms}
           />
         </div>
       </section>
 
-      {/* 3. Eksplorasi Ruangan & Galeri Villa (Mengganti katalog multi-villa menjadi eksplorasi 1 villa + lightbox) */}
-      <section className="bg-background py-14 sm:py-20">
+      {/* 3. Katalog 6 Tipe Kamar & Tarif Resmi */}
+      <RoomsShowcaseSection
+        rooms={rooms}
+        gallery={gallery}
+        villaName={settings.name}
+      />
+
+      {/* 4. Eksplorasi Galeri Foto Per Tipe Kamar + Lightbox */}
+      <section className="border-t border-border bg-background py-14 sm:py-20">
         <div className="mx-auto flex w-full max-w-6xl flex-col gap-8 px-5 sm:px-8">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
             <div className="flex max-w-2xl flex-col gap-2">
               <h2 className="type-section text-foreground">
-                Eksplorasi Ruangan &amp; Galeri
+                Galeri Foto Ruangan Asli
               </h2>
               <p className="text-sm leading-relaxed text-muted-foreground sm:text-base">
-                Jelajahi setiap sudut {settings.name} mulai dari fasad, kolam
-                renang privat, ruang keluarga, kamar tidur, dapur, hingga taman.
+                Lihat dokumentasi asli seluruh {roomCount} tipe kamar di{" "}
+                {settings.name}, mulai dari ruang tidur, balkon panorama
+                perairan, ruang duduk, hingga kamar mandi dalam.
               </p>
             </div>
 
@@ -444,6 +464,7 @@ export default async function HomePage() {
 
           <VillaGalleryShowcase
             photos={gallery}
+            rooms={rooms}
             villaName={settings.name}
             galleryWhatsAppUrl={galleryWhatsAppUrl}
             columns={4}
@@ -451,16 +472,16 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* 4. Fasilitas Unggulan (Pola kartu bersih ala Vilarian — ikon monokrom polos tanpa kotak warna) */}
+      {/* 5. Fasilitas Tersedia (Ikon monokrom polos, 100% sesuai foto asli) */}
       <section className="border-t border-border bg-secondary/45 py-14 sm:py-20">
         <div className="mx-auto flex w-full max-w-6xl flex-col gap-10 px-5 sm:px-8">
           <div className="mx-auto flex max-w-2xl flex-col items-center gap-2 text-center">
             <h2 className="type-section text-foreground">
-              Semua yang Anda Butuhkan untuk Menginap Nyaman
+              Fasilitas Nyaman untuk Istirahat Anda
             </h2>
             <p className="text-sm leading-relaxed text-muted-foreground sm:text-base">
-              Seluruh fasilitas berikut tersedia eksklusif bagi rombongan Anda
-              selama menginap di {settings.name}.
+              Berbagai fasilitas terawat yang dapat Anda nikmati selama menginap
+              di {settings.name}.
             </p>
           </div>
 
@@ -522,15 +543,15 @@ export default async function HomePage() {
         </div>
 
         <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-5 pt-4 pb-16 sm:px-8 sm:pb-20">
-          {/* 3 Kartu Tarif & Ketentuan Utama (Data asli DB) */}
+          {/* 3 Kartu Ringkasan Tarif & Ketentuan Utama */}
           <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
             <article className="flex flex-col justify-between gap-4 rounded-2xl border border-border bg-card p-6">
               <div className="flex flex-col gap-1">
                 <span className="text-xs font-semibold tracking-[0.06em] text-primary uppercase">
-                  Hari Kerja (Weekday)
+                  Tarif Kamar Mulai Dari
                 </span>
                 <p className="mt-1 text-2xl font-bold tracking-tight text-foreground tabular-nums sm:text-3xl">
-                  {formatRupiah(settings.weekday_price)}
+                  {formatRupiah(startingPrice)}
                   <span className="text-sm font-normal text-muted-foreground">
                     {" "}
                     / malam
@@ -538,33 +559,47 @@ export default async function HomePage() {
                 </p>
               </div>
               <div className="flex flex-col gap-1 border-t border-border pt-3 text-xs leading-relaxed text-muted-foreground">
-                <p>{weekdayScheduleNote}</p>
                 <p className="tabular-nums">
-                  Berlaku untuk 1 unit villa penuh hingga {settings.max_guests}{" "}
-                  tamu.
+                  {roomCount} tipe kamar tersedia mulai{" "}
+                  {formatRupiah(startingPrice)} hingga{" "}
+                  {formatRupiah(highestPrice)}/malam.
+                </p>
+                <p>
+                  Tarif flat untuk hari biasa maupun akhir pekan tanpa biaya
+                  tersembunyi.
                 </p>
               </div>
             </article>
 
             <article className="flex flex-col justify-between gap-4 rounded-2xl border border-border bg-card p-6">
-              <div className="flex flex-col gap-1">
+              <div className="flex flex-col gap-2">
                 <span className="text-xs font-semibold tracking-[0.06em] text-accent-terracotta uppercase">
-                  Akhir Pekan (Weekend)
+                  Daftar Tarif per Tipe
                 </span>
-                <p className="mt-1 text-2xl font-bold tracking-tight text-foreground tabular-nums sm:text-3xl">
-                  {formatRupiah(settings.weekend_price)}
-                  <span className="text-sm font-normal text-muted-foreground">
-                    {" "}
-                    / malam
-                  </span>
-                </p>
+                <dl className="mt-1 flex flex-col gap-1.5 text-xs sm:text-sm">
+                  {rooms.slice(0, 6).map((room) => (
+                    <div
+                      key={room.id}
+                      className="flex items-center justify-between gap-2"
+                    >
+                      <dt className="truncate text-muted-foreground">
+                        {room.name}
+                      </dt>
+                      <dd className="shrink-0 font-semibold text-foreground tabular-nums">
+                        {formatRupiah(room.weekday_price)}
+                      </dd>
+                    </div>
+                  ))}
+                </dl>
               </div>
-              <div className="flex flex-col gap-1 border-t border-border pt-3 text-xs leading-relaxed text-muted-foreground">
-                <p>{weekendScheduleNote}</p>
-                <p>
-                  Tarif khusus libur nasional atau peak season dihitung otomatis
-                  di kalender booking.
-                </p>
+              <div className="border-t border-border pt-3">
+                <Link
+                  href="#tipe-kamar"
+                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-primary underline-offset-4 hover:underline"
+                >
+                  <span>Lihat detail seluruh kamar</span>
+                  <ArrowRightIcon strokeWidth={1.75} className="size-3.5" />
+                </Link>
               </div>
             </article>
 

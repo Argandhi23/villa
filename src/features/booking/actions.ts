@@ -109,6 +109,7 @@ export async function createGuestBookingAction(
       p_guest_count: parsed.data.guestCount,
       p_special_requests: cleanSpecialRequests,
       p_requester_ip_hash: requesterIpHash,
+      ...(parsed.data.roomId ? { p_room_id: parsed.data.roomId } : {}),
     });
 
     if (error) {
@@ -130,6 +131,8 @@ export async function createGuestBookingAction(
       id: row.id,
       booking_code: row.booking_code,
       customer_id: row.customer_id,
+      room_id: row.room_id,
+      room_name_snapshot: row.room_name_snapshot,
       guest_name: parsed.data.fullName,
       guest_whatsapp: normalizedWhatsapp,
       guest_email: cleanEmail ?? null,

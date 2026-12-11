@@ -1,6 +1,7 @@
 import type { BookingStatus, NightlyPriceBreakdownItem } from "@/types/action";
 
 export interface GuestBookingActionInput {
+  roomId?: string;
   checkIn: string;
   checkOut: string;
   fullName: string;
@@ -17,6 +18,8 @@ export interface GuestBookingReceipt {
   id: string;
   booking_code: string;
   customer_id: string;
+  room_id: string;
+  room_name_snapshot: string;
   guest_name: string;
   guest_whatsapp: string;
   guest_email: string | null;

@@ -12,6 +12,10 @@ import {
   adminGalleryReorderSchema,
   adminGalleryUpdateMetaSchema,
   adminGalleryUploadFieldsSchema,
+  adminRoomCreateSchema,
+  adminRoomDeleteSchema,
+  adminRoomToggleSchema,
+  adminRoomUpdateSchema,
   adminVillaContactPaymentSchema,
   adminVillaIdentitySchema,
   adminVillaPricingPolicySchema,
@@ -28,6 +32,10 @@ import {
   type AdminGalleryPhotoIdInput,
   type AdminGalleryReorderInput,
   type AdminGalleryUpdateMetaInput,
+  type AdminRoomCreateInput,
+  type AdminRoomDeleteInput,
+  type AdminRoomToggleInput,
+  type AdminRoomUpdateInput,
   type AdminVillaContactPaymentInput,
   type AdminVillaIdentityInput,
   type AdminVillaPricingPolicyInput,
@@ -35,6 +43,7 @@ import {
 import type {
   AdminVillaFacility,
   AdminVillaGalleryItem,
+  AdminVillaRoom,
 } from "@/features/villa/admin-types";
 import { VILLA_CACHE_TAGS } from "@/features/villa/types";
 import {
@@ -106,6 +115,50 @@ function revalidateVillaGalleryCache() {
   revalidatePath("/admin/pengaturan");
 }
 
+function revalidateVillaRoomsCache() {
+  updateTag(VILLA_CACHE_TAGS.rooms);
+  revalidatePath("/");
+  revalidatePath("/galeri");
+  revalidatePath("/booking");
+  revalidatePath("/admin/pengaturan");
+  revalidatePath("/admin/jadwal");
+  revalidatePath("/admin/pemesanan");
+}
+
+function mapAdminRoomRow(row: {
+  id: string;
+  slug: string;
+  name: string;
+  short_description: string;
+  description: string;
+  weekday_price: number;
+  weekend_price: number;
+  max_guests: number;
+  bed_type: string;
+  highlights: string[];
+  sort_order: number;
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+}): AdminVillaRoom {
+  return {
+    id: row.id,
+    slug: row.slug,
+    name: row.name,
+    short_description: row.short_description,
+    description: row.description,
+    weekday_price: Number(row.weekday_price),
+    weekend_price: Number(row.weekend_price),
+    max_guests: Number(row.max_guests),
+    bed_type: row.bed_type,
+    highlights: Array.isArray(row.highlights) ? row.highlights : [],
+    sort_order: Number(row.sort_order),
+    is_active: Boolean(row.is_active),
+    created_at: row.created_at,
+    updated_at: row.updated_at,
+  };
+}
+
 // ============================================================================
 // Tab 1: Identitas & Deskripsi
 // ============================================================================
@@ -155,6 +208,222 @@ export async function updateVillaIdentityAction(
     return actionErr(
       "INTERNAL_ERROR",
       "Terjadi kendala saat menyimpan identitas villa."
+    );
+  }
+}
+
+// ============================================================================
+// Tab 1b: Tipe Kamar & Tarif (CRUD)
+// ============================================================================
+
+export async function createVillaRoomAction(
+  rawInput: AdminRoomCreateInput
+): Promise<ActionResult<AdminVillaRoom>> {
+  const guard = await requireAdminForAction();
+  if (!guard.ok) {
+    return guard.response;
+  }
+
+  const parsed = adminRoomCreateSchema.safeParse(rawInput);
+  if (!parsed.success) {
+    const { firstMessage, fieldErrors } = extractZodFieldErrors(parsed.error);
+    return actionErr("VALIDATION_ERROR", firstMessage, fieldErrors);
+  }
+
+  try {
+    const { data, error } = await guard.supabase
+      .from("rooms")
+      .insert({
+        name: parsed.data.name,
+        slug: parsed.data.slug,
+        short_description: parsed.data.shortDescription,
+        description: parsed.data.description,
+        weekday_price: parsed.data.weekdayPrice,
+        weekend_price: parsed.data.weekendPrice,
+        max_guests: parsed.data.maxGuests,
+        bed_type: parsed.data.bedType,
+        highlights: parsed.data.highlights,
+        sort_order: parsed.data.sortOrder,
+        is_active: parsed.data.isActive,
+      })
+      .select("*")
+      .single();
+
+    if (error) {
+      if (error.code === "23505") {
+        return actionErr(
+          "VALIDATION_ERROR",
+          "Slug tipe kamar sudah digunakan. Gunakan nama atau slug lain.",
+          { slug: ["Slug tipe kamar sudah digunakan."] }
+        );
+      }
+      return actionErr(
+        "INTERNAL_ERROR",
+        "Gagal menambahkan tipe kamar baru. Silakan coba kembali."
+      );
+    }
+
+    if (!data) {
+      return actionErr(
+        "INTERNAL_ERROR",
+        "Gagal menyimpan tipe kamar baru."
+      );
+    }
+
+    revalidateVillaRoomsCache();
+    return actionOk(mapAdminRoomRow(data));
+  } catch {
+    return actionErr(
+      "INTERNAL_ERROR",
+      "Terjadi kendala saat menambahkan tipe kamar."
+    );
+  }
+}
+
+export async function updateVillaRoomAction(
+  rawInput: AdminRoomUpdateInput
+): Promise<ActionResult<AdminVillaRoom>> {
+  const guard = await requireAdminForAction();
+  if (!guard.ok) {
+    return guard.response;
+  }
+
+  const parsed = adminRoomUpdateSchema.safeParse(rawInput);
+  if (!parsed.success) {
+    const { firstMessage, fieldErrors } = extractZodFieldErrors(parsed.error);
+    return actionErr("VALIDATION_ERROR", firstMessage, fieldErrors);
+  }
+
+  try {
+    const { data, error } = await guard.supabase
+      .from("rooms")
+      .update({
+        name: parsed.data.name,
+        slug: parsed.data.slug,
+        short_description: parsed.data.shortDescription,
+        description: parsed.data.description,
+        weekday_price: parsed.data.weekdayPrice,
+        weekend_price: parsed.data.weekendPrice,
+        max_guests: parsed.data.maxGuests,
+        bed_type: parsed.data.bedType,
+        highlights: parsed.data.highlights,
+        sort_order: parsed.data.sortOrder,
+        is_active: parsed.data.isActive,
+      })
+      .eq("id", parsed.data.id)
+      .select("*")
+      .maybeSingle();
+
+    if (error) {
+      if (error.code === "23505") {
+        return actionErr(
+          "VALIDATION_ERROR",
+          "Slug tipe kamar sudah digunakan oleh tipe kamar lain.",
+          { slug: ["Slug tipe kamar sudah digunakan."] }
+        );
+      }
+      return actionErr(
+        "INTERNAL_ERROR",
+        "Gagal memperbarui data tipe kamar. Silakan coba kembali."
+      );
+    }
+
+    if (!data) {
+      return actionErr("NOT_FOUND", "Data tipe kamar tidak ditemukan.");
+    }
+
+    revalidateVillaRoomsCache();
+    return actionOk(mapAdminRoomRow(data));
+  } catch {
+    return actionErr(
+      "INTERNAL_ERROR",
+      "Terjadi kendala saat memperbarui tipe kamar."
+    );
+  }
+}
+
+export async function toggleVillaRoomActiveAction(
+  rawInput: AdminRoomToggleInput
+): Promise<ActionResult<AdminVillaRoom>> {
+  const guard = await requireAdminForAction();
+  if (!guard.ok) {
+    return guard.response;
+  }
+
+  const parsed = adminRoomToggleSchema.safeParse(rawInput);
+  if (!parsed.success) {
+    const { firstMessage, fieldErrors } = extractZodFieldErrors(parsed.error);
+    return actionErr("VALIDATION_ERROR", firstMessage, fieldErrors);
+  }
+
+  try {
+    const { data, error } = await guard.supabase
+      .from("rooms")
+      .update({ is_active: parsed.data.isActive })
+      .eq("id", parsed.data.roomId)
+      .select("*")
+      .maybeSingle();
+
+    if (error) {
+      return actionErr(
+        "INTERNAL_ERROR",
+        "Gagal memperbarui status aktif tipe kamar."
+      );
+    }
+
+    if (!data) {
+      return actionErr("NOT_FOUND", "Data tipe kamar tidak ditemukan.");
+    }
+
+    revalidateVillaRoomsCache();
+    return actionOk(mapAdminRoomRow(data));
+  } catch {
+    return actionErr(
+      "INTERNAL_ERROR",
+      "Terjadi kendala saat memperbarui status tipe kamar."
+    );
+  }
+}
+
+export async function deleteVillaRoomAction(
+  rawInput: AdminRoomDeleteInput
+): Promise<ActionResult<{ id: string }>> {
+  const guard = await requireAdminForAction();
+  if (!guard.ok) {
+    return guard.response;
+  }
+
+  const parsed = adminRoomDeleteSchema.safeParse(rawInput);
+  if (!parsed.success) {
+    const { firstMessage, fieldErrors } = extractZodFieldErrors(parsed.error);
+    return actionErr("VALIDATION_ERROR", firstMessage, fieldErrors);
+  }
+
+  try {
+    const { error } = await guard.supabase
+      .from("rooms")
+      .delete()
+      .eq("id", parsed.data.roomId);
+
+    if (error) {
+      if (error.code === "23503") {
+        return actionErr(
+          "VALIDATION_ERROR",
+          "Tipe kamar ini tidak dapat dihapus karena masih memiliki riwayat pemesanan. Nonaktifkan saja agar tidak tampil di halaman pemesanan."
+        );
+      }
+      return actionErr(
+        "INTERNAL_ERROR",
+        "Gagal menghapus tipe kamar. Silakan coba kembali."
+      );
+    }
+
+    revalidateVillaRoomsCache();
+    return actionOk({ id: parsed.data.roomId });
+  } catch {
+    return actionErr(
+      "INTERNAL_ERROR",
+      "Terjadi kendala saat menghapus tipe kamar."
     );
   }
 }
@@ -512,6 +781,7 @@ export async function uploadVillaGalleryPhotoAction(
     category: readFormString(formData, "category"),
     altText: readFormString(formData, "altText"),
     caption: readFormString(formData, "caption"),
+    roomId: readFormString(formData, "roomId"),
     isCover: parseFormBoolean(readFormString(formData, "isCover")),
   };
 
@@ -648,6 +918,7 @@ export async function uploadVillaGalleryPhotoAction(
         category: parsed.data.category,
         alt_text: parsed.data.altText,
         caption: parsed.data.caption || null,
+        room_id: parsed.data.roomId || null,
         is_cover: parsed.data.isCover,
         sort_order: nextSortOrder,
       })
@@ -681,6 +952,7 @@ export async function uploadVillaGalleryPhotoAction(
       alt_text: inserted.alt_text,
       is_cover: Boolean(inserted.is_cover),
       sort_order: Number(inserted.sort_order),
+      room_id: inserted.room_id ?? null,
       created_at: inserted.created_at,
     });
   } catch {
@@ -713,6 +985,7 @@ export async function updateVillaGalleryPhotoAction(
         category: parsed.data.category,
         alt_text: parsed.data.altText,
         caption: parsed.data.caption || null,
+        room_id: parsed.data.roomId || null,
       })
       .eq("id", parsed.data.photoId)
       .select("*")
@@ -748,6 +1021,7 @@ export async function updateVillaGalleryPhotoAction(
       alt_text: data.alt_text,
       is_cover: Boolean(data.is_cover),
       sort_order: Number(data.sort_order),
+      room_id: data.room_id ?? null,
       created_at: data.created_at,
     });
   } catch {

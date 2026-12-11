@@ -18,6 +18,7 @@ import { triggerLazyHoldExpiry } from "@/features/payments/lookup-service";
 import { createSignedProofUrlMap } from "@/features/payments/signed-url";
 import {
   getCachedBookingVillaSettings,
+  getPublicVillaRooms,
   getPublicVillaSettings,
 } from "@/features/villa/queries";
 import {
@@ -90,13 +91,21 @@ export async function getAdminBookingList(
   let query = supabase
     .from("bookings")
     .select(
-      "id, booking_code, customer_id, guest_name, guest_whatsapp, guest_email, check_in, check_out, nights_count, guest_count, status, source, hold_expires_at, subtotal_amount, discount_amount, extra_charge_amount, total_amount, dp_amount, created_at, payments(payment_type, status, amount)",
+      "id, booking_code, customer_id, room_id, room_name_snapshot, guest_name, guest_whatsapp, guest_email, check_in, check_out, nights_count, guest_count, status, source, hold_expires_at, subtotal_amount, discount_amount, extra_charge_amount, total_amount, dp_amount, created_at, payments(payment_type, status, amount)",
       { count: "exact" }
     )
     .order("created_at", { ascending: false });
 
   if (filters.status !== "all") {
     query = query.eq("status", filters.status);
+  }
+
+  if (
+    filters.roomId &&
+    filters.roomId !== "all" &&
+    z.uuid().safeParse(filters.roomId).success
+  ) {
+    query = query.eq("room_id", filters.roomId);
   }
 
   if (filters.from && parseIsoDateStrict(filters.from)) {
@@ -175,6 +184,8 @@ export async function getAdminBookingList(
       id: row.id,
       booking_code: row.booking_code,
       customer_id: row.customer_id,
+      room_id: row.room_id,
+      room_name_snapshot: row.room_name_snapshot,
       guest_name: row.guest_name,
       guest_whatsapp: row.guest_whatsapp,
       guest_email: row.guest_email,
@@ -220,20 +231,22 @@ export async function getAdminManualBookingContext(
   const ratesFrom = addDaysIso(todayFallback, -30);
   const ratesTo = addDaysIso(todayFallback, 400);
 
-  const [cachedSettings, specialRatesRes, customersRes] = await Promise.all([
-    getPublicVillaSettings(),
-    supabase
-      .from("special_rates")
-      .select("rate_date, nightly_price, label")
-      .gte("rate_date", ratesFrom)
-      .lte("rate_date", ratesTo)
-      .order("rate_date", { ascending: true }),
-    supabase
-      .from("customers")
-      .select("id, full_name, whatsapp_number, email")
-      .order("updated_at", { ascending: false })
-      .limit(100),
-  ]);
+  const [cachedSettings, cachedRooms, specialRatesRes, customersRes] =
+    await Promise.all([
+      getPublicVillaSettings(),
+      getPublicVillaRooms(),
+      supabase
+        .from("special_rates")
+        .select("room_id, rate_date, nightly_price, label")
+        .gte("rate_date", ratesFrom)
+        .lte("rate_date", ratesTo)
+        .order("rate_date", { ascending: true }),
+      supabase
+        .from("customers")
+        .select("id, full_name, whatsapp_number, email")
+        .order("updated_at", { ascending: false })
+        .limit(100),
+    ]);
 
   if (!cachedSettings) {
     throw new Error("Pengaturan Villa belum tersedia.");
@@ -244,6 +257,7 @@ export async function getAdminManualBookingContext(
 
   const specialRates: SpecialRateInput[] = (specialRatesRes.data ?? []).map(
     (row) => ({
+      room_id: row.room_id ?? null,
       rate_date: row.rate_date,
       nightly_price: Number(row.nightly_price),
       label: row.label,
@@ -271,6 +285,7 @@ export async function getAdminManualBookingContext(
     checkInTime: cachedSettings.check_in_time,
     checkOutTime: cachedSettings.check_out_time,
     specialRates,
+    rooms: cachedRooms,
     customers,
   };
 }
@@ -297,12 +312,12 @@ export async function getAdminBookingDetail(
   const ratesFrom = addDaysIso(todayFallback, -30);
   const ratesTo = addDaysIso(todayFallback, 400);
 
-  const [bookingRes, paymentsRes, cachedSettings, specialRatesRes] =
+  const [bookingRes, paymentsRes, cachedSettings, cachedRooms, specialRatesRes] =
     await Promise.all([
       supabase
         .from("bookings")
         .select(
-          "id, booking_code, customer_id, guest_name, guest_whatsapp, guest_email, check_in, check_out, nights_count, guest_count, special_requests, status, source, hold_expires_at, price_breakdown, subtotal_amount, discount_amount, discount_reason, extra_charge_amount, extra_charge_note, total_amount, dp_percentage_snapshot, dp_amount, cancellation_reason, admin_notes, confirmed_at, completed_at, cancelled_at, created_at, updated_at, customers(address, internal_notes)"
+          "id, booking_code, customer_id, room_id, room_name_snapshot, guest_name, guest_whatsapp, guest_email, check_in, check_out, nights_count, guest_count, special_requests, status, source, hold_expires_at, price_breakdown, subtotal_amount, discount_amount, discount_reason, extra_charge_amount, extra_charge_note, total_amount, dp_percentage_snapshot, dp_amount, cancellation_reason, admin_notes, confirmed_at, completed_at, cancelled_at, created_at, updated_at, customers(address, internal_notes)"
         )
         .eq("id", bookingId)
         .maybeSingle(),
@@ -314,9 +329,10 @@ export async function getAdminBookingDetail(
         .eq("booking_id", bookingId)
         .order("created_at", { ascending: false }),
       getCachedBookingVillaSettings(),
+      getPublicVillaRooms(),
       supabase
         .from("special_rates")
-        .select("rate_date, nightly_price, label")
+        .select("room_id, rate_date, nightly_price, label")
         .gte("rate_date", ratesFrom)
         .lte("rate_date", ratesTo)
         .order("rate_date", { ascending: true }),
@@ -405,6 +421,8 @@ export async function getAdminBookingDetail(
     id: booking.id,
     booking_code: booking.booking_code,
     customer_id: booking.customer_id,
+    room_id: booking.room_id,
+    room_name_snapshot: booking.room_name_snapshot,
     guest_name: booking.guest_name,
     guest_whatsapp: booking.guest_whatsapp,
     guest_email: booking.guest_email,
@@ -456,9 +474,11 @@ export async function getAdminBookingDetail(
       bank_account_holder: cachedSettings.bank_account_holder,
     },
     special_rates: (specialRatesRes.data ?? []).map((row) => ({
+      room_id: row.room_id ?? null,
       rate_date: row.rate_date,
       nightly_price: Number(row.nightly_price),
       label: row.label,
     })),
+    rooms: cachedRooms,
   };
 }

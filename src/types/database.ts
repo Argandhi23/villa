@@ -20,6 +20,7 @@ export type Database = {
           full_name: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           full_name: string
@@ -40,27 +41,39 @@ export type Database = {
           end_date: string
           id: string
           reason: string
+          room_id: string | null
           start_date: string
         }
+        ComputedFields: never
         Insert: {
-          blocked_range?: unknown
+          blocked_range?: never
           created_at?: string
           created_by?: string | null
           end_date: string
           id?: string
           reason: string
+          room_id?: string | null
           start_date: string
         }
         Update: {
-          blocked_range?: unknown
+          blocked_range?: never
           created_at?: string
           created_by?: string | null
           end_date?: string
           id?: string
           reason?: string
+          room_id?: string | null
           start_date?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "blocked_dates_room_id_fkey"
+            columns: ["room_id"]
+            isOneToOne: false
+            referencedRelation: "rooms"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       bookings: {
         Row: {
@@ -87,8 +100,10 @@ export type Database = {
           hold_expires_at: string | null
           id: string
           nights_count: number
-          price_breakdown: Json
+          price_breakdown: NonNullable<Json>
           requester_ip_hash: string | null
+          room_id: string
+          room_name_snapshot: string
           source: string
           special_requests: string | null
           status: Database["public"]["Enums"]["booking_status"]
@@ -97,6 +112,7 @@ export type Database = {
           total_amount: number | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           admin_notes?: string | null
           booking_code: string
@@ -121,14 +137,16 @@ export type Database = {
           hold_expires_at?: string | null
           id?: string
           nights_count: number
-          price_breakdown?: Json
+          price_breakdown?: NonNullable<Json>
           requester_ip_hash?: string | null
+          room_id: string
+          room_name_snapshot?: string
           source?: string
           special_requests?: string | null
           status?: Database["public"]["Enums"]["booking_status"]
-          stay_range?: unknown
+          stay_range?: never
           subtotal_amount: number
-          total_amount?: number | null
+          total_amount?: never
           updated_at?: string
         }
         Update: {
@@ -155,14 +173,16 @@ export type Database = {
           hold_expires_at?: string | null
           id?: string
           nights_count?: number
-          price_breakdown?: Json
+          price_breakdown?: NonNullable<Json>
           requester_ip_hash?: string | null
+          room_id?: string
+          room_name_snapshot?: string
           source?: string
           special_requests?: string | null
           status?: Database["public"]["Enums"]["booking_status"]
-          stay_range?: unknown
+          stay_range?: never
           subtotal_amount?: number
-          total_amount?: number | null
+          total_amount?: never
           updated_at?: string
         }
         Relationships: [
@@ -171,6 +191,13 @@ export type Database = {
             columns: ["customer_id"]
             isOneToOne: false
             referencedRelation: "customers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "bookings_room_id_fkey"
+            columns: ["room_id"]
+            isOneToOne: false
+            referencedRelation: "rooms"
             referencedColumns: ["id"]
           },
         ]
@@ -186,6 +213,7 @@ export type Database = {
           updated_at: string
           whatsapp_number: string
         }
+        ComputedFields: never
         Insert: {
           address?: string | null
           created_at?: string
@@ -226,6 +254,7 @@ export type Database = {
           verified_at: string | null
           verified_by: string | null
         }
+        ComputedFields: never
         Insert: {
           admin_notes?: string | null
           amount: number
@@ -277,6 +306,7 @@ export type Database = {
           created_at: string
           id: number
         }
+        ComputedFields: never
         Insert: {
           action_key: string
           actor_hash: string
@@ -291,29 +321,96 @@ export type Database = {
         }
         Relationships: []
       }
+      rooms: {
+        Row: {
+          bed_type: string
+          created_at: string
+          description: string
+          highlights: string[]
+          id: string
+          is_active: boolean
+          max_guests: number
+          name: string
+          short_description: string
+          slug: string
+          sort_order: number
+          updated_at: string
+          weekday_price: number
+          weekend_price: number
+        }
+        ComputedFields: never
+        Insert: {
+          bed_type?: string
+          created_at?: string
+          description: string
+          highlights?: string[]
+          id?: string
+          is_active?: boolean
+          max_guests?: number
+          name: string
+          short_description: string
+          slug: string
+          sort_order?: number
+          updated_at?: string
+          weekday_price: number
+          weekend_price: number
+        }
+        Update: {
+          bed_type?: string
+          created_at?: string
+          description?: string
+          highlights?: string[]
+          id?: string
+          is_active?: boolean
+          max_guests?: number
+          name?: string
+          short_description?: string
+          slug?: string
+          sort_order?: number
+          updated_at?: string
+          weekday_price?: number
+          weekend_price?: number
+        }
+        Relationships: []
+      }
       special_rates: {
         Row: {
           created_at: string
+          id: string
           label: string
           nightly_price: number
           rate_date: string
+          room_id: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
+          id?: string
           label: string
           nightly_price: number
           rate_date: string
+          room_id?: string | null
           updated_at?: string
         }
         Update: {
           created_at?: string
+          id?: string
           label?: string
           nightly_price?: number
           rate_date?: string
+          room_id?: string | null
           updated_at?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "special_rates_room_id_fkey"
+            columns: ["room_id"]
+            isOneToOne: false
+            referencedRelation: "rooms"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       villa_facilities: {
         Row: {
@@ -327,6 +424,7 @@ export type Database = {
           sort_order: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           description?: string | null
@@ -359,9 +457,11 @@ export type Database = {
           created_at: string
           id: string
           is_cover: boolean
+          room_id: string | null
           sort_order: number
           storage_path: string
         }
+        ComputedFields: never
         Insert: {
           alt_text: string
           caption?: string | null
@@ -369,6 +469,7 @@ export type Database = {
           created_at?: string
           id?: string
           is_cover?: boolean
+          room_id?: string | null
           sort_order?: number
           storage_path: string
         }
@@ -379,10 +480,19 @@ export type Database = {
           created_at?: string
           id?: string
           is_cover?: boolean
+          room_id?: string | null
           sort_order?: number
           storage_path?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "villa_gallery_room_id_fkey"
+            columns: ["room_id"]
+            isOneToOne: false
+            referencedRelation: "rooms"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       villa_settings: {
         Row: {
@@ -416,6 +526,7 @@ export type Database = {
           weekend_price: number
           whatsapp_number: string
         }
+        ComputedFields: never
         Insert: {
           address: string
           bank_account_holder: string
@@ -503,6 +614,7 @@ export type Database = {
           p_initial_payment_method?: string
           p_initial_payment_type?: Database["public"]["Enums"]["payment_type"]
           p_initial_status?: Database["public"]["Enums"]["booking_status"]
+          p_room_id?: string
           p_special_requests?: string
         }
         Returns: {
@@ -518,19 +630,27 @@ export type Database = {
           id: string
           initial_payment_id: string
           nights_count: number
+          room_id: string
+          room_name_snapshot: string
           status: Database["public"]["Enums"]["booking_status"]
           subtotal_amount: number
           total_amount: number
         }[]
       }
       create_blocked_date: {
-        Args: { p_end_date: string; p_reason: string; p_start_date: string }
+        Args: {
+          p_end_date: string
+          p_reason: string
+          p_room_id?: string
+          p_start_date: string
+        }
         Returns: {
           created_at: string
           created_by: string
           end_date: string
           id: string
           reason: string
+          room_id: string
           start_date: string
         }[]
       }
@@ -543,6 +663,7 @@ export type Database = {
           p_guest_name: string
           p_guest_whatsapp: string
           p_requester_ip_hash?: string
+          p_room_id?: string
           p_special_requests?: string
         }
         Returns: {
@@ -560,6 +681,8 @@ export type Database = {
           id: string
           nights_count: number
           price_breakdown: Json
+          room_id: string
+          room_name_snapshot: string
           status: Database["public"]["Enums"]["booking_status"]
           subtotal_amount: number
           total_amount: number
@@ -583,6 +706,14 @@ export type Database = {
           waiting_payment_or_confirmation_count: number
         }[]
       }
+      get_all_rooms_public_availability: {
+        Args: { p_from: string; p_to: string }
+        Returns: {
+          reason_type: string
+          room_id: string
+          unavailable_date: string
+        }[]
+      }
       get_financial_report: {
         Args: { p_end: string; p_start: string }
         Returns: {
@@ -600,7 +731,7 @@ export type Database = {
         }[]
       }
       get_public_availability: {
-        Args: { p_from: string; p_to: string }
+        Args: { p_from: string; p_room_id?: string; p_to: string }
         Returns: {
           reason_type: string
           unavailable_date: string
@@ -643,6 +774,7 @@ export type Database = {
           p_booking_id: string
           p_new_check_in: string
           p_new_check_out: string
+          p_new_room_id?: string
           p_reason?: string
           p_recalculate_price?: boolean
         }
@@ -658,6 +790,8 @@ export type Database = {
           nights_count: number
           overpaid_amount: number
           remaining_amount: number
+          room_id: string
+          room_name_snapshot: string
           subtotal_amount: number
           total_amount: number
         }[]
@@ -848,4 +982,3 @@ export const Constants = {
     },
   },
 } as const
-

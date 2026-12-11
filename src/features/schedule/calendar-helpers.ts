@@ -187,11 +187,23 @@ export function buildScheduleMonthDays(params: {
   bookings: readonly ScheduleActiveBooking[];
   blockedDates: readonly ScheduleBlockedDate[];
   specialRates: readonly ScheduleSpecialRate[];
+  selectedRoomId?: string | null;
 }): Array<ScheduleDayDetail | null> {
   const cells = buildMonthGrid(params.yearMonth);
   const specialRateMap = new Map<string, ScheduleSpecialRate>();
+  // Prioritas: tarif khusus per kamar menimpa tarif khusus global (room_id === null)
   for (const sr of params.specialRates) {
-    specialRateMap.set(sr.rate_date, sr);
+    if (sr.room_id === null) {
+      specialRateMap.set(sr.rate_date, sr);
+    }
+  }
+  for (const sr of params.specialRates) {
+    if (
+      sr.room_id !== null &&
+      (!params.selectedRoomId || sr.room_id === params.selectedRoomId)
+    ) {
+      specialRateMap.set(sr.rate_date, sr);
+    }
   }
 
   return cells.map((cell) => {

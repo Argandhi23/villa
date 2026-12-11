@@ -47,6 +47,7 @@ export const GALLERY_CATEGORY_VALUES = [
 
 export const ADMIN_SETTINGS_TABS: readonly AdminSettingsTab[] = [
   "identitas",
+  "kamar",
   "tarif",
   "fasilitas",
   "galeri",
@@ -100,6 +101,7 @@ export const FACILITY_ICON_KEYS = [
   "lock",
   "key-round",
   "home",
+  "sparkles",
   "check",
 ] as const satisfies readonly FacilityIconKey[];
 
@@ -130,6 +132,7 @@ export const FACILITY_ICON_OPTIONS: readonly FacilityIconOption[] = [
   { key: "lock", label: "Privasi Terjaga" },
   { key: "key-round", label: "Akses Mandiri" },
   { key: "home", label: "Unit Villa Utuh" },
+  { key: "sparkles", label: "Interior & Meja Rias" },
   { key: "check", label: "Fasilitas Umum" },
 ] as const;
 
@@ -241,6 +244,101 @@ export const adminVillaIdentitySchema = z.object({
 });
 
 export type AdminVillaIdentityInput = z.input<typeof adminVillaIdentitySchema>;
+
+// ============================================================================
+// Tab 1b: Tipe Kamar & Tarif (CRUD)
+// ============================================================================
+
+const roomSlugPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+
+export function slugifyRoomName(name: string): string {
+  return name
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9\s-]/g, "")
+    .replace(/\s+/g, "-")
+    .replace(/-+/g, "-")
+    .replace(/^-|-$/g, "")
+    .slice(0, 80);
+}
+
+const roomBaseFields = {
+  name: z
+    .string()
+    .trim()
+    .min(2, "Nama tipe kamar wajib diisi minimal 2 karakter.")
+    .max(100, "Nama tipe kamar maksimal 100 karakter."),
+  slug: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .min(2, "Slug kamar wajib diisi minimal 2 karakter.")
+    .max(80, "Slug kamar maksimal 80 karakter.")
+    .regex(
+      roomSlugPattern,
+      "Slug kamar hanya boleh berisi huruf kecil, angka, dan tanda hubung (contoh: kamar-standard)."
+    ),
+  shortDescription: z
+    .string()
+    .trim()
+    .min(5, "Ringkasan kamar wajib diisi minimal 5 karakter.")
+    .max(280, "Ringkasan kamar maksimal 280 karakter."),
+  description: z
+    .string()
+    .trim()
+    .min(10, "Deskripsi lengkap kamar wajib diisi minimal 10 karakter.")
+    .max(2000, "Deskripsi lengkap kamar maksimal 2000 karakter."),
+  weekdayPrice: z.coerce
+    .number({ message: "Tarif hari biasa harus berupa angka." })
+    .int("Tarif hari biasa harus berupa bilangan bulat Rupiah.")
+    .min(0, "Tarif hari biasa tidak boleh negatif.")
+    .max(1_000_000_000, "Tarif hari biasa melebihi batas wajar."),
+  weekendPrice: z.coerce
+    .number({ message: "Tarif akhir pekan harus berupa angka." })
+    .int("Tarif akhir pekan harus berupa bilangan bulat Rupiah.")
+    .min(0, "Tarif akhir pekan tidak boleh negatif.")
+    .max(1_000_000_000, "Tarif akhir pekan melebihi batas wajar."),
+  maxGuests: z.coerce
+    .number({ message: "Kapasitas tamu harus berupa angka." })
+    .int("Kapasitas tamu harus berupa bilangan bulat.")
+    .min(1, "Kapasitas tamu minimal 1 orang.")
+    .max(20, "Kapasitas tamu maksimal 20 orang."),
+  bedType: z
+    .string()
+    .trim()
+    .min(2, "Tipe tempat tidur wajib diisi.")
+    .max(80, "Tipe tempat tidur maksimal 80 karakter."),
+  highlights: z
+    .array(z.string().trim().min(1).max(80))
+    .max(8, "Maksimal 8 poin keunggulan kamar.")
+    .default([]),
+  sortOrder: z.coerce
+    .number({ message: "Urutan tampilan harus berupa angka." })
+    .int("Urutan tampilan harus berupa bilangan bulat.")
+    .min(0, "Urutan tampilan tidak boleh negatif.")
+    .max(999, "Urutan tampilan maksimal 999."),
+  isActive: z.boolean().default(true),
+};
+
+export const adminRoomCreateSchema = z.object(roomBaseFields);
+export type AdminRoomCreateInput = z.input<typeof adminRoomCreateSchema>;
+
+export const adminRoomUpdateSchema = z.object({
+  id: z.uuid("ID tipe kamar tidak valid."),
+  ...roomBaseFields,
+});
+export type AdminRoomUpdateInput = z.input<typeof adminRoomUpdateSchema>;
+
+export const adminRoomToggleSchema = z.object({
+  roomId: z.uuid("ID tipe kamar tidak valid."),
+  isActive: z.boolean(),
+});
+export type AdminRoomToggleInput = z.input<typeof adminRoomToggleSchema>;
+
+export const adminRoomDeleteSchema = z.object({
+  roomId: z.uuid("ID tipe kamar tidak valid."),
+});
+export type AdminRoomDeleteInput = z.input<typeof adminRoomDeleteSchema>;
 
 // ============================================================================
 // Tab 2: Tarif & Kebijakan
@@ -525,6 +623,15 @@ export const adminGalleryUploadFieldsSchema = z.object({
     .max(240, "Keterangan foto maksimal 240 karakter.")
     .optional()
     .default(""),
+  roomId: z
+    .string()
+    .trim()
+    .optional()
+    .default("")
+    .refine(
+      (value) => value === "" || z.uuid().safeParse(value).success,
+      "Pilihan tipe kamar tidak valid."
+    ),
   isCover: z.boolean().default(false),
 });
 
@@ -548,6 +655,15 @@ export const adminGalleryUpdateMetaSchema = z.object({
     .max(240, "Keterangan foto maksimal 240 karakter.")
     .optional()
     .default(""),
+  roomId: z
+    .string()
+    .trim()
+    .optional()
+    .default("")
+    .refine(
+      (value) => value === "" || z.uuid().safeParse(value).success,
+      "Pilihan tipe kamar tidak valid."
+    ),
 });
 
 export type AdminGalleryUpdateMetaInput = z.input<

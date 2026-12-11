@@ -26,7 +26,7 @@ interface PublicFooterProps {
 }
 
 export function PublicFooter({ settings }: PublicFooterProps) {
-  const villaName = settings?.name ?? "Villa";
+  const villaName = settings?.name ?? "Villa Pondok Rumi";
   const mapsUrl = sanitizeExternalUrl(settings?.maps_url);
   const whatsappUrl = settings
     ? buildGeneralInquiryWhatsAppUrl(settings.whatsapp_number, settings.name)
@@ -210,8 +210,8 @@ export function PublicFooter({ settings }: PublicFooterProps) {
               Reservasi Langsung
             </h2>
             <p className="text-sm leading-relaxed text-muted-foreground">
-              Pesan langsung satu unit villa utuh tanpa perantara dengan rincian
-              tarif transparan per malam.
+              Pilih tipe kamar favorit Anda dan pesan langsung tanpa perantara
+              dengan rincian tarif transparan per malam.
             </p>
             <div className="mt-1 flex flex-col gap-2">
               <Button
@@ -242,7 +242,7 @@ export function PublicFooter({ settings }: PublicFooterProps) {
           <p className="tabular-nums">
             &copy; {currentYear} {villaName}. Seluruh hak cipta dilindungi.
           </p>
-          <p>Sewa eksklusif satu unit villa utuh.</p>
+          <p>Pemesanan langsung dengan ketersediaan real-time per tipe kamar.</p>
         </div>
       </div>
     </footer>

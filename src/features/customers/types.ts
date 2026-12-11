@@ -33,6 +33,7 @@ export interface AdminCustomerListResult {
 export interface AdminCustomerBookingHistoryItem {
   id: string;
   booking_code: string;
+  room_name_snapshot: string;
   check_in: string;
   check_out: string;
   nights_count: number;

@@ -60,7 +60,10 @@ import {
   uploadVillaGalleryPhotoAction,
 } from "@/features/villa/admin-actions";
 import { MAX_GALLERY_IMAGE_SIZE_BYTES } from "@/features/villa/admin-schemas";
-import type { AdminVillaGalleryItem } from "@/features/villa/admin-types";
+import type {
+  AdminVillaGalleryItem,
+  AdminVillaRoom,
+} from "@/features/villa/admin-types";
 import type { GalleryCategory } from "@/features/villa/types";
 import {
   GALLERY_CATEGORY_LABELS,
@@ -69,11 +72,15 @@ import {
 } from "@/features/villa/villa-utils";
 import { formatNumberId } from "@/lib/format";
 
+const UNASSIGNED_ROOM_VALUE = "__none__";
+
 interface AdminGalleryTabProps {
   gallery: AdminVillaGalleryItem[];
+  rooms?: AdminVillaRoom[];
 }
 
-export function AdminGalleryTab({ gallery }: AdminGalleryTabProps) {
+export function AdminGalleryTab({ gallery, rooms = [] }: AdminGalleryTabProps) {
+  const roomNameById = new Map(rooms.map((room) => [room.id, room.name]));
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [prevServerGallery, setPrevServerGallery] = useState(gallery);
   const [localGallery, setLocalGallery] =
@@ -92,7 +99,10 @@ export function AdminGalleryTab({ gallery }: AdminGalleryTabProps) {
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [uploadCategory, setUploadCategory] =
-    useState<GalleryCategory>("exterior");
+    useState<GalleryCategory>("bedroom");
+  const [uploadRoomId, setUploadRoomId] = useState<string>(
+    rooms[0]?.id ?? UNASSIGNED_ROOM_VALUE
+  );
   const [uploadAltText, setUploadAltText] = useState("");
   const [uploadCaption, setUploadCaption] = useState("");
   const [uploadIsCover, setUploadIsCover] = useState(localGallery.length === 0);
@@ -106,6 +116,7 @@ export function AdminGalleryTab({ gallery }: AdminGalleryTabProps) {
   const [editingPhoto, setEditingPhoto] =
     useState<AdminVillaGalleryItem | null>(null);
   const [editCategory, setEditCategory] = useState<GalleryCategory>("other");
+  const [editRoomId, setEditRoomId] = useState<string>(UNASSIGNED_ROOM_VALUE);
   const [editAltText, setEditAltText] = useState("");
   const [editCaption, setEditCaption] = useState("");
   const [isSavingEdit, setIsSavingEdit] = useState(false);
@@ -203,6 +214,10 @@ export function AdminGalleryTab({ gallery }: AdminGalleryTabProps) {
     const formData = new FormData();
     formData.set("photoFile", selectedFile);
     formData.set("category", uploadCategory);
+    formData.set(
+      "roomId",
+      uploadRoomId === UNASSIGNED_ROOM_VALUE ? "" : uploadRoomId
+    );
     formData.set("altText", uploadAltText);
     formData.set("caption", uploadCaption);
     formData.set("isCover", uploadIsCover ? "true" : "false");
@@ -239,6 +254,7 @@ export function AdminGalleryTab({ gallery }: AdminGalleryTabProps) {
   function openEditDialog(photo: AdminVillaGalleryItem) {
     setEditingPhoto(photo);
     setEditCategory(photo.category);
+    setEditRoomId(photo.room_id ?? UNASSIGNED_ROOM_VALUE);
     setEditAltText(photo.alt_text);
     setEditCaption(photo.caption ?? "");
     setEditError(null);
@@ -260,6 +276,7 @@ export function AdminGalleryTab({ gallery }: AdminGalleryTabProps) {
     const result = await updateVillaGalleryPhotoAction({
       photoId: editingPhoto.id,
       category: editCategory,
+      roomId: editRoomId === UNASSIGNED_ROOM_VALUE ? "" : editRoomId,
       altText: editAltText,
       caption: editCaption,
     });
@@ -537,6 +554,45 @@ export function AdminGalleryTab({ gallery }: AdminGalleryTabProps) {
                       ) : null}
                     </Field>
 
+                    {rooms.length > 0 ? (
+                      <Field>
+                        <FieldLabel htmlFor="gallery-upload-room">
+                          Tipe Kamar Terkait
+                        </FieldLabel>
+                        <Select
+                          value={uploadRoomId}
+                          onValueChange={(value) => {
+                            if (value) setUploadRoomId(value);
+                          }}
+                          disabled={isUploading}
+                        >
+                          <SelectTrigger
+                            id="gallery-upload-room"
+                            className="w-full"
+                          >
+                            <SelectValue>
+                              {uploadRoomId === UNASSIGNED_ROOM_VALUE
+                                ? "Area Umum / Semua Kamar"
+                                : (roomNameById.get(uploadRoomId) ??
+                                  "Pilih tipe kamar")}
+                            </SelectValue>
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectGroup>
+                              <SelectItem value={UNASSIGNED_ROOM_VALUE}>
+                                Area Umum / Semua Kamar
+                              </SelectItem>
+                              {rooms.map((room) => (
+                                <SelectItem key={room.id} value={room.id}>
+                                  {room.name}
+                                </SelectItem>
+                              ))}
+                            </SelectGroup>
+                          </SelectContent>
+                        </Select>
+                      </Field>
+                    ) : null}
+
                     <Field
                       data-invalid={
                         Boolean(uploadFieldErrors.altText) || undefined
@@ -550,7 +606,7 @@ export function AdminGalleryTab({ gallery }: AdminGalleryTabProps) {
                         name="altText"
                         value={uploadAltText}
                         onChange={(e) => setUploadAltText(e.target.value)}
-                        placeholder="Contoh: Kolam renang privat menghadap taman tropis"
+                        placeholder="Contoh: Kamar Premier View dengan balkon menghadap danau"
                         disabled={isUploading}
                         aria-invalid={
                           Boolean(uploadFieldErrors.altText) || undefined
@@ -691,6 +747,11 @@ export function AdminGalleryTab({ gallery }: AdminGalleryTabProps) {
                         <Badge variant="outline" className="tabular-nums">
                           #{photo.sort_order}
                         </Badge>
+                        {photo.room_id && roomNameById.has(photo.room_id) ? (
+                          <Badge variant="info">
+                            {roomNameById.get(photo.room_id)}
+                          </Badge>
+                        ) : null}
                         <Badge variant="secondary">
                           {getGalleryCategoryLabel(photo.category)}
                         </Badge>
@@ -861,6 +922,41 @@ export function AdminGalleryTab({ gallery }: AdminGalleryTabProps) {
                   <FieldError>{editFieldErrors.category[0]}</FieldError>
                 ) : null}
               </Field>
+
+              {rooms.length > 0 ? (
+                <Field>
+                  <FieldLabel htmlFor="gallery-edit-room">
+                    Tipe Kamar Terkait
+                  </FieldLabel>
+                  <Select
+                    value={editRoomId}
+                    onValueChange={(value) => {
+                      if (value) setEditRoomId(value);
+                    }}
+                    disabled={isSavingEdit}
+                  >
+                    <SelectTrigger id="gallery-edit-room" className="w-full">
+                      <SelectValue>
+                        {editRoomId === UNASSIGNED_ROOM_VALUE
+                          ? "Area Umum / Semua Kamar"
+                          : (roomNameById.get(editRoomId) ?? "Pilih tipe kamar")}
+                      </SelectValue>
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectGroup>
+                        <SelectItem value={UNASSIGNED_ROOM_VALUE}>
+                          Area Umum / Semua Kamar
+                        </SelectItem>
+                        {rooms.map((room) => (
+                          <SelectItem key={room.id} value={room.id}>
+                            {room.name}
+                          </SelectItem>
+                        ))}
+                      </SelectGroup>
+                    </SelectContent>
+                  </Select>
+                </Field>
+              ) : null}
 
               <Field
                 data-invalid={Boolean(editFieldErrors.altText) || undefined}

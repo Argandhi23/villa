@@ -15,6 +15,7 @@ export interface AdminPaymentLedgerItem {
   id: string;
   booking_id: string;
   booking_code: string;
+  room_name_snapshot: string;
   guest_name: string;
   guest_whatsapp: string;
   booking_status: BookingStatus;
@@ -61,6 +62,7 @@ export interface AdminPaymentLedgerResult {
 export interface AdminBookingPickerOption {
   id: string;
   booking_code: string;
+  room_name_snapshot: string;
   guest_name: string;
   guest_whatsapp: string;
   check_in: string;

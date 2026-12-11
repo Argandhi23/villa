@@ -33,6 +33,7 @@ export interface FinancialReportSummary {
 export interface ReportBookingRow {
   id: string;
   booking_code: string;
+  room_name_snapshot?: string;
   guest_name: string;
   guest_whatsapp: string;
   check_in: string;

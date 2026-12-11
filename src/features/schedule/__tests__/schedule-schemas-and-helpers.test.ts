@@ -158,6 +158,8 @@ describe("Schedule calendar helpers", () => {
       [
         "2026-12-25",
         {
+          id: VALID_UUID,
+          room_id: null,
           rate_date: "2026-12-25",
           nightly_price: 3500000,
           label: "Peak Season Natal",
@@ -217,6 +219,8 @@ describe("Schedule calendar helpers", () => {
       id: VALID_UUID,
       booking_code: "VPR-2612-ABCD",
       customer_id: VALID_UUID,
+      room_id: VALID_UUID,
+      room_name_snapshot: "Kamar Standard",
       guest_name: "Budi Santoso Pratama",
       guest_whatsapp: "6281234567890",
       check_in: "2026-12-10",
@@ -240,6 +244,7 @@ describe("Schedule calendar helpers", () => {
 
     const blocked: ScheduleBlockedDate = {
       id: VALID_UUID,
+      room_id: null,
       start_date: "2026-12-15",
       end_date: "2026-12-17",
       nights_count: 2,
@@ -248,6 +253,8 @@ describe("Schedule calendar helpers", () => {
     };
 
     const special: ScheduleSpecialRate = {
+      id: VALID_UUID,
+      room_id: null,
       rate_date: "2026-12-11",
       nightly_price: 3000000,
       label: "Long Weekend",

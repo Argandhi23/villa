@@ -38,6 +38,7 @@ import type {
   ScheduleBlockedDate,
   ScheduleSpecialRate,
 } from "@/features/schedule/types";
+import type { PublicVillaRoom } from "@/features/villa/types";
 import {
   formatDateId,
   formatNumberId,
@@ -46,6 +47,7 @@ import {
 
 interface ScheduleListsSectionProps {
   todayIso: string;
+  rooms?: PublicVillaRoom[];
   blockedDates: ScheduleBlockedDate[];
   specialRates: ScheduleSpecialRate[];
   onOpenNewBlock: () => void;
@@ -55,12 +57,17 @@ interface ScheduleListsSectionProps {
 
 export function ScheduleListsSection({
   todayIso,
+  rooms = [],
   blockedDates,
   specialRates,
   onOpenNewBlock,
   onOpenNewSpecialRate,
   onEditSpecialRate,
 }: ScheduleListsSectionProps) {
+  const roomNameById = useMemo(
+    () => new Map(rooms.map((r) => [r.id, r.name])),
+    [rooms]
+  );
   const [prevBlockedDates, setPrevBlockedDates] = useState(blockedDates);
   const [localBlockedDates, setLocalBlockedDates] = useState(blockedDates);
   if (blockedDates !== prevBlockedDates) {
@@ -125,9 +132,11 @@ export function ScheduleListsSection({
     setDeleteError(null);
     setIsDeleting(true);
 
-    const targetRateDate = confirmRateDelete.rate_date;
+    const targetId = confirmRateDelete.id;
     const result = await deleteSpecialRateAction({
-      rateDate: targetRateDate,
+      id: targetId,
+      rateDate: confirmRateDelete.rate_date,
+      roomId: confirmRateDelete.room_id ?? "",
     });
     if (!result.ok) {
       setDeleteError(result.message);
@@ -135,9 +144,7 @@ export function ScheduleListsSection({
       return;
     }
 
-    setLocalSpecialRates((prev) =>
-      prev.filter((item) => item.rate_date !== targetRateDate)
-    );
+    setLocalSpecialRates((prev) => prev.filter((item) => item.id !== targetId));
     setIsDeleting(false);
     setConfirmRateDelete(null);
   }
@@ -213,6 +220,11 @@ export function ScheduleListsSection({
                           </span>
                           <Badge variant="neutral" className="tabular-nums">
                             {item.nights_count} malam
+                          </Badge>
+                          <Badge variant="info">
+                            {item.room_id
+                              ? (roomNameById.get(item.room_id) ?? "Kamar")
+                              : "Semua Kamar"}
                           </Badge>
                           {isOngoing ? (
                             <Badge variant="pending">Sedang Berlangsung</Badge>
@@ -305,7 +317,7 @@ export function ScheduleListsSection({
 
                   return (
                     <li
-                      key={rate.rate_date}
+                      key={rate.id}
                       data-testid="special-rate-row"
                       className="flex flex-col justify-between gap-3 px-5 py-3.5 sm:flex-row sm:items-center"
                     >
@@ -317,6 +329,11 @@ export function ScheduleListsSection({
                               shortMonth: true,
                             })}
                           </span>
+                          <Badge variant="info">
+                            {rate.room_id
+                              ? (roomNameById.get(rate.room_id) ?? "Kamar")
+                              : "Semua Kamar"}
+                          </Badge>
                           {isPast ? (
                             <Badge variant="outline">Berlalu</Badge>
                           ) : (

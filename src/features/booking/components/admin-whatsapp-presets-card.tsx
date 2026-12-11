@@ -96,6 +96,7 @@ export function AdminWhatsAppPresetsCard({
     const confirmedParams = {
       guestWhatsapp: booking.guest_whatsapp,
       guestName: booking.guest_name,
+      roomName: booking.room_name_snapshot,
       bookingCode: booking.booking_code,
       checkIn: booking.check_in,
       checkOut: booking.check_out,
@@ -109,6 +110,7 @@ export function AdminWhatsAppPresetsCard({
     const checkInParams = {
       guestWhatsapp: booking.guest_whatsapp,
       guestName: booking.guest_name,
+      roomName: booking.room_name_snapshot,
       bookingCode: booking.booking_code,
       checkIn: booking.check_in,
       checkInTime: booking.villa.check_in_time,
@@ -187,6 +189,7 @@ export function AdminWhatsAppPresetsCard({
     booking.guest_name,
     booking.guest_whatsapp,
     booking.payment_summary.remaining_amount,
+    booking.room_name_snapshot,
     booking.site_url,
     booking.status,
     booking.villa.address,

@@ -1,7 +1,10 @@
-import { getPublicVillaSettings } from "@/features/villa/queries";
+import {
+  getPublicVillaRooms,
+  getPublicVillaSettings,
+} from "@/features/villa/queries";
 import {
   buildGeneralInquiryWhatsAppUrl,
-  getStartingNightlyPrice,
+  getStartingRoomPrice,
 } from "@/features/villa/villa-utils";
 import { FloatingConciergeDock } from "@/features/villa/components/floating-concierge-dock";
 import { MobileStickyBookingBar } from "@/features/villa/components/mobile-sticky-booking-bar";
@@ -13,12 +16,18 @@ export default async function PublicLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const settings = await getPublicVillaSettings();
-  const villaName = settings?.name ?? "Villa";
+  const [settings, rooms] = await Promise.all([
+    getPublicVillaSettings(),
+    getPublicVillaRooms(),
+  ]);
+  const villaName = settings?.name ?? "Villa Pondok Rumi";
   const whatsappUrl = settings
     ? buildGeneralInquiryWhatsAppUrl(settings.whatsapp_number, settings.name)
     : null;
-  const startingPrice = settings ? getStartingNightlyPrice(settings) : null;
+  const startingPrice =
+    rooms.length > 0 || settings
+      ? getStartingRoomPrice(rooms, settings)
+      : null;
 
   return (
     <div className="bg-villa-pattern flex min-h-screen flex-col text-foreground">

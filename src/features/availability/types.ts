@@ -1,4 +1,8 @@
 import type { SpecialRateInput } from "@/lib/pricing";
+import type {
+  PublicVillaGalleryItem,
+  PublicVillaRoom,
+} from "@/features/villa/types";
 
 export type UnavailableReason = "booked" | "blocked";
 
@@ -8,6 +12,7 @@ export interface UnavailableDateEntry {
 }
 
 export interface PublicSpecialRate extends SpecialRateInput {
+  room_id: string | null;
   rate_date: string;
   nightly_price: number;
   label: string;
@@ -55,6 +60,9 @@ export interface PublicAvailabilityData {
 
 export interface BookingPageInitialData extends PublicAvailabilityData {
   settings: PublicVillaBookingSettings;
+  rooms: PublicVillaRoom[];
+  gallery: PublicVillaGalleryItem[];
+  unavailableByRoomId: Record<string, UnavailableDateEntry[]>;
   coverPhoto: VillaCoverPhoto | null;
 }
 

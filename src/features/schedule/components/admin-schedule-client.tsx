@@ -8,6 +8,7 @@ import { cn } from "cn";
 import {
   ArrowRightIcon,
   BanIcon,
+  BedDoubleIcon,
   CalendarDaysIcon,
   ChevronLeftIcon,
   ChevronRightIcon,
@@ -121,19 +122,64 @@ export function AdminScheduleClient({ data }: AdminScheduleClientProps) {
   const isCurrentMonth =
     currentYm.year === todayYm.year && currentYm.month === todayYm.month;
 
+  const [selectedRoomId, setSelectedRoomId] = useState<string>(
+    data.rooms[0]?.id ?? ""
+  );
+  const selectedRoom = useMemo(
+    () =>
+      data.rooms.find((room) => room.id === selectedRoomId) ??
+      data.rooms[0] ??
+      null,
+    [data.rooms, selectedRoomId]
+  );
+
+  const activeWeekdayPrice =
+    selectedRoom?.weekday_price ?? data.villa.weekday_price;
+  const activeWeekendPrice =
+    selectedRoom?.weekend_price ?? data.villa.weekend_price;
+
+  const filteredMonthBookings = useMemo(
+    () =>
+      selectedRoom
+        ? data.monthBookings.filter((b) => b.room_id === selectedRoom.id)
+        : data.monthBookings,
+    [data.monthBookings, selectedRoom]
+  );
+
+  const filteredBlockedDates = useMemo(
+    () =>
+      selectedRoom
+        ? data.blockedDates.filter(
+            (bd) => bd.room_id === null || bd.room_id === selectedRoom.id
+          )
+        : data.blockedDates,
+    [data.blockedDates, selectedRoom]
+  );
+
   const monthCells = useMemo(
     () =>
       buildScheduleMonthDays({
         yearMonth: currentYm,
         todayIso: data.todayIso,
-        weekdayPrice: data.villa.weekday_price,
-        weekendPrice: data.villa.weekend_price,
+        weekdayPrice: activeWeekdayPrice,
+        weekendPrice: activeWeekendPrice,
         weekendNights: data.villa.weekend_nights,
-        bookings: data.monthBookings,
-        blockedDates: data.blockedDates,
+        bookings: filteredMonthBookings,
+        blockedDates: filteredBlockedDates,
         specialRates: data.specialRates,
+        selectedRoomId: selectedRoom?.id ?? null,
       }),
-    [currentYm, data]
+    [
+      activeWeekdayPrice,
+      activeWeekendPrice,
+      currentYm,
+      data.specialRates,
+      data.todayIso,
+      data.villa.weekend_nights,
+      filteredBlockedDates,
+      filteredMonthBookings,
+      selectedRoom,
+    ]
   );
 
   // Mobile selected day (default today if in month, else first day of month)
@@ -179,11 +225,13 @@ export function AdminScheduleClient({ data }: AdminScheduleClientProps) {
     endDate?: string;
     price?: number;
     label?: string;
+    roomId?: string | null;
     editingExisting: boolean;
   }>({
     open: false,
     key: 0,
     startDate: data.todayIso,
+    roomId: data.rooms[0]?.id ?? null,
     editingExisting: false,
   });
 
@@ -228,6 +276,7 @@ export function AdminScheduleClient({ data }: AdminScheduleClientProps) {
       endDate: start,
       price: existing ? existing.nightly_price : undefined,
       label: existing ? existing.label : "",
+      roomId: existing ? existing.room_id : (selectedRoom?.id ?? null),
       editingExisting: Boolean(existing),
     }));
   }
@@ -259,18 +308,46 @@ export function AdminScheduleClient({ data }: AdminScheduleClientProps) {
       <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-end">
         <div className="flex flex-col gap-1">
           <h1 className="text-2xl font-semibold tracking-tight text-foreground">
-            Manajemen Jadwal Villa
+            Manajemen Jadwal Kamar
           </h1>
           <p className="text-sm text-muted-foreground tabular-nums">
-            Tarif reguler: Hari Biasa{" "}
-            <span className="font-medium text-foreground">
-              {formatRupiah(data.villa.weekday_price)}
-            </span>{" "}
-            &bull; Akhir Pekan (
-            {formatWeekendNightsLabel(data.villa.weekend_nights)}){" "}
-            <span className="font-medium text-foreground">
-              {formatRupiah(data.villa.weekend_price)}
-            </span>
+            {selectedRoom ? (
+              <>
+                <span className="font-semibold text-foreground">
+                  {selectedRoom.name}
+                </span>{" "}
+                &bull; Tarif reguler:{" "}
+                {activeWeekdayPrice === activeWeekendPrice ? (
+                  <span className="font-medium text-foreground">
+                    {formatRupiah(activeWeekdayPrice)}/malam (flat)
+                  </span>
+                ) : (
+                  <>
+                    Hari Biasa{" "}
+                    <span className="font-medium text-foreground">
+                      {formatRupiah(activeWeekdayPrice)}
+                    </span>{" "}
+                    &bull; Akhir Pekan (
+                    {formatWeekendNightsLabel(data.villa.weekend_nights)}){" "}
+                    <span className="font-medium text-foreground">
+                      {formatRupiah(activeWeekendPrice)}
+                    </span>
+                  </>
+                )}
+              </>
+            ) : (
+              <>
+                Tarif reguler: Hari Biasa{" "}
+                <span className="font-medium text-foreground">
+                  {formatRupiah(data.villa.weekday_price)}
+                </span>{" "}
+                &bull; Akhir Pekan (
+                {formatWeekendNightsLabel(data.villa.weekend_nights)}){" "}
+                <span className="font-medium text-foreground">
+                  {formatRupiah(data.villa.weekend_price)}
+                </span>
+              </>
+            )}
           </p>
         </div>
 
@@ -299,6 +376,68 @@ export function AdminScheduleClient({ data }: AdminScheduleClientProps) {
           </Button>
         </div>
       </div>
+
+      {/* Pemilih Tipe Kamar (instan 0ms) */}
+      {data.rooms.length > 0 ? (
+        <div
+          role="tablist"
+          aria-label="Pilih tipe kamar untuk melihat kalender jadwal"
+          className="flex flex-wrap items-center gap-2 rounded-lg border border-border bg-card p-3"
+        >
+          <span className="mr-1 inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+            <BedDoubleIcon strokeWidth={1.5} className="size-3.5 text-primary" />
+            Kalender Kamar:
+          </span>
+          {data.rooms.map((room) => {
+            const isActive = selectedRoom?.id === room.id;
+            const roomBookingCount = data.monthBookings.filter(
+              (b) => b.room_id === room.id
+            ).length;
+            return (
+              <button
+                key={room.id}
+                type="button"
+                role="tab"
+                aria-selected={isActive}
+                onClick={() => {
+                  setSelectedRoomId(room.id);
+                  setInspectedDay(null);
+                }}
+                className={cn(
+                  "inline-flex cursor-pointer items-center gap-1.5 rounded-md border px-3 py-1.5 text-xs font-medium transition-colors duration-150 outline-none focus-visible:ring-2 focus-visible:ring-ring tabular-nums",
+                  isActive
+                    ? "border-primary bg-primary text-primary-foreground"
+                    : "border-border bg-background text-muted-foreground hover:bg-secondary hover:text-foreground"
+                )}
+              >
+                <span>{room.name}</span>
+                <span
+                  className={cn(
+                    "text-[0.6875rem]",
+                    isActive
+                      ? "text-primary-foreground/80"
+                      : "text-muted-foreground"
+                  )}
+                >
+                  ({formatRupiah(room.weekday_price).replace("Rp ", "")})
+                </span>
+                {roomBookingCount > 0 ? (
+                  <span
+                    className={cn(
+                      "rounded-full px-1.5 text-[0.625rem] font-semibold",
+                      isActive
+                        ? "bg-primary-foreground/20 text-primary-foreground"
+                        : "bg-primary/15 text-primary"
+                    )}
+                  >
+                    {roomBookingCount}
+                  </span>
+                ) : null}
+              </button>
+            );
+          })}
+        </div>
+      ) : null}
 
       {/* Ringkasan Bulan Aktif (4 KPI Flat Hairline) */}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -721,6 +860,7 @@ export function AdminScheduleClient({ data }: AdminScheduleClientProps) {
       {/* Daftar Blokir Tanggal & Tarif Tanggal Khusus */}
       <ScheduleListsSection
         todayIso={data.todayIso}
+        rooms={data.rooms}
         blockedDates={data.blockedDates}
         specialRates={data.specialRates}
         onOpenNewBlock={() => openNewBlockDialog()}
@@ -999,6 +1139,8 @@ export function AdminScheduleClient({ data }: AdminScheduleClientProps) {
           }
           initialStartDate={blockDialogState.startDate}
           initialEndDate={blockDialogState.endDate}
+          rooms={data.rooms}
+          initialRoomId={selectedRoom?.id ?? null}
         />
       ) : null}
 
@@ -1014,9 +1156,11 @@ export function AdminScheduleClient({ data }: AdminScheduleClientProps) {
           initialEndDate={specialRateDialogState.endDate}
           initialPrice={specialRateDialogState.price}
           initialLabel={specialRateDialogState.label}
+          initialRoomId={specialRateDialogState.roomId ?? null}
+          rooms={data.rooms}
           editingExisting={specialRateDialogState.editingExisting}
-          weekdayPrice={data.villa.weekday_price}
-          weekendPrice={data.villa.weekend_price}
+          weekdayPrice={activeWeekdayPrice}
+          weekendPrice={activeWeekendPrice}
         />
       ) : null}
     </div>

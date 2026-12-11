@@ -37,7 +37,7 @@ import {
 
 export const metadata: Metadata = {
   title: {
-    absolute: "Dashboard | Panel Pengelola Villa",
+    absolute: "Dashboard | Panel Pengelola Villa Pondok Rumi",
   },
 };
 
@@ -346,7 +346,10 @@ export default async function AdminDashboardPage() {
                       </div>
 
                       <p className="text-xs text-muted-foreground tabular-nums">
-                        {formatDateRangeId(item.check_in, item.check_out)}{" "}
+                        <span className="font-medium text-primary">
+                          {item.room_name_snapshot}
+                        </span>{" "}
+                        &bull; {formatDateRangeId(item.check_in, item.check_out)}{" "}
                         &bull; {item.payment_method} &bull; Diunggah{" "}
                         {formatDateTimeWib(item.created_at, data.timeZone)}
                       </p>
@@ -443,7 +446,10 @@ export default async function AdminDashboardPage() {
                             {booking.guest_name}
                           </span>
                           <span className="text-xs text-muted-foreground tabular-nums">
-                            {booking.booking_code} &bull;{" "}
+                            <span className="font-medium text-primary">
+                              {booking.room_name_snapshot}
+                            </span>{" "}
+                            &bull; {booking.booking_code} &bull;{" "}
                             <span className="inline-flex items-center gap-1">
                               <UsersIcon
                                 strokeWidth={1.5}

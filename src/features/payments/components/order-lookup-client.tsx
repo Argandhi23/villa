@@ -311,6 +311,7 @@ export function OrderLookupClient({
         adminWhatsapp: order.villa.whatsapp_number,
         bookingCode: order.booking_code,
         guestName: order.guest_name,
+        roomName: order.room_name_snapshot,
         checkIn: order.check_in,
         checkOut: order.check_out,
         nightsCount: order.nights_count,
@@ -546,6 +547,12 @@ export function OrderLookupClient({
 
             <CardContent className="flex flex-col gap-4 text-sm">
               <dl className="flex flex-col gap-2">
+                <div className="flex justify-between gap-3">
+                  <dt className="text-muted-foreground">Tipe Kamar</dt>
+                  <dd className="text-right font-semibold text-primary">
+                    {order.room_name_snapshot}
+                  </dd>
+                </div>
                 <div className="flex justify-between gap-3">
                   <dt className="text-muted-foreground">Check-in</dt>
                   <dd className="text-right font-medium text-foreground tabular-nums">

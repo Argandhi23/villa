@@ -4,6 +4,7 @@ import {
   adminFacilityUpdateSchema,
   adminGalleryUpdateMetaSchema,
   adminGalleryUploadFieldsSchema,
+  adminRoomCreateSchema,
   adminVillaContactPaymentSchema,
   adminVillaIdentitySchema,
   adminVillaPricingPolicySchema,
@@ -17,6 +18,7 @@ import {
   normalizeInstagramInput,
   normalizeWeekendNights,
   parseAdminSettingsTab,
+  slugifyRoomName,
   validateGalleryImageFile,
 } from "@/features/villa/admin-schemas";
 import { resolveFacilityIconKey } from "@/features/villa/facility-icon";
@@ -346,9 +348,44 @@ describe("gallery image validation & metadata helpers (Tab 4)", () => {
   });
 
   it("mem-parse query tab pengaturan dengan aman", () => {
+    expect(parseAdminSettingsTab("kamar")).toBe("kamar");
     expect(parseAdminSettingsTab("galeri")).toBe("galeri");
     expect(parseAdminSettingsTab(["tarif", "kontak"])).toBe("tarif");
     expect(parseAdminSettingsTab("tidak-ada")).toBe("identitas");
     expect(parseAdminSettingsTab(undefined)).toBe("identitas");
+  });
+
+  it("memvalidasi pembuatan tipe kamar dan menghasilkan slug yang bersih", () => {
+    expect(slugifyRoomName("Kamar Premier View")).toBe("kamar-premier-view");
+    expect(slugifyRoomName("Kamar Suite & Balkon #1")).toBe("kamar-suite-balkon-1");
+
+    const valid = adminRoomCreateSchema.safeParse({
+      name: "Kamar Premier View",
+      slug: "kamar-premier-view",
+      shortDescription: "Kamar terbaik dengan balkon langsung menghadap perairan.",
+      description:
+        "Kamar Premier View dilengkapi kasur quilted putih, TV layar lebar, dan balkon panorama danau.",
+      weekdayPrice: 350000,
+      weekendPrice: 350000,
+      maxGuests: 2,
+      bedType: "Queen Bed Quilted",
+      highlights: ["Balkon View Air", "Meja Rias LED"],
+      sortOrder: 6,
+      isActive: true,
+    });
+    expect(valid.success).toBe(true);
+
+    const invalidSlug = adminRoomCreateSchema.safeParse({
+      name: "Kamar Baru",
+      slug: "Kamar Tidak Valid!",
+      shortDescription: "Ringkasan kamar baru.",
+      description: "Deskripsi lengkap kamar baru minimal 10 karakter.",
+      weekdayPrice: 200000,
+      weekendPrice: 200000,
+      maxGuests: 2,
+      bedType: "Double Bed",
+      sortOrder: 1,
+    });
+    expect(invalidSlug.success).toBe(false);
   });
 });

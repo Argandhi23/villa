@@ -19,11 +19,11 @@ const cormorantGaramond = Cormorant_Garamond({
 
 export const metadata: Metadata = {
   title: {
-    default: "Villa",
-    template: "%s | Villa",
+    default: "Villa Pondok Rumi",
+    template: "%s | Villa Pondok Rumi",
   },
   description:
-    "Website resmi pemesanan dan informasi Villa — ketenangan tropis privat untuk berkumpul bersama keluarga dan sahabat.",
+    "Website resmi pemesanan dan informasi Villa Pondok Rumi — 6 pilihan tipe kamar nyaman mulai Rp 200.000/malam dengan panorama perairan.",
 };
 
 export default function RootLayout({

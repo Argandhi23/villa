@@ -16,6 +16,7 @@ import type { Database } from "@/types/database";
 export interface DashboardTodayStayItem {
   id: string;
   booking_code: string;
+  room_name_snapshot: string;
   guest_name: string;
   check_in: string;
   check_out: string;
@@ -25,6 +26,7 @@ export interface DashboardPendingProofItem {
   id: string;
   booking_id: string;
   booking_code: string;
+  room_name_snapshot: string;
   guest_name: string;
   check_in: string;
   check_out: string;
@@ -41,6 +43,7 @@ export interface DashboardPendingProofItem {
 export interface DashboardUpcomingBookingItem {
   id: string;
   booking_code: string;
+  room_name_snapshot: string;
   guest_name: string;
   guest_count: number;
   check_in: string;
@@ -153,13 +156,15 @@ export async function getAdminDashboardData(
       }),
       supabase
         .from("bookings")
-        .select("id, booking_code, guest_name, check_in, check_out")
+        .select(
+          "id, booking_code, room_name_snapshot, guest_name, check_in, check_out"
+        )
         .eq("status", "confirmed")
         .or(`check_in.eq.${todayIso},check_out.eq.${todayIso}`),
       supabase
         .from("payments")
         .select(
-          "id, booking_id, payment_type, amount, payment_method, payment_date, proof_path, sender_note, created_at, bookings!inner(booking_code, guest_name, check_in, check_out, status)",
+          "id, booking_id, payment_type, amount, payment_method, payment_date, proof_path, sender_note, created_at, bookings!inner(booking_code, room_name_snapshot, guest_name, check_in, check_out, status)",
           { count: "exact" }
         )
         .eq("status", "pending_verification")
@@ -168,7 +173,7 @@ export async function getAdminDashboardData(
       supabase
         .from("bookings")
         .select(
-          "id, booking_code, guest_name, guest_count, check_in, check_out, nights_count, status, subtotal_amount, discount_amount, extra_charge_amount, total_amount, dp_amount, payments(payment_type, status, amount)"
+          "id, booking_code, room_name_snapshot, guest_name, guest_count, check_in, check_out, nights_count, status, subtotal_amount, discount_amount, extra_charge_amount, total_amount, dp_amount, payments(payment_type, status, amount)"
         )
         .eq("status", "confirmed")
         .gte("check_in", todayIso)
@@ -216,6 +221,7 @@ export async function getAdminDashboardData(
       id: row.id,
       booking_id: row.booking_id,
       booking_code: bookingRel?.booking_code ?? "-",
+      room_name_snapshot: bookingRel?.room_name_snapshot ?? "-",
       guest_name: bookingRel?.guest_name ?? "-",
       check_in: bookingRel?.check_in ?? "",
       check_out: bookingRel?.check_out ?? "",
@@ -259,6 +265,7 @@ export async function getAdminDashboardData(
     return {
       id: row.id,
       booking_code: row.booking_code,
+      room_name_snapshot: row.room_name_snapshot,
       guest_name: row.guest_name,
       guest_count: Number(row.guest_count),
       check_in: row.check_in,

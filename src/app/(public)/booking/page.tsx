@@ -7,13 +7,15 @@ import { resolveBookingPrefill } from "@/features/availability/calendar-utils";
 import { getBookingPageInitialData } from "@/features/availability/queries";
 import { BookingFlowClient } from "@/features/booking/components/booking-flow-client";
 import { PublicSubpageHeader } from "@/features/villa/components/public-subpage-header";
+import { getStartingRoomPrice } from "@/features/villa/villa-utils";
+import { formatRupiah } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "Pemesanan & Ketersediaan",
   description:
-    "Cek kalender ketersediaan terbaru Villa, lihat rincian harga per malam, dan ajukan pemesanan secara langsung.",
+    "Pilih tipe kamar di Villa Pondok Rumi, cek kalender ketersediaan real-time per kamar, lihat rincian harga per malam, dan ajukan pemesanan langsung.",
 };
 
 interface BookingPageProps {
@@ -27,8 +29,26 @@ export default async function BookingPage({ searchParams }: BookingPageProps) {
     headers(),
   ]);
 
+  const rawKamar = Array.isArray(resolvedParams.kamar)
+    ? resolvedParams.kamar[0]
+    : resolvedParams.kamar;
+  const normalizedKamar = rawKamar?.trim().toLowerCase() ?? "";
+
+  const initialRoom =
+    initialData.rooms.find(
+      (room) =>
+        room.slug.toLowerCase() === normalizedKamar ||
+        room.id.toLowerCase() === normalizedKamar
+    ) ??
+    initialData.rooms[0] ??
+    null;
+
+  const initialRoomUnavailable = initialRoom
+    ? (initialData.unavailableByRoomId[initialRoom.id] ?? [])
+    : initialData.unavailableDates;
+
   const unavailableSet = new Set(
-    initialData.unavailableDates.map((item) => item.date)
+    initialRoomUnavailable.map((item) => item.date)
   );
 
   const prefill = resolveBookingPrefill({
@@ -36,7 +56,7 @@ export default async function BookingPage({ searchParams }: BookingPageProps) {
     todayIso: initialData.todayIso,
     rangeTo: initialData.rangeTo,
     maxNightsOnline: initialData.settings.max_nights_online,
-    maxGuests: initialData.settings.max_guests,
+    maxGuests: initialRoom?.max_guests ?? initialData.settings.max_guests,
     unavailableSet,
   });
 
@@ -58,24 +78,30 @@ export default async function BookingPage({ searchParams }: BookingPageProps) {
       ? `${forwardedProto}://${forwardedHost}`
       : "http://localhost:3000");
 
+  const startingPrice = getStartingRoomPrice(
+    initialData.rooms,
+    initialData.settings
+  );
+  const roomCount = initialData.rooms.length || initialData.settings.bedrooms;
+
   return (
     <main className="flex flex-1 flex-col">
       <PublicSubpageHeader
         title="Ketersediaan & Pemesanan"
         description={
           <>
-            Pilih tanggal menginap Anda di {initialData.settings.name}. Seluruh
-            unit villa disewakan eksklusif untuk satu rombongan hingga{" "}
+            Pilih salah satu dari{" "}
             <span className="font-semibold text-foreground tabular-nums">
-              {initialData.settings.max_guests} tamu
-            </span>
-            .
+              {roomCount} tipe kamar
+            </span>{" "}
+            di {initialData.settings.name}, tentukan tanggal menginap Anda, dan
+            lihat rincian biaya secara transparan.
           </>
         }
         metaPills={[
-          `${initialData.settings.bedrooms} Kamar Tidur`,
-          `${initialData.settings.bathrooms} Kamar Mandi`,
-          `Maks. ${initialData.settings.max_guests} Tamu`,
+          `${roomCount} Pilihan Kamar`,
+          `Mulai ${formatRupiah(startingPrice)}/malam`,
+          `DP Minimal ${initialData.settings.dp_percentage}%`,
         ]}
         actions={
           <Button
@@ -97,9 +123,13 @@ export default async function BookingPage({ searchParams }: BookingPageProps) {
             todayIso: initialData.todayIso,
             rangeFrom: initialData.rangeFrom,
             rangeTo: initialData.rangeTo,
-            unavailableDates: initialData.unavailableDates,
+            unavailableDates: initialRoomUnavailable,
             specialRates: initialData.specialRates,
           }}
+          initialUnavailableByRoomId={initialData.unavailableByRoomId}
+          rooms={initialData.rooms}
+          gallery={initialData.gallery}
+          initialRoomId={initialRoom?.id ?? null}
           settings={initialData.settings}
           coverPhoto={initialData.coverPhoto}
           siteUrl={siteUrl}

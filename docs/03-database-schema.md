@@ -497,3 +497,30 @@ Saat Phase 1, jalankan seed awal untuk:
   - Placeholder rekening & WA (`'BCA'`, `'1234567890'`, `'Pengelola Villa'`, `'6281234567890'`) — siap diubah langsung dari `/admin/pengaturan`.
 - `villa_facilities`: 8 fasilitas awal (mis. Kolam Renang Privat, 3 Kamar Tidur AC, Ruang Keluarga Luas, Dapur Lengkap, Wi-Fi Cepat, Parkir 3 Mobil, Area BBQ & Taman, Water Heater — 6 ditandai `is_featured = true`).
 - Catatan seed Admin pertama: buat user via Supabase Dashboard -> Auth -> Users, lalu jalankan `INSERT INTO public.admin_users (user_id, full_name) VALUES ('<auth-user-uuid>', 'Pengelola Villa');`.
+
+
+---
+
+## 9. Ekstensi Multi-Tipe Kamar & Seed Resmi Villa Pondok Rumi (`20261211134901`)
+
+Migrasi [20261211134901_add_multi_room_types_and_villa_pondok_rumi.sql](../supabase/migrations/20261211134901_add_multi_room_types_and_villa_pondok_rumi.sql) memperluas skema menjadi model **Multi-Tipe Kamar** untuk **Villa Pondok Rumi** tanpa memutus kontrak keamanan RLS:
+
+1. **Tabel `public.rooms` (RLS aktif):**
+   - Kolom: `id uuid PK`, `slug text UNIQUE`, `name text`, `short_description text`, `description text`, `weekday_price bigint`, `weekend_price bigint`, `max_guests integer`, `bed_type text`, `highlights text[]`, `sort_order integer`, `is_active boolean`, `created_at`, `updated_at`.
+   - Policies: `anon` hanya boleh `SELECT` baris `is_active = true`; `authenticated` penuh CRUD hanya bila `(SELECT private.is_admin())`.
+   - Seed 6 tipe kamar flat (hari biasa = akhir pekan): `kamar-standard` (Rp 200.000, maks 2), `kamar-superior` (Rp 225.000, maks 2), `kamar-deluxe` (Rp 250.000, maks 2), `kamar-executive` (Rp 275.000, maks 2), `kamar-suite-view` (Rp 300.000, maks 3), `kamar-premier-view` (Rp 350.000, maks 2).
+2. **Integrasi `room_id` & Constraint Anti Double-Booking Per Kamar:**
+   - `public.villa_gallery.room_id uuid REFERENCES public.rooms(id) ON DELETE SET NULL` (23 foto asli dari Google Drive di bucket `villa-gallery/rooms/<slug>/`).
+   - `public.bookings.room_id uuid NOT NULL REFERENCES public.rooms(id) ON DELETE RESTRICT` dan `room_name_snapshot text NOT NULL`.
+   - Constraint GiST diganti dari global menjadi per kamar: `bookings_no_overlap_per_room EXCLUDE USING gist (room_id WITH =, stay_range WITH &&) WHERE (status IN ('awaiting_payment', 'awaiting_confirmation', 'confirmed'))`.
+   - `public.blocked_dates.room_id uuid REFERENCES public.rooms(id) ON DELETE CASCADE` (`NULL` = memblokir semua kamar; non-null = 1 tipe kamar). Trigger `private.guard_blocked_dates_overlap()` memeriksa bentrok sesuai scope `room_id`.
+   - `public.special_rates` diperluas dengan `id uuid PK` dan `room_id uuid REFERENCES public.rooms(id) ON DELETE CASCADE` plus partial unique index `special_rates_global_date_uidx` (`WHERE room_id IS NULL`) dan `special_rates_room_date_uidx` (`WHERE room_id IS NOT NULL`). Prioritas kalkulasi harga: tarif khusus per kamar > tarif khusus global > tarif akhir pekan/hari biasa kamar.
+3. **Pembaruan RPC Atomik:**
+   - `private.calculate_stay_pricing(p_room_id, p_check_in, p_check_out, ...)`
+   - `public.get_public_availability(p_from, p_to, p_room_id DEFAULT NULL)` (`SECURITY DEFINER`, nol PII)
+   - `public.get_all_rooms_public_availability(p_from, p_to)` (`SECURITY DEFINER`, 1 round-trip semua kamar aktif, nol PII)
+   - `public.create_guest_booking(..., p_room_id DEFAULT NULL)` (`SECURITY DEFINER`, `service_role` only)
+   - `public.create_admin_booking(..., p_room_id DEFAULT NULL)` (`SECURITY INVOKER` + `private.is_admin()`)
+   - `public.reschedule_booking(..., p_new_room_id DEFAULT NULL)` (`SECURITY INVOKER` + `private.is_admin()`)
+   - `public.create_blocked_date(p_start_date, p_end_date, p_reason, p_room_id DEFAULT NULL)` (`SECURITY INVOKER` + `private.is_admin()`)
+   - `public.get_financial_report(p_start, p_end)` — menghitung okupansi multi-kamar (`occupied_room_nights / (period_days * active_rooms)`).

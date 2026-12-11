@@ -47,7 +47,10 @@ import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
 import { formatDateId, formatRupiah } from "@/lib/format";
 import { formatWhatsappDisplay } from "@/lib/phone";
-import { calculateBookingPricing } from "@/lib/pricing";
+import {
+  calculateBookingPricing,
+  resolveRoomSpecialRates,
+} from "@/lib/pricing";
 
 const NEW_CUSTOMER_VALUE = "__new__";
 
@@ -86,6 +89,26 @@ export function AdminManualBookingDialog({
 }: AdminManualBookingDialogProps) {
   const router = useRouter();
   const [open, setOpen] = useState(defaultOpen);
+
+  const [selectedRoomId, setSelectedRoomId] = useState<string>(
+    context.rooms[0]?.id ?? ""
+  );
+  const selectedRoom = useMemo(
+    () =>
+      context.rooms.find((room) => room.id === selectedRoomId) ??
+      context.rooms[0] ??
+      null,
+    [context.rooms, selectedRoomId]
+  );
+
+  const activeWeekdayPrice = selectedRoom?.weekday_price ?? context.weekdayPrice;
+  const activeWeekendPrice = selectedRoom?.weekend_price ?? context.weekendPrice;
+  const activeMaxGuests = selectedRoom?.max_guests ?? context.maxGuests;
+  const activeSpecialRates = useMemo(
+    () =>
+      resolveRoomSpecialRates(context.specialRates, selectedRoom?.id ?? null),
+    [context.specialRates, selectedRoom]
+  );
 
   const [selectedCustomerId, setSelectedCustomerId] =
     useState<string>(NEW_CUSTOMER_VALUE);
@@ -133,10 +156,10 @@ export function AdminManualBookingDialog({
       const base = calculateBookingPricing({
         checkIn,
         checkOut,
-        weekdayPrice: context.weekdayPrice,
-        weekendPrice: context.weekendPrice,
+        weekdayPrice: activeWeekdayPrice,
+        weekendPrice: activeWeekendPrice,
         weekendNights: context.weekendNights,
-        specialRates: context.specialRates,
+        specialRates: activeSpecialRates,
         dpPercentage: context.dpPercentage,
         discountAmount: 0,
         extraChargeAmount,
@@ -152,10 +175,10 @@ export function AdminManualBookingDialog({
       const finalPricing = calculateBookingPricing({
         checkIn,
         checkOut,
-        weekdayPrice: context.weekdayPrice,
-        weekendPrice: context.weekendPrice,
+        weekdayPrice: activeWeekdayPrice,
+        weekendPrice: activeWeekendPrice,
         weekendNights: context.weekendNights,
-        specialRates: context.specialRates,
+        specialRates: activeSpecialRates,
         dpPercentage: context.dpPercentage,
         discountAmount,
         extraChargeAmount,
@@ -172,13 +195,13 @@ export function AdminManualBookingDialog({
       };
     }
   }, [
+    activeSpecialRates,
+    activeWeekdayPrice,
+    activeWeekendPrice,
     checkIn,
     checkOut,
     context.dpPercentage,
-    context.specialRates,
-    context.weekdayPrice,
     context.weekendNights,
-    context.weekendPrice,
     discountAmount,
     extraChargeAmount,
   ]);
@@ -239,14 +262,14 @@ export function AdminManualBookingDialog({
     }
 
     const parsedGuestCount = Number(guestCount);
-    if (parsedGuestCount > context.maxGuests) {
+    if (parsedGuestCount > activeMaxGuests) {
       setFieldErrors({
         guestCount: [
-          `Jumlah tamu maksimal ${context.maxGuests} orang sesuai pengaturan villa.`,
+          `Jumlah tamu maksimal ${activeMaxGuests} orang untuk ${selectedRoom?.name ?? "kamar pilihan"}.`,
         ],
       });
       setFormError(
-        `Jumlah tamu tidak boleh melebihi kapasitas maksimal (${context.maxGuests} orang).`
+        `Jumlah tamu tidak boleh melebihi kapasitas maksimal (${activeMaxGuests} orang).`
       );
       return;
     }
@@ -254,6 +277,7 @@ export function AdminManualBookingDialog({
     setIsSubmitting(true);
 
     const result = await createAdminBookingAction({
+      roomId: selectedRoom?.id,
       checkIn,
       checkOut,
       guestName,
@@ -470,14 +494,14 @@ export function AdminManualBookingDialog({
                   data-invalid={Boolean(fieldErrors.guestCount) || undefined}
                 >
                   <FieldLabel htmlFor="manual-guest-count">
-                    Jumlah Tamu (Maks. {context.maxGuests} orang)
+                    Jumlah Tamu (Maks. {activeMaxGuests} orang)
                   </FieldLabel>
                   <Input
                     id="manual-guest-count"
                     name="guestCount"
                     type="number"
                     min={1}
-                    max={context.maxGuests}
+                    max={activeMaxGuests}
                     value={guestCount}
                     onChange={(e) => setGuestCount(e.target.value)}
                     disabled={isSubmitting}
@@ -494,11 +518,59 @@ export function AdminManualBookingDialog({
 
           <Separator />
 
-          {/* Bagian 2: Jadwal Menginap & Penyesuaian Harga */}
+          {/* Bagian 2: Tipe Kamar, Jadwal Menginap & Penyesuaian Harga */}
           <div className="flex flex-col gap-3">
-            <p className="type-micro">2. Jadwal, Diskon &amp; Biaya Tambahan</p>
+            <p className="type-micro">2. Tipe Kamar, Jadwal &amp; Harga</p>
 
             <FieldGroup className="gap-4">
+              {context.rooms.length > 0 ? (
+                <Field>
+                  <FieldLabel htmlFor="manual-room-id">
+                    Pilih Tipe Kamar
+                  </FieldLabel>
+                  <Select
+                    value={selectedRoom?.id ?? ""}
+                    onValueChange={(value) => {
+                      if (value) {
+                        setSelectedRoomId(value);
+                        const nextRoom = context.rooms.find(
+                          (r) => r.id === value
+                        );
+                        if (
+                          nextRoom &&
+                          Number(guestCount) > nextRoom.max_guests
+                        ) {
+                          setGuestCount(String(nextRoom.max_guests));
+                        }
+                      }
+                    }}
+                    disabled={isSubmitting}
+                  >
+                    <SelectTrigger id="manual-room-id" className="w-full tabular-nums">
+                      <SelectValue>
+                        {selectedRoom
+                          ? `${selectedRoom.name} — ${formatRupiah(selectedRoom.weekday_price)}/malam (Maks. ${selectedRoom.max_guests} tamu)`
+                          : "Pilih tipe kamar"}
+                      </SelectValue>
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectGroup>
+                        {context.rooms.map((room) => (
+                          <SelectItem
+                            key={room.id}
+                            value={room.id}
+                            className="tabular-nums"
+                          >
+                            {room.name} — {formatRupiah(room.weekday_price)}/malam
+                            (Maks. {room.max_guests} tamu)
+                          </SelectItem>
+                        ))}
+                      </SelectGroup>
+                    </SelectContent>
+                  </Select>
+                </Field>
+              ) : null}
+
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <Field data-invalid={Boolean(fieldErrors.checkIn) || undefined}>
                   <FieldLabel htmlFor="manual-check-in">

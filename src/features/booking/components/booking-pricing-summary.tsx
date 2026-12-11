@@ -27,10 +27,12 @@ import type {
   PublicVillaBookingSettings,
   VillaCoverPhoto,
 } from "@/features/availability/types";
+import type { PublicVillaRoom } from "@/features/villa/types";
 import { formatWeekendNightsLabel } from "@/features/availability/calendar-utils";
 
 interface BookingPricingSummaryProps {
   settings: PublicVillaBookingSettings;
+  selectedRoom?: PublicVillaRoom | null;
   coverPhoto: VillaCoverPhoto | null;
   checkIn: string | null;
   checkOut: string | null;
@@ -42,6 +44,7 @@ interface BookingPricingSummaryProps {
 
 export function BookingPricingSummary({
   settings,
+  selectedRoom = null,
   coverPhoto,
   checkIn,
   checkOut,
@@ -89,6 +92,12 @@ export function BookingPricingSummary({
     ? Math.max(0, pricing.total_amount - pricing.dp_amount)
     : 0;
 
+  const activeWeekdayPrice =
+    selectedRoom?.weekday_price ?? settings.weekday_price;
+  const activeWeekendPrice =
+    selectedRoom?.weekend_price ?? settings.weekend_price;
+  const isFlatRoomRate = activeWeekdayPrice === activeWeekendPrice;
+
   return (
     <Card className="rounded-2xl lg:sticky lg:top-24">
       <CardHeader className="border-b border-border">
@@ -104,10 +113,13 @@ export function BookingPricingSummary({
             />
           </div>
         ) : null}
-        <CardTitle as="h2">{settings.name}</CardTitle>
+        <CardTitle as="h2" data-testid="summary-room-name">
+          {selectedRoom ? selectedRoom.name : settings.name}
+        </CardTitle>
         <CardDescription className="tabular-nums">
-          {settings.bedrooms} Kamar Tidur &bull; {settings.bathrooms} Kamar
-          Mandi &bull; Maks. {settings.max_guests} Tamu
+          {selectedRoom
+            ? `${settings.name} • ${selectedRoom.bed_type} • Maks. ${selectedRoom.max_guests} Tamu`
+            : `${settings.bedrooms} Kamar Tidur • ${settings.bathrooms} Kamar Mandi • Maks. ${settings.max_guests} Tamu`}
         </CardDescription>
       </CardHeader>
 
@@ -301,21 +313,38 @@ export function BookingPricingSummary({
             </p>
             <Separator />
             <div className="flex flex-col gap-1.5 text-xs text-muted-foreground">
-              <div className="flex items-baseline justify-between gap-3">
-                <span>Tarif Hari Biasa</span>
-                <span className="shrink-0 whitespace-nowrap font-medium text-foreground tabular-nums">
-                  {formatRupiah(settings.weekday_price)}/malam
-                </span>
-              </div>
-              <div className="flex items-baseline justify-between gap-3">
-                <span>
-                  Tarif Akhir Pekan (
-                  {formatWeekendNightsLabel(settings.weekend_nights)})
-                </span>
-                <span className="shrink-0 whitespace-nowrap font-medium text-foreground tabular-nums">
-                  {formatRupiah(settings.weekend_price)}/malam
-                </span>
-              </div>
+              {isFlatRoomRate ? (
+                <div className="flex items-baseline justify-between gap-3">
+                  <span>Tarif Kamar (Setiap Malam)</span>
+                  <span
+                    data-testid="summary-room-rate"
+                    className="shrink-0 whitespace-nowrap font-semibold text-foreground tabular-nums"
+                  >
+                    {formatRupiah(activeWeekdayPrice)}/malam
+                  </span>
+                </div>
+              ) : (
+                <>
+                  <div className="flex items-baseline justify-between gap-3">
+                    <span>Tarif Hari Biasa</span>
+                    <span
+                      data-testid="summary-room-rate"
+                      className="shrink-0 whitespace-nowrap font-medium text-foreground tabular-nums"
+                    >
+                      {formatRupiah(activeWeekdayPrice)}/malam
+                    </span>
+                  </div>
+                  <div className="flex items-baseline justify-between gap-3">
+                    <span>
+                      Tarif Akhir Pekan (
+                      {formatWeekendNightsLabel(settings.weekend_nights)})
+                    </span>
+                    <span className="shrink-0 whitespace-nowrap font-medium text-foreground tabular-nums">
+                      {formatRupiah(activeWeekendPrice)}/malam
+                    </span>
+                  </div>
+                </>
+              )}
               <div className="flex items-baseline justify-between gap-3">
                 <span>DP Minimal</span>
                 <span className="shrink-0 whitespace-nowrap font-medium text-foreground tabular-nums">

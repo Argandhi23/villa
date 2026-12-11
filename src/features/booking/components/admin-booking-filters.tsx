@@ -7,13 +7,24 @@ import { RotateCcwIcon, SearchIcon } from "lucide-react";
 import { BOOKING_STATUS_META } from "@/components/shared/status-badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Spinner } from "@/components/ui/spinner";
 import { ADMIN_BOOKING_STATUS_OPTIONS } from "@/features/booking/admin-schemas";
+import type { PublicVillaRoom } from "@/features/villa/types";
 import type { BookingStatus } from "@/types/action";
 
 interface AdminBookingFiltersProps {
   initialQ: string;
   initialStatus: BookingStatus | "all";
+  initialRoomId?: string;
+  rooms?: PublicVillaRoom[];
   initialFrom: string;
   initialTo: string;
 }
@@ -21,6 +32,8 @@ interface AdminBookingFiltersProps {
 export function AdminBookingFilters({
   initialQ,
   initialStatus,
+  initialRoomId = "all",
+  rooms = [],
   initialFrom,
   initialTo,
 }: AdminBookingFiltersProps) {
@@ -35,6 +48,7 @@ export function AdminBookingFilters({
     setActiveStatus(initialStatus);
   }
 
+  const [roomId, setRoomId] = useState(initialRoomId);
   const [q, setQ] = useState(initialQ);
   const [from, setFrom] = useState(initialFrom);
   const [to, setTo] = useState(initialTo);
@@ -42,16 +56,21 @@ export function AdminBookingFilters({
   function pushFilters(next: {
     q: string;
     status: BookingStatus | "all";
+    roomId: string;
     from: string;
     to: string;
   }) {
     setActiveStatus(next.status);
+    setRoomId(next.roomId);
     const params = new URLSearchParams();
     if (next.q.trim()) {
       params.set("q", next.q.trim());
     }
     if (next.status !== "all") {
       params.set("status", next.status);
+    }
+    if (next.roomId && next.roomId !== "all") {
+      params.set("kamar", next.roomId);
     }
     if (next.from) {
       params.set("from", next.from);
@@ -68,13 +87,14 @@ export function AdminBookingFilters({
 
   function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    pushFilters({ q, status: activeStatus, from, to });
+    pushFilters({ q, status: activeStatus, roomId, from, to });
   }
 
   function handleReset() {
     setQ("");
     setFrom("");
     setTo("");
+    setRoomId("all");
     setActiveStatus("all");
     startTransition(() => {
       router.push("/admin/pemesanan");
@@ -84,6 +104,7 @@ export function AdminBookingFilters({
   const hasActiveFilters =
     Boolean(initialQ) ||
     initialStatus !== "all" ||
+    initialRoomId !== "all" ||
     Boolean(initialFrom) ||
     Boolean(initialTo);
 
@@ -100,7 +121,7 @@ export function AdminBookingFilters({
       >
         <button
           type="button"
-          onClick={() => pushFilters({ q, status: "all", from, to })}
+          onClick={() => pushFilters({ q, status: "all", roomId, from, to })}
           aria-pressed={activeStatus === "all"}
           className={cn(
             "cursor-pointer rounded-md border px-3 py-1.5 text-xs font-medium transition-colors duration-150 outline-none focus-visible:ring-2 focus-visible:ring-ring",
@@ -118,7 +139,9 @@ export function AdminBookingFilters({
             <button
               key={statusOption}
               type="button"
-              onClick={() => pushFilters({ q, status: statusOption, from, to })}
+              onClick={() =>
+                pushFilters({ q, status: statusOption, roomId, from, to })
+              }
               aria-pressed={isActive}
               className={cn(
                 "cursor-pointer rounded-md border px-3 py-1.5 text-xs font-medium transition-colors duration-150 outline-none focus-visible:ring-2 focus-visible:ring-ring",
@@ -140,12 +163,12 @@ export function AdminBookingFilters({
         ) : null}
       </div>
 
-      {/* Pencarian + Rentang Check-in */}
+      {/* Pencarian + Filter Tipe Kamar + Rentang Check-in */}
       <form
         onSubmit={handleSubmit}
         className="grid grid-cols-1 gap-3 md:grid-cols-12 md:items-end"
       >
-        <div className="flex flex-col gap-1 md:col-span-5">
+        <div className="flex flex-col gap-1 md:col-span-4">
           <label
             htmlFor="admin-booking-search"
             className="text-xs font-medium text-muted-foreground"
@@ -167,6 +190,44 @@ export function AdminBookingFilters({
             />
           </div>
         </div>
+
+        {rooms.length > 0 ? (
+          <div className="flex flex-col gap-1 md:col-span-2">
+            <label
+              htmlFor="admin-filter-room"
+              className="text-xs font-medium text-muted-foreground"
+            >
+              Tipe Kamar
+            </label>
+            <Select
+              value={roomId}
+              onValueChange={(value) => {
+                if (value) {
+                  pushFilters({ q, status: activeStatus, roomId: value, from, to });
+                }
+              }}
+            >
+              <SelectTrigger id="admin-filter-room" className="w-full">
+                <SelectValue>
+                  {roomId === "all"
+                    ? "Semua Kamar"
+                    : (rooms.find((r) => r.id === roomId)?.name ??
+                      "Semua Kamar")}
+                </SelectValue>
+              </SelectTrigger>
+              <SelectContent>
+                <SelectGroup>
+                  <SelectItem value="all">Semua Kamar</SelectItem>
+                  {rooms.map((room) => (
+                    <SelectItem key={room.id} value={room.id}>
+                      {room.name}
+                    </SelectItem>
+                  ))}
+                </SelectGroup>
+              </SelectContent>
+            </Select>
+          </div>
+        ) : null}
 
         <div className="flex flex-col gap-1 md:col-span-2">
           <label
@@ -200,7 +261,7 @@ export function AdminBookingFilters({
           />
         </div>
 
-        <div className="flex items-center gap-2 md:col-span-3 md:justify-end">
+        <div className="flex items-center gap-2 md:col-span-2 md:justify-end">
           <Button type="submit" variant="default" className="flex-1 md:flex-none">
             Terapkan
           </Button>

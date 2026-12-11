@@ -278,11 +278,12 @@ describe("Excel (.xlsx) builder", () => {
     const bookingsSheet = parsedWorkbook.getWorksheet("Pemesanan");
     expect(bookingsSheet?.rowCount).toBe(4); // 1 header + 2 rows + 1 total row
     expect(bookingsSheet?.getCell("A2").value).toBe("VPR-2611-0001");
-    expect(bookingsSheet?.getCell("B3").value).toBe(
+    expect(bookingsSheet?.getCell("B1").value).toBe("Tipe Kamar");
+    expect(bookingsSheet?.getCell("C3").value).toBe(
       '\'=HYPERLINK("http://evil","Siti")'
     );
-    expect(bookingsSheet?.getCell("M2").numFmt).toBe(EXCEL_RUPIAH_FORMAT);
-    expect(bookingsSheet?.getCell("M4").value).toBe(7_500_000);
+    expect(bookingsSheet?.getCell("N2").numFmt).toBe(EXCEL_RUPIAH_FORMAT);
+    expect(bookingsSheet?.getCell("N4").value).toBe(7_500_000);
 
     const paymentsSheet = parsedWorkbook.getWorksheet("Pembayaran");
     expect(paymentsSheet?.rowCount).toBe(5); // 1 header + 3 rows + 1 total row

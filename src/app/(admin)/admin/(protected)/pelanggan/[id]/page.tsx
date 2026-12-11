@@ -246,6 +246,9 @@ export default async function AdminCustomerDetailPage({
 
                         <TableCell>
                           <div className="flex flex-col gap-0.5 tabular-nums">
+                            <span className="text-xs font-semibold text-primary">
+                              {booking.room_name_snapshot}
+                            </span>
                             <span className="text-foreground">
                               {formatDateRangeId(
                                 booking.check_in,
@@ -322,6 +325,9 @@ export default async function AdminCustomerDetailPage({
                         <div className="flex flex-col gap-0.5">
                           <span className="text-sm font-semibold text-foreground tabular-nums">
                             {booking.booking_code}
+                          </span>
+                          <span className="text-xs font-medium text-primary">
+                            {booking.room_name_snapshot}
                           </span>
                           <span className="text-xs text-muted-foreground tabular-nums">
                             {formatDateRangeId(

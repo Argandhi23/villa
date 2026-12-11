@@ -49,6 +49,7 @@ export async function createBlockedDateAction(
 ): Promise<
   ActionResult<{
     id: string;
+    room_id: string | null;
     start_date: string;
     end_date: string;
     reason: string;
@@ -70,6 +71,7 @@ export async function createBlockedDateAction(
       p_start_date: parsed.data.startDate,
       p_end_date: parsed.data.endDate,
       p_reason: parsed.data.reason,
+      ...(parsed.data.roomId ? { p_room_id: parsed.data.roomId } : {}),
     });
 
     if (error) {
@@ -88,6 +90,7 @@ export async function createBlockedDateAction(
 
     return actionOk({
       id: row.id,
+      room_id: row.room_id ?? null,
       start_date: row.start_date,
       end_date: row.end_date,
       reason: row.reason,
@@ -192,18 +195,43 @@ export async function upsertSpecialRatesAction(
   }
 
   try {
+    const targetRoomId = parsed.data.roomId;
     const payload = targetDates.map((rateDate) => ({
+      room_id: targetRoomId,
       rate_date: rateDate,
       nightly_price: parsed.data.nightlyPrice,
       label: parsed.data.label,
     }));
 
-    const { error } = await guard.supabase
+    // Karena special_rates memakai partial unique index untuk room_id NULL vs NOT NULL,
+    // hapus entri lama dengan scope & tanggal yang sama sebelum menyimpan baris baru.
+    let deleteQuery = guard.supabase
       .from("special_rates")
-      .upsert(payload, { onConflict: "rate_date" });
+      .delete()
+      .in("rate_date", targetDates);
 
-    if (error) {
-      return mapScheduleRpcError(error, "Gagal menyimpan tarif tanggal khusus.");
+    deleteQuery =
+      targetRoomId === null
+        ? deleteQuery.is("room_id", null)
+        : deleteQuery.eq("room_id", targetRoomId);
+
+    const { error: deleteError } = await deleteQuery;
+    if (deleteError) {
+      return mapScheduleRpcError(
+        deleteError,
+        "Gagal memperbarui tarif tanggal khusus sebelumnya."
+      );
+    }
+
+    const { error: insertError } = await guard.supabase
+      .from("special_rates")
+      .insert(payload);
+
+    if (insertError) {
+      return mapScheduleRpcError(
+        insertError,
+        "Gagal menyimpan tarif tanggal khusus."
+      );
     }
 
     revalidateScheduleRoutes();
@@ -222,11 +250,11 @@ export async function upsertSpecialRatesAction(
 }
 
 /**
- * Menghapus tarif tanggal khusus (`special_rates`) untuk satu tanggal tertentu.
+ * Menghapus tarif tanggal khusus (`special_rates`) berdasarkan ID atau (tanggal + scope kamar).
  */
 export async function deleteSpecialRateAction(
   rawInput: DeleteSpecialRateInput
-): Promise<ActionResult<{ rate_date: string }>> {
+): Promise<ActionResult<{ id: string; rate_date: string }>> {
   const guard = await requireAdminForAction();
   if (!guard.ok) {
     return guard.response;
@@ -239,11 +267,20 @@ export async function deleteSpecialRateAction(
   }
 
   try {
-    const { data, error } = await guard.supabase
-      .from("special_rates")
-      .delete()
-      .eq("rate_date", parsed.data.rateDate)
-      .select("rate_date")
+    let query = guard.supabase.from("special_rates").delete();
+
+    if (parsed.data.id) {
+      query = query.eq("id", parsed.data.id);
+    } else if (parsed.data.rateDate) {
+      query = query.eq("rate_date", parsed.data.rateDate);
+      query =
+        parsed.data.roomId === null
+          ? query.is("room_id", null)
+          : query.eq("room_id", parsed.data.roomId);
+    }
+
+    const { data, error } = await query
+      .select("id, rate_date")
       .maybeSingle();
 
     if (error) {
@@ -259,7 +296,7 @@ export async function deleteSpecialRateAction(
 
     revalidateScheduleRoutes();
 
-    return actionOk({ rate_date: data.rate_date });
+    return actionOk({ id: data.id, rate_date: data.rate_date });
   } catch {
     return actionErr(
       "INTERNAL_ERROR",

@@ -78,7 +78,7 @@ interface VillaBrandLockupProps {
 }
 
 export function VillaBrandLockup({
-  name = "Villa",
+  name = "Villa Pondok Rumi",
   subtitle,
   size = "md",
   markVariant = "badge",

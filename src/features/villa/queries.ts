@@ -8,6 +8,7 @@ import {
   VILLA_CACHE_TAGS,
   type PublicVillaFacility,
   type PublicVillaGalleryItem,
+  type PublicVillaRoom,
   type PublicVillaSettings,
   type PublicVillaStorefrontData,
 } from "@/features/villa/types";
@@ -126,6 +127,46 @@ const fetchCachedVillaFacilities = unstable_cache(
   }
 );
 
+const fetchCachedVillaRooms = unstable_cache(
+  async (): Promise<PublicVillaRoom[]> => {
+    const supabase = createPublicCacheSupabaseClient();
+
+    const { data, error } = await supabase
+      .from("rooms")
+      .select(
+        "id, slug, name, short_description, description, weekday_price, weekend_price, max_guests, bed_type, highlights, sort_order"
+      )
+      .eq("is_active", true)
+      .order("sort_order", { ascending: true })
+      .order("created_at", { ascending: true });
+
+    if (error) {
+      throw new Error(`Gagal memuat daftar tipe kamar: ${error.message}`);
+    }
+
+    return (data ?? []).map((row) => ({
+      id: row.id,
+      slug: row.slug,
+      name: row.name,
+      short_description: row.short_description,
+      description: row.description,
+      weekday_price: Number(row.weekday_price),
+      weekend_price: Number(row.weekend_price),
+      max_guests: Number(row.max_guests),
+      bed_type: row.bed_type,
+      highlights: Array.isArray(row.highlights)
+        ? row.highlights.filter((item): item is string => typeof item === "string")
+        : [],
+      sort_order: Number(row.sort_order),
+    }));
+  },
+  ["public-villa-rooms-v1"],
+  {
+    revalidate: PUBLIC_VILLA_REVALIDATE_SECONDS,
+    tags: [VILLA_CACHE_TAGS.rooms],
+  }
+);
+
 const fetchCachedVillaGallery = unstable_cache(
   async (): Promise<PublicVillaGalleryItem[]> => {
     const supabase = createPublicCacheSupabaseClient();
@@ -133,7 +174,7 @@ const fetchCachedVillaGallery = unstable_cache(
     const { data, error } = await supabase
       .from("villa_gallery")
       .select(
-        "id, storage_path, category, caption, alt_text, is_cover, sort_order"
+        "id, storage_path, category, caption, alt_text, is_cover, sort_order, room_id"
       )
       .order("is_cover", { ascending: false })
       .order("sort_order", { ascending: true })
@@ -170,12 +211,13 @@ const fetchCachedVillaGallery = unstable_cache(
         alt_text: row.alt_text,
         is_cover: Boolean(row.is_cover),
         sort_order: Number(row.sort_order),
+        room_id: row.room_id ?? null,
       });
     }
 
     return items;
   },
-  ["public-villa-gallery-v1"],
+  ["public-villa-gallery-v2"],
   {
     revalidate: PUBLIC_VILLA_REVALIDATE_SECONDS,
     tags: [VILLA_CACHE_TAGS.gallery],
@@ -271,6 +313,13 @@ export const getPublicVillaFacilities = cache(async () =>
 );
 
 /**
+ * Mengambil seluruh tipe kamar aktif (ter-cache tag `villa-rooms` + dedup per request).
+ */
+export const getPublicVillaRooms = cache(async () =>
+  fetchCachedVillaRooms()
+);
+
+/**
  * Mengambil seluruh foto galeri villa (ter-cache tag `villa-gallery` + dedup per request).
  */
 export const getPublicVillaGallery = cache(async () =>
@@ -282,14 +331,16 @@ export const getPublicVillaGallery = cache(async () =>
  */
 export const getPublicVillaStorefrontData = cache(
   async (): Promise<PublicVillaStorefrontData> => {
-    const [settings, facilities, gallery] = await Promise.all([
+    const [settings, rooms, facilities, gallery] = await Promise.all([
       getPublicVillaSettings(),
+      getPublicVillaRooms(),
       getPublicVillaFacilities(),
       getPublicVillaGallery(),
     ]);
 
     return {
       settings,
+      rooms,
       facilities,
       gallery,
     };

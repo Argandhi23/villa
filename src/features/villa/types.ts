@@ -4,6 +4,7 @@ export const VILLA_CACHE_TAGS = {
   settings: "villa-settings",
   facilities: "villa-facilities",
   gallery: "villa-gallery",
+  rooms: "villa-rooms",
 } as const;
 
 export type GalleryCategory = Database["public"]["Enums"]["gallery_category"];
@@ -45,6 +46,20 @@ export interface PublicVillaFacility {
   sort_order: number;
 }
 
+export interface PublicVillaRoom {
+  id: string;
+  slug: string;
+  name: string;
+  short_description: string;
+  description: string;
+  weekday_price: number;
+  weekend_price: number;
+  max_guests: number;
+  bed_type: string;
+  highlights: string[];
+  sort_order: number;
+}
+
 export interface PublicVillaGalleryItem {
   id: string;
   storage_path: string;
@@ -54,10 +69,12 @@ export interface PublicVillaGalleryItem {
   alt_text: string;
   is_cover: boolean;
   sort_order: number;
+  room_id: string | null;
 }
 
 export interface PublicVillaStorefrontData {
   settings: PublicVillaSettings | null;
+  rooms: PublicVillaRoom[];
   facilities: PublicVillaFacility[];
   gallery: PublicVillaGalleryItem[];
 }

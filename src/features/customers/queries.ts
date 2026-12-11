@@ -61,7 +61,7 @@ export async function getAdminCustomerList(
 
   const totalCount = customersRes.count ?? 0;
   const totalPages = Math.max(1, Math.ceil(totalCount / pageSize));
-  const villaName = cachedSettings?.name?.trim() || "Villa";
+  const villaName = cachedSettings?.name?.trim() || "Villa Pondok Rumi";
 
   const items: AdminCustomerListItem[] = (customersRes.data ?? []).map((row) => {
     const bookings = Array.isArray(row.bookings) ? row.bookings : [];
@@ -141,7 +141,7 @@ export async function getAdminCustomerDetail(
     supabase
       .from("bookings")
       .select(
-        "id, booking_code, check_in, check_out, nights_count, guest_count, status, source, subtotal_amount, discount_amount, extra_charge_amount, total_amount, dp_amount, created_at, payments(payment_type, status, amount)"
+        "id, booking_code, room_name_snapshot, check_in, check_out, nights_count, guest_count, status, source, subtotal_amount, discount_amount, extra_charge_amount, total_amount, dp_amount, created_at, payments(payment_type, status, amount)"
       )
       .eq("customer_id", customerId)
       .order("check_in", { ascending: false })
@@ -203,6 +203,7 @@ export async function getAdminCustomerDetail(
     return {
       id: row.id,
       booking_code: row.booking_code,
+      room_name_snapshot: row.room_name_snapshot,
       check_in: row.check_in,
       check_out: row.check_out,
       nights_count: Number(row.nights_count),
@@ -228,7 +229,7 @@ export async function getAdminCustomerDetail(
     internal_notes: customerRes.data.internal_notes,
     created_at: customerRes.data.created_at,
     updated_at: customerRes.data.updated_at,
-    villaName: cachedSettings?.name?.trim() || "Villa",
+    villaName: cachedSettings?.name?.trim() || "Villa Pondok Rumi",
     timeZone: cachedSettings?.timezone?.trim() || DEFAULT_TIMEZONE,
     booking_count: bookings.length,
     verified_spend: verifiedSpend,

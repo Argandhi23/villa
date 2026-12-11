@@ -43,7 +43,11 @@ export default async function AdminPengaturanPage({
             Pengaturan Informasi Villa
           </h1>
           <p className="text-sm text-muted-foreground tabular-nums">
-            Kelola identitas, tarif dasar,{" "}
+            Kelola identitas,{" "}
+            <span className="font-medium text-foreground">
+              {formatNumberId(pageData.rooms.length)}
+            </span>{" "}
+            tipe kamar,{" "}
             <span className="font-medium text-foreground">
               {formatNumberId(activeFacilitiesCount)}
             </span>{" "}
@@ -91,6 +95,7 @@ export default async function AdminPengaturanPage({
       ) : (
         <AdminSettingsWorkspace
           settings={pageData.settings}
+          rooms={pageData.rooms}
           facilities={pageData.facilities}
           gallery={pageData.gallery}
           initialTab={initialTab}

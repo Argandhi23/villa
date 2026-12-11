@@ -39,6 +39,7 @@ import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
 import { buildWhatsAppUrl } from "@/lib/whatsapp";
 import type { PublicVillaBookingSettings } from "@/features/availability/types";
+import type { PublicVillaRoom } from "@/features/villa/types";
 import type { ActionErrorCode } from "@/types/action";
 
 export interface GuestFormValues {
@@ -54,6 +55,7 @@ export interface GuestFormValues {
 interface GuestBookingFormProps {
   formId: string;
   settings: PublicVillaBookingSettings;
+  selectedRoom?: PublicVillaRoom | null;
   values: GuestFormValues;
   fieldErrors: Record<string, string[]>;
   serverError: { code: ActionErrorCode; message: string } | null;
@@ -69,6 +71,7 @@ interface GuestBookingFormProps {
 export function GuestBookingForm({
   formId,
   settings,
+  selectedRoom = null,
   values,
   fieldErrors,
   serverError,
@@ -77,7 +80,8 @@ export function GuestBookingForm({
   onChangeField,
   onSubmit,
 }: GuestBookingFormProps) {
-  const guestOptions = Array.from({ length: settings.max_guests }, (_, idx) => {
+  const maxGuests = selectedRoom?.max_guests ?? settings.max_guests;
+  const guestOptions = Array.from({ length: maxGuests }, (_, idx) => {
     const count = idx + 1;
     return {
       value: String(count),
@@ -328,8 +332,8 @@ export function GuestBookingForm({
                   <FieldError>{guestCountError}</FieldError>
                 ) : (
                   <FieldDescription className="tabular-nums">
-                    Kapasitas maksimal {settings.max_guests} tamu untuk seluruh
-                    villa.
+                    Kapasitas maksimal {maxGuests} tamu untuk{" "}
+                    {selectedRoom?.name ?? settings.name}.
                   </FieldDescription>
                 )}
               </Field>

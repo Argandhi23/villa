@@ -146,6 +146,7 @@ export function buildFinancialReportCsv(
   rows.push(
     serializeRow([
       "Kode Booking",
+      "Tipe Kamar",
       "Nama Tamu",
       "WhatsApp",
       "Check-in",
@@ -168,6 +169,7 @@ export function buildFinancialReportCsv(
     rows.push(
       serializeRow([
         booking.booking_code,
+        booking.room_name_snapshot ?? "-",
         booking.guest_name,
         booking.guest_whatsapp,
         booking.check_in,

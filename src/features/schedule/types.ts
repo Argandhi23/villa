@@ -1,5 +1,6 @@
 import type { BookingStatus, RateType } from "@/types/action";
 import type { BookingPaymentSummary } from "@/lib/pricing";
+import type { PublicVillaRoom } from "@/features/villa/types";
 
 export type ScheduleActiveBookingStatus =
   | "awaiting_payment"
@@ -10,6 +11,8 @@ export interface ScheduleActiveBooking {
   id: string;
   booking_code: string;
   customer_id: string;
+  room_id: string;
+  room_name_snapshot: string;
   guest_name: string;
   guest_whatsapp: string;
   check_in: string;
@@ -25,6 +28,7 @@ export interface ScheduleActiveBooking {
 
 export interface ScheduleBlockedDate {
   id: string;
+  room_id: string | null;
   start_date: string;
   end_date: string;
   nights_count: number;
@@ -33,6 +37,8 @@ export interface ScheduleBlockedDate {
 }
 
 export interface ScheduleSpecialRate {
+  id: string;
+  room_id: string | null;
   rate_date: string;
   nightly_price: number;
   label: string;
@@ -72,6 +78,7 @@ export interface AdminSchedulePageData {
   month: number; // 1..12
   todayIso: string;
   villa: ScheduleVillaPricingConfig;
+  rooms: PublicVillaRoom[];
   monthBookings: ScheduleActiveBooking[];
   blockedDates: ScheduleBlockedDate[];
   specialRates: ScheduleSpecialRate[];

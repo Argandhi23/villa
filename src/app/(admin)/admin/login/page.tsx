@@ -53,7 +53,7 @@ export default async function AdminLoginPage({
 
   const initialError =
     errorParam === "unauthorized"
-      ? "Akun yang sedang masuk tidak memiliki izin pengelola Villa. Silakan masuk dengan akun pengelola terdaftar."
+      ? "Akun yang sedang masuk tidak memiliki izin pengelola Villa Pondok Rumi. Silakan masuk dengan akun pengelola terdaftar."
       : undefined;
 
   return (
@@ -61,14 +61,14 @@ export default async function AdminLoginPage({
       <div className="flex w-full max-w-md flex-col gap-6">
         <div className="flex flex-col items-start gap-3">
           <VillaBrandLockup
-            name="Villa"
+            name="Villa Pondok Rumi"
             subtitle="Panel Pengelola"
             size="md"
             markVariant="solid"
           />
           <div className="flex flex-col gap-1">
             <h1 className="text-2xl font-semibold tracking-tight text-foreground">
-              Panel Pengelola Villa
+              Panel Pengelola Villa Pondok Rumi
             </h1>
             <p className="text-sm leading-relaxed text-muted-foreground">
               Masuk menggunakan akun pengelola terdaftar untuk mengelola

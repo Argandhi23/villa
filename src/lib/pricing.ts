@@ -10,6 +10,37 @@ export interface SpecialRateInput {
   rate_date: string;
   nightly_price: number;
   label: string;
+  room_id?: string | null;
+}
+
+/**
+ * Menyelesaikan daftar tarif khusus efektif untuk satu kamar tertentu.
+ * Prioritas: tarif khusus spesifik kamar (`room_id === targetRoomId`) mengalahkan
+ * tarif khusus global (`room_id == null`) pada tanggal yang sama.
+ */
+export function resolveRoomSpecialRates(
+  specialRates: readonly SpecialRateInput[],
+  targetRoomId: string | null | undefined
+): Map<string, SpecialRateInput> {
+  const resolved = new Map<string, SpecialRateInput>();
+
+  // Langkah 1: masukkan tarif global (`room_id == null`) sebagai dasar
+  for (const rate of specialRates) {
+    if (!rate.room_id) {
+      resolved.set(rate.rate_date, rate);
+    }
+  }
+
+  // Langkah 2: timpa dengan tarif spesifik kamar bila tersedia
+  if (targetRoomId) {
+    for (const rate of specialRates) {
+      if (rate.room_id === targetRoomId) {
+        resolved.set(rate.rate_date, rate);
+      }
+    }
+  }
+
+  return resolved;
 }
 
 export interface CalculateBookingPricingInput {

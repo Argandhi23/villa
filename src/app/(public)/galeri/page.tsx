@@ -25,8 +25,8 @@ import {
   buildGalleryInquiryWhatsAppUrl,
   buildGeneralInquiryWhatsAppUrl,
   buildInstagramUrl,
-  formatWeekendScheduleNote,
   getIndonesianTimeZoneAbbr,
+  getStartingRoomPrice,
   sanitizeExternalUrl,
   splitPolicyItems,
 } from "@/features/villa/villa-utils";
@@ -34,16 +34,16 @@ import { formatRupiah } from "@/lib/format";
 
 export async function generateMetadata(): Promise<Metadata> {
   const settings = await getPublicVillaSettings();
-  const villaName = settings?.name ?? "Villa";
+  const villaName = settings?.name ?? "Villa Pondok Rumi";
 
   return {
     title: "Informasi & Galeri",
-    description: `Jelajahi galeri foto ruangan, daftar lengkap fasilitas, jam check-in dan check-out, lokasi, serta kebijakan menginap di ${villaName}.`,
+    description: `Jelajahi galeri foto asli seluruh tipe kamar, daftar lengkap fasilitas, jam check-in dan check-out, lokasi, serta kebijakan menginap di ${villaName}.`,
   };
 }
 
 export default async function GaleriPage() {
-  const { settings, facilities, gallery } =
+  const { settings, rooms, facilities, gallery } =
     await getPublicVillaStorefrontData();
 
   if (!settings) {
@@ -69,9 +69,8 @@ export default async function GaleriPage() {
     settings.name
   );
   const tzAbbr = getIndonesianTimeZoneAbbr(settings.timezone);
-  const weekendScheduleNote = formatWeekendScheduleNote(
-    settings.weekend_nights
-  );
+  const startingPrice = getStartingRoomPrice(rooms, settings);
+  const roomCount = rooms.length > 0 ? rooms.length : settings.bedrooms;
   const bookingPolicyItems = splitPolicyItems(settings.booking_policy);
   const cancellationPolicyItems = splitPolicyItems(
     settings.cancellation_policy
@@ -82,11 +81,10 @@ export default async function GaleriPage() {
       {/* Header Halaman Bermotif Garis Tropis Tipis khas Vilarian */}
       <PublicSubpageHeader
         title="Galeri Foto & Informasi"
-        description={`Lihat seluruh koleksi foto ruangan, fasilitas eksklusif, tarif, lokasi, dan ketentuan menginap di ${settings.name}.`}
+        description={`Lihat dokumentasi asli seluruh ${roomCount} tipe kamar, fasilitas tersedia, daftar tarif, lokasi, dan ketentuan menginap di ${settings.name}.`}
         metaPills={[
-          `${settings.bedrooms} Kamar Tidur`,
-          `${settings.bathrooms} Kamar Mandi`,
-          `Maks. ${settings.max_guests} Tamu`,
+          `${roomCount} Tipe Kamar`,
+          `Mulai ${formatRupiah(startingPrice)}/malam`,
           `${gallery.length} Foto Ruangan`,
         ]}
         actions={
@@ -102,13 +100,14 @@ export default async function GaleriPage() {
         }
       />
 
-      {/* Galeri Foto Interaktif dengan Pill Kategori & Lightbox */}
+      {/* Galeri Foto Interaktif dengan Filter Tipe Kamar & Lightbox */}
       <section className="bg-background py-10 sm:py-14">
         <div className="mx-auto w-full max-w-6xl px-5 sm:px-8">
           <Suspense
             fallback={
               <VillaGalleryShowcase
                 photos={gallery}
+                rooms={rooms}
                 villaName={settings.name}
                 galleryWhatsAppUrl={galleryWhatsAppUrl}
                 columns={3}
@@ -117,6 +116,7 @@ export default async function GaleriPage() {
           >
             <VillaGalleryShowcaseWithQuery
               photos={gallery}
+              rooms={rooms}
               villaName={settings.name}
               galleryWhatsAppUrl={galleryWhatsAppUrl}
               columns={3}
@@ -133,11 +133,11 @@ export default async function GaleriPage() {
         <div className="mx-auto flex w-full max-w-6xl flex-col gap-8 px-5 sm:px-8">
           <div className="flex flex-col gap-2">
             <h2 className="type-section text-foreground">
-              Seluruh Fasilitas Villa
+              Seluruh Fasilitas {settings.name}
             </h2>
             <p className="max-w-2xl text-sm leading-relaxed text-muted-foreground tabular-nums sm:text-base">
               {facilities.length > 0
-                ? `${facilities.length} fasilitas aktif tersedia eksklusif untuk kenyamanan rombongan Anda selama masa menginap.`
+                ? `${facilities.length} fasilitas aktif tersedia untuk kenyamanan Anda selama menginap.`
                 : "Daftar fasilitas aktif belum ditambahkan."}
             </p>
           </div>
@@ -183,59 +183,28 @@ export default async function GaleriPage() {
           <div className="flex flex-col gap-6 rounded-2xl border border-border bg-card p-6 sm:p-8 lg:col-span-6">
             <div className="flex flex-col gap-1.5">
               <h2 className="type-section text-foreground">
-                Waktu, Kapasitas &amp; Tarif
+                Waktu &amp; Daftar Tarif Kamar
               </h2>
               <p className="text-sm leading-relaxed text-muted-foreground">
-                Detail operasional standar untuk penyewaan seluruh unit{" "}
-                {settings.name}.
+                Jam operasional standar serta daftar tarif resmi per malam untuk
+                setiap tipe kamar di {settings.name}.
               </p>
             </div>
 
             <dl className="divide-y divide-border border-y border-border text-sm">
-              <div className="flex items-baseline justify-between gap-4 py-3.5">
+              <div className="flex items-baseline justify-between gap-4 py-3">
                 <dt className="text-muted-foreground">Jam Check-in</dt>
                 <dd className="shrink-0 text-right font-medium whitespace-nowrap text-foreground tabular-nums">
                   Mulai pukul {settings.check_in_time} {tzAbbr}
                 </dd>
               </div>
-              <div className="flex items-baseline justify-between gap-4 py-3.5">
+              <div className="flex items-baseline justify-between gap-4 py-3">
                 <dt className="text-muted-foreground">Jam Check-out</dt>
                 <dd className="shrink-0 text-right font-medium whitespace-nowrap text-foreground tabular-nums">
                   Paling lambat pukul {settings.check_out_time} {tzAbbr}
                 </dd>
               </div>
-              <div className="flex items-baseline justify-between gap-4 py-3.5">
-                <dt className="text-muted-foreground">Kapasitas Maksimal</dt>
-                <dd className="shrink-0 text-right font-medium whitespace-nowrap text-foreground tabular-nums">
-                  {settings.max_guests} Tamu
-                </dd>
-              </div>
-              <div className="flex items-baseline justify-between gap-4 py-3.5">
-                <dt className="text-muted-foreground">
-                  Kamar Tidur &amp; Mandi
-                </dt>
-                <dd className="shrink-0 text-right font-medium whitespace-nowrap text-foreground tabular-nums">
-                  {settings.bedrooms} Kamar Tidur &bull; {settings.bathrooms}{" "}
-                  Kamar Mandi
-                </dd>
-              </div>
-              <div className="flex items-baseline justify-between gap-4 py-3.5">
-                <dt className="text-muted-foreground">
-                  Tarif Hari Kerja (Weekday)
-                </dt>
-                <dd className="shrink-0 text-right font-semibold whitespace-nowrap text-foreground tabular-nums">
-                  {formatRupiah(settings.weekday_price)} / malam
-                </dd>
-              </div>
-              <div className="flex items-baseline justify-between gap-4 py-3.5">
-                <dt className="text-muted-foreground">
-                  Tarif Akhir Pekan ({weekendScheduleNote})
-                </dt>
-                <dd className="shrink-0 text-right font-semibold whitespace-nowrap text-foreground tabular-nums">
-                  {formatRupiah(settings.weekend_price)} / malam
-                </dd>
-              </div>
-              <div className="flex items-baseline justify-between gap-4 py-3.5">
+              <div className="flex items-baseline justify-between gap-4 py-3">
                 <dt className="text-muted-foreground">
                   Minimal DP &amp; Tahan Jadwal
                 </dt>
@@ -243,6 +212,27 @@ export default async function GaleriPage() {
                   {settings.dp_percentage}% &bull; {settings.hold_hours} jam
                 </dd>
               </div>
+              {rooms.map((room) => (
+                <div
+                  key={room.id}
+                  className="flex items-baseline justify-between gap-4 py-3"
+                >
+                  <dt className="text-foreground">
+                    <Link
+                      href={`/booking?kamar=${room.slug}`}
+                      className="font-medium underline-offset-4 hover:text-primary hover:underline"
+                    >
+                      {room.name}
+                    </Link>
+                    <span className="ml-2 text-xs text-muted-foreground tabular-nums">
+                      (Maks. {room.max_guests} tamu)
+                    </span>
+                  </dt>
+                  <dd className="shrink-0 text-right font-semibold whitespace-nowrap text-foreground tabular-nums">
+                    {formatRupiah(room.weekday_price)} / malam
+                  </dd>
+                </div>
+              ))}
             </dl>
           </div>
 

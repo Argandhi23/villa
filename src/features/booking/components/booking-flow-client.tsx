@@ -1,15 +1,36 @@
 "use client";
 
 import { useMemo, useRef, useState } from "react";
-import { InfoIcon } from "lucide-react";
+import Image from "next/image";
+import { cn } from "cn";
+import {
+  BedDoubleIcon,
+  CameraIcon,
+  CheckIcon,
+  InfoIcon,
+  UsersIcon,
+} from "lucide-react";
 import { z } from "zod";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { calculateBookingPricing } from "@/lib/pricing";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { formatRupiah } from "@/lib/format";
+import {
+  calculateBookingPricing,
+  resolveRoomSpecialRates,
+} from "@/lib/pricing";
 import { refreshPublicAvailabilityAction } from "@/features/availability/actions";
+import { isStayRangeAvailable } from "@/features/availability/calendar-utils";
 import { AvailabilityCalendar } from "@/features/availability/components/availability-calendar";
 import type {
   PublicAvailabilityData,
   PublicVillaBookingSettings,
+  UnavailableDateEntry,
   VillaCoverPhoto,
 } from "@/features/availability/types";
 import { createGuestBookingAction } from "@/features/booking/actions";
@@ -21,12 +42,21 @@ import {
 } from "@/features/booking/components/guest-booking-form";
 import { guestBookingSchema } from "@/features/booking/schemas";
 import type { GuestBookingReceipt } from "@/features/booking/types";
+import type {
+  PublicVillaGalleryItem,
+  PublicVillaRoom,
+} from "@/features/villa/types";
+import { getRoomPhotos } from "@/features/villa/villa-utils";
 import type { ActionErrorCode } from "@/types/action";
 
 const BOOKING_FORM_ID = "guest-booking-form";
 
 interface BookingFlowClientProps {
   initialAvailability: PublicAvailabilityData;
+  initialUnavailableByRoomId: Record<string, UnavailableDateEntry[]>;
+  rooms: PublicVillaRoom[];
+  gallery: PublicVillaGalleryItem[];
+  initialRoomId: string | null;
   settings: PublicVillaBookingSettings;
   coverPhoto: VillaCoverPhoto | null;
   siteUrl: string;
@@ -38,6 +68,10 @@ interface BookingFlowClientProps {
 
 export function BookingFlowClient({
   initialAvailability,
+  initialUnavailableByRoomId,
+  rooms,
+  gallery,
+  initialRoomId,
   settings,
   coverPhoto,
   siteUrl,
@@ -46,8 +80,18 @@ export function BookingFlowClient({
   initialGuests,
   prefillNotice: initialPrefillNotice,
 }: BookingFlowClientProps) {
-  const [availability, setAvailability] =
-    useState<PublicAvailabilityData>(initialAvailability);
+  const [selectedRoomId, setSelectedRoomId] = useState<string | null>(
+    initialRoomId ?? rooms[0]?.id ?? null
+  );
+  const [availabilityMeta, setAvailabilityMeta] = useState({
+    todayIso: initialAvailability.todayIso,
+    rangeFrom: initialAvailability.rangeFrom,
+    rangeTo: initialAvailability.rangeTo,
+    specialRates: initialAvailability.specialRates,
+  });
+  const [unavailableByRoomId, setUnavailableByRoomId] = useState<
+    Record<string, UnavailableDateEntry[]>
+  >(initialUnavailableByRoomId);
   const [isRefreshingAvailability, setIsRefreshingAvailability] =
     useState(false);
 
@@ -77,6 +121,48 @@ export function BookingFlowClient({
 
   const calendarSectionRef = useRef<HTMLDivElement | null>(null);
   const formSectionRef = useRef<HTMLDivElement | null>(null);
+
+  const selectedRoom = useMemo(
+    () =>
+      rooms.find((room) => room.id === selectedRoomId) ?? rooms[0] ?? null,
+    [rooms, selectedRoomId]
+  );
+
+  const activeUnavailableDates = useMemo(() => {
+    if (!selectedRoom) {
+      return initialAvailability.unavailableDates;
+    }
+    return unavailableByRoomId[selectedRoom.id] ?? [];
+  }, [initialAvailability.unavailableDates, selectedRoom, unavailableByRoomId]);
+
+  const activeSpecialRates = useMemo(
+    () =>
+      resolveRoomSpecialRates(
+        availabilityMeta.specialRates,
+        selectedRoom?.id ?? null
+      ),
+    [availabilityMeta.specialRates, selectedRoom]
+  );
+
+  const activeRoomCoverPhoto = useMemo<VillaCoverPhoto | null>(() => {
+    if (selectedRoom) {
+      const photos = getRoomPhotos(gallery, selectedRoom.id);
+      if (photos[0]) {
+        return {
+          storage_path: photos[0].storage_path,
+          public_url: photos[0].public_url,
+          alt_text: photos[0].alt_text,
+        };
+      }
+    }
+    return coverPhoto;
+  }, [coverPhoto, gallery, selectedRoom]);
+
+  const activeWeekdayPrice =
+    selectedRoom?.weekday_price ?? settings.weekday_price;
+  const activeWeekendPrice =
+    selectedRoom?.weekend_price ?? settings.weekend_price;
+  const activeMaxGuests = selectedRoom?.max_guests ?? settings.max_guests;
 
   function focusFirstInvalidField(errors: Record<string, string[]>) {
     if (errors.checkIn || errors.checkOut) {
@@ -122,10 +208,10 @@ export function BookingFlowClient({
       return calculateBookingPricing({
         checkIn,
         checkOut,
-        weekdayPrice: settings.weekday_price,
-        weekendPrice: settings.weekend_price,
+        weekdayPrice: activeWeekdayPrice,
+        weekendPrice: activeWeekendPrice,
         weekendNights: settings.weekend_nights,
-        specialRates: availability.specialRates,
+        specialRates: activeSpecialRates,
         dpPercentage: settings.dp_percentage,
         maxNights: settings.max_nights_online,
       });
@@ -133,22 +219,90 @@ export function BookingFlowClient({
       return null;
     }
   }, [
-    availability.specialRates,
+    activeSpecialRates,
+    activeWeekdayPrice,
+    activeWeekendPrice,
     checkIn,
     checkOut,
     settings.dp_percentage,
     settings.max_nights_online,
-    settings.weekday_price,
     settings.weekend_nights,
-    settings.weekend_price,
   ]);
 
-  async function refreshAvailability() {
+  function handleSelectRoom(nextRoom: PublicVillaRoom) {
+    if (nextRoom.id === selectedRoom?.id) {
+      return;
+    }
+
+    setSelectedRoomId(nextRoom.id);
+    setServerError((prev) => (prev?.code === "DATE_CONFLICT" ? null : prev));
+
+    // Clamp jumlah tamu jika melebihi kapasitas kamar baru
+    if (formValues.guestCount > nextRoom.max_guests) {
+      setFormValues((prev) => ({
+        ...prev,
+        guestCount: nextRoom.max_guests,
+      }));
+    }
+
+    // Periksa apakah tanggal yang sedang dipilih tersedia pada kamar baru
+    const nextRoomUnavailable = unavailableByRoomId[nextRoom.id] ?? [];
+    const nextUnavailableSet = new Set(nextRoomUnavailable.map((u) => u.date));
+    if (checkIn && checkOut) {
+      const check = isStayRangeAvailable({
+        checkIn,
+        checkOut,
+        todayIso: availabilityMeta.todayIso,
+        rangeTo: availabilityMeta.rangeTo,
+        maxNightsOnline: settings.max_nights_online,
+        unavailableSet: nextUnavailableSet,
+      });
+      if (!check.ok) {
+        setCheckIn(null);
+        setCheckOut(null);
+        setPrefillNotice(
+          `Tanggal yang sebelumnya dipilih tidak tersedia untuk ${nextRoom.name}. Silakan pilih tanggal lain pada kalender.`
+        );
+      } else {
+        setPrefillNotice(null);
+      }
+    } else if (checkIn && !checkOut && nextUnavailableSet.has(checkIn)) {
+      setCheckIn(null);
+      setPrefillNotice(
+        `Tanggal check-in yang sebelumnya dipilih sudah terisi untuk ${nextRoom.name}. Silakan pilih tanggal lain.`
+      );
+    } else {
+      setPrefillNotice(null);
+    }
+
+    // Sinkronkan URL ?kamar=<slug> tanpa round-trip server
+    try {
+      const url = new URL(window.location.href);
+      url.searchParams.set("kamar", nextRoom.slug);
+      window.history.replaceState(null, "", url.toString());
+    } catch {
+      // Abaikan bila history API tidak tersedia
+    }
+  }
+
+  async function refreshAvailability(targetRoomId?: string | null) {
+    const roomToRefresh = targetRoomId ?? selectedRoom?.id ?? undefined;
     setIsRefreshingAvailability(true);
     try {
-      const result = await refreshPublicAvailabilityAction();
+      const result = await refreshPublicAvailabilityAction(roomToRefresh);
       if (result.ok) {
-        setAvailability(result.data);
+        setAvailabilityMeta({
+          todayIso: result.data.todayIso,
+          rangeFrom: result.data.rangeFrom,
+          rangeTo: result.data.rangeTo,
+          specialRates: result.data.specialRates,
+        });
+        if (roomToRefresh) {
+          setUnavailableByRoomId((prev) => ({
+            ...prev,
+            [roomToRefresh]: result.data.unavailableDates,
+          }));
+        }
       }
     } finally {
       setIsRefreshingAvailability(false);
@@ -212,6 +366,7 @@ export function BookingFlowClient({
     }
 
     const payload = {
+      roomId: selectedRoom?.id,
       checkIn,
       checkOut,
       fullName: formValues.fullName,
@@ -237,10 +392,10 @@ export function BookingFlowClient({
       return;
     }
 
-    if (formValues.guestCount > settings.max_guests) {
+    if (formValues.guestCount > activeMaxGuests) {
       const nextFieldErrors = {
         guestCount: [
-          `Jumlah tamu maksimal ${settings.max_guests} orang untuk seluruh unit villa.`,
+          `Jumlah tamu maksimal ${activeMaxGuests} orang untuk ${selectedRoom?.name ?? settings.name}.`,
         ],
       };
       setFieldErrors(nextFieldErrors);
@@ -266,12 +421,15 @@ export function BookingFlowClient({
         if (result.code === "DATE_CONFLICT") {
           setCheckIn(null);
           setCheckOut(null);
-          await refreshAvailability();
+          await refreshAvailability(selectedRoom?.id);
           calendarSectionRef.current?.scrollIntoView({
             behavior: "smooth",
             block: "start",
           });
-        } else if (result.fieldErrors && Object.keys(result.fieldErrors).length > 0) {
+        } else if (
+          result.fieldErrors &&
+          Object.keys(result.fieldErrors).length > 0
+        ) {
           focusFirstInvalidField(result.fieldErrors);
         } else {
           formSectionRef.current?.scrollIntoView({
@@ -285,7 +443,7 @@ export function BookingFlowClient({
       setReceipt(result.data);
       setCheckIn(null);
       setCheckOut(null);
-      void refreshAvailability();
+      void refreshAvailability(result.data.room_id);
       window.scrollTo({ top: 0, behavior: "smooth" });
     } finally {
       setIsSubmitting(false);
@@ -293,7 +451,7 @@ export function BookingFlowClient({
   }
 
   async function handleBackToCalendar() {
-    await refreshAvailability();
+    await refreshAvailability(selectedRoom?.id);
     setReceipt(null);
     setServerError(null);
     setFieldErrors({});
@@ -315,8 +473,111 @@ export function BookingFlowClient({
 
   return (
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start">
-      {/* Langkah 1 (Kiri Atas di Desktop, Pertama di Mobile): Kalender Ketersediaan */}
+      {/* Langkah 1 & 2 (Kiri 7/12): Pemilih Tipe Kamar + Kalender Ketersediaan */}
       <div className="flex flex-col gap-6 lg:col-span-7 lg:col-start-1">
+        {rooms.length > 0 ? (
+          <Card className="rounded-2xl">
+            <CardHeader className="border-b border-border">
+              <CardTitle as="h2" className="flex items-center gap-2">
+                <BedDoubleIcon
+                  strokeWidth={1.5}
+                  className="size-4 text-primary"
+                  aria-hidden="true"
+                />
+                <span>1. Pilih Tipe Kamar</span>
+              </CardTitle>
+              <CardDescription>
+                Setiap tipe kamar memiliki jadwal ketersediaan dan tarif
+                tersendiri. Klik kamar untuk melihat kalendernya seketika.
+              </CardDescription>
+            </CardHeader>
+
+            <CardContent>
+              <div
+                role="radiogroup"
+                aria-label="Pilihan tipe kamar"
+                data-testid="booking-room-selector"
+                className="grid grid-cols-1 gap-3 sm:grid-cols-2"
+              >
+                {rooms.map((room) => {
+                  const isSelected = selectedRoom?.id === room.id;
+                  const thumb = getRoomPhotos(gallery, room.id)[0] ?? null;
+
+                  return (
+                    <button
+                      key={room.id}
+                      type="button"
+                      role="radio"
+                      aria-checked={isSelected}
+                      data-testid={`room-option-${room.slug}`}
+                      onClick={() => handleSelectRoom(room)}
+                      className={cn(
+                        "group flex cursor-pointer items-center gap-3.5 rounded-xl border p-3 text-left transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                        isSelected
+                          ? "border-primary bg-secondary/75 ring-1 ring-primary/30"
+                          : "border-border bg-card hover:border-primary/40 hover:bg-secondary/35"
+                      )}
+                    >
+                      <div className="relative size-16 shrink-0 overflow-hidden rounded-lg border border-border bg-secondary">
+                        {thumb ? (
+                          <Image
+                            src={thumb.public_url}
+                            alt={thumb.alt_text}
+                            fill
+                            sizes="64px"
+                            className="object-cover"
+                          />
+                        ) : (
+                          <div className="flex size-full items-center justify-center text-muted-foreground">
+                            <CameraIcon strokeWidth={1.5} className="size-4" />
+                          </div>
+                        )}
+                      </div>
+
+                      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="truncate text-sm font-semibold text-foreground">
+                            {room.name}
+                          </span>
+                          <span
+                            aria-hidden="true"
+                            className={cn(
+                              "inline-flex size-5 shrink-0 items-center justify-center rounded-full border transition-colors",
+                              isSelected
+                                ? "border-primary bg-primary text-primary-foreground"
+                                : "border-border bg-card text-transparent"
+                            )}
+                          >
+                            <CheckIcon strokeWidth={2.25} className="size-3" />
+                          </span>
+                        </div>
+
+                        <p className="text-sm font-bold text-primary tabular-nums">
+                          {formatRupiah(room.weekday_price)}
+                          <span className="text-xs font-normal text-muted-foreground">
+                            /malam
+                          </span>
+                        </p>
+
+                        <p className="inline-flex items-center gap-1.5 truncate text-xs text-muted-foreground tabular-nums">
+                          <UsersIcon
+                            aria-hidden="true"
+                            strokeWidth={1.5}
+                            className="size-3 shrink-0"
+                          />
+                          <span>
+                            Maks. {room.max_guests} tamu &bull; {room.bed_type}
+                          </span>
+                        </p>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </CardContent>
+          </Card>
+        ) : null}
+
         {prefillNotice ? (
           <Alert variant="warning">
             <InfoIcon strokeWidth={1.5} />
@@ -327,17 +588,22 @@ export function BookingFlowClient({
 
         <div ref={calendarSectionRef} className="scroll-mt-24">
           <AvailabilityCalendar
-            todayIso={availability.todayIso}
-            rangeTo={availability.rangeTo}
+            todayIso={availabilityMeta.todayIso}
+            rangeTo={availabilityMeta.rangeTo}
             maxNightsOnline={settings.max_nights_online}
-            weekdayPrice={settings.weekday_price}
-            weekendPrice={settings.weekend_price}
+            weekdayPrice={activeWeekdayPrice}
+            weekendPrice={activeWeekendPrice}
             weekendNights={settings.weekend_nights}
             checkInTime={settings.check_in_time}
             checkOutTime={settings.check_out_time}
             timeZone={settings.timezone}
-            unavailableDates={availability.unavailableDates}
-            specialRates={availability.specialRates}
+            unavailableDates={activeUnavailableDates}
+            specialRates={Array.from(activeSpecialRates.values()).map((sr) => ({
+              room_id: sr.room_id ?? null,
+              rate_date: sr.rate_date,
+              nightly_price: sr.nightly_price,
+              label: sr.label,
+            }))}
             checkIn={checkIn}
             checkOut={checkOut}
             onChangeRange={handleRangeChange}
@@ -347,11 +613,12 @@ export function BookingFlowClient({
         </div>
       </div>
 
-      {/* Ringkasan Harga Sticky (Kanan 5/12 di Desktop, tepat di bawah Kalender di Mobile) */}
+      {/* Ringkasan Harga Sticky (Kanan 5/12 di Desktop) */}
       <div className="lg:col-span-5 lg:col-start-8 lg:row-span-2 lg:row-start-1 lg:self-stretch">
         <BookingPricingSummary
           settings={settings}
-          coverPhoto={coverPhoto}
+          selectedRoom={selectedRoom}
+          coverPhoto={activeRoomCoverPhoto}
           checkIn={checkIn}
           checkOut={checkOut}
           guestCount={formValues.guestCount}
@@ -361,11 +628,15 @@ export function BookingFlowClient({
         />
       </div>
 
-      {/* Langkah 2 (Kiri Bawah di Desktop, Ketiga di Mobile): Formulir Data Tamu */}
-      <div ref={formSectionRef} className="scroll-mt-24 lg:col-span-7 lg:col-start-1">
+      {/* Langkah 3 (Kiri Bawah): Formulir Data Tamu */}
+      <div
+        ref={formSectionRef}
+        className="scroll-mt-24 lg:col-span-7 lg:col-start-1"
+      >
         <GuestBookingForm
           formId={BOOKING_FORM_ID}
           settings={settings}
+          selectedRoom={selectedRoom}
           values={formValues}
           fieldErrors={fieldErrors}
           serverError={serverError}

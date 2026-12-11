@@ -20,16 +20,27 @@ import {
   FieldLabel,
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Spinner } from "@/components/ui/spinner";
 import { diffDaysIso } from "@/features/availability/calendar-utils";
 import { upsertSpecialRatesAction } from "@/features/schedule/actions";
 import { MAX_SPECIAL_RATE_RANGE_DAYS } from "@/features/schedule/schemas";
+import type { PublicVillaRoom } from "@/features/villa/types";
 import {
   formatDateId,
   formatRupiah,
   parseIsoDateStrict,
 } from "@/lib/format";
+
+const ALL_ROOMS_VALUE = "all";
 
 interface SpecialRateDialogProps {
   open: boolean;
@@ -38,6 +49,8 @@ interface SpecialRateDialogProps {
   initialEndDate?: string;
   initialPrice?: number;
   initialLabel?: string;
+  initialRoomId?: string | null;
+  rooms?: PublicVillaRoom[];
   editingExisting?: boolean;
   weekdayPrice: number;
   weekendPrice: number;
@@ -50,10 +63,15 @@ export function SpecialRateDialog({
   initialEndDate,
   initialPrice,
   initialLabel,
+  initialRoomId = null,
+  rooms = [],
   editingExisting = false,
   weekdayPrice,
   weekendPrice,
 }: SpecialRateDialogProps) {
+  const [roomId, setRoomId] = useState<string>(
+    initialRoomId ?? ALL_ROOMS_VALUE
+  );
   const [mode, setMode] = useState<"single" | "range">(
     initialEndDate && initialEndDate > initialStartDate ? "range" : "single"
   );
@@ -94,6 +112,7 @@ export function SpecialRateDialog({
     setIsSubmitting(true);
 
     const result = await upsertSpecialRatesAction({
+      roomId: roomId === ALL_ROOMS_VALUE ? "" : roomId,
       mode,
       startDate,
       endDate: mode === "range" ? endDate : "",
@@ -185,6 +204,45 @@ export function SpecialRateDialog({
           ) : null}
 
           <FieldGroup className="gap-4">
+            {rooms.length > 0 ? (
+              <Field>
+                <FieldLabel htmlFor="special-rate-room-scope">
+                  Berlaku Untuk
+                </FieldLabel>
+                <Select
+                  value={roomId}
+                  onValueChange={(value) => {
+                    if (value) setRoomId(value);
+                  }}
+                  disabled={isSubmitting || editingExisting}
+                >
+                  <SelectTrigger
+                    id="special-rate-room-scope"
+                    className="w-full"
+                  >
+                    <SelectValue>
+                      {roomId === ALL_ROOMS_VALUE
+                        ? "Semua Tipe Kamar (Global)"
+                        : (rooms.find((r) => r.id === roomId)?.name ??
+                          "Semua Tipe Kamar (Global)")}
+                    </SelectValue>
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectGroup>
+                      <SelectItem value={ALL_ROOMS_VALUE}>
+                        Semua Tipe Kamar (Global)
+                      </SelectItem>
+                      {rooms.map((room) => (
+                        <SelectItem key={room.id} value={room.id}>
+                          {room.name}
+                        </SelectItem>
+                      ))}
+                    </SelectGroup>
+                  </SelectContent>
+                </Select>
+              </Field>
+            ) : null}
+
             <div
               className={
                 mode === "range"

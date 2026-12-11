@@ -4,7 +4,10 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { unstable_noStore as noStore } from "next/cache";
 import { diffDaysIso } from "@/features/availability/calendar-utils";
 import { triggerLazyHoldExpiry } from "@/features/payments/lookup-service";
-import { getPublicVillaSettings } from "@/features/villa/queries";
+import {
+  getPublicVillaRooms,
+  getPublicVillaSettings,
+} from "@/features/villa/queries";
 import {
   getMonthBoundaries,
   parseMonthParam,
@@ -53,9 +56,10 @@ export async function getAdminSchedulePageData(
 ): Promise<AdminSchedulePageData> {
   noStore();
 
-  const [, cachedSettings] = await Promise.all([
+  const [, cachedSettings, cachedRooms] = await Promise.all([
     triggerLazyHoldExpiry(supabase),
     getPublicVillaSettings(),
+    getPublicVillaRooms(),
   ]);
 
   if (!cachedSettings) {
@@ -73,7 +77,7 @@ export async function getAdminSchedulePageData(
     supabase
       .from("bookings")
       .select(
-        "id, booking_code, customer_id, guest_name, guest_whatsapp, check_in, check_out, nights_count, guest_count, status, hold_expires_at, subtotal_amount, discount_amount, extra_charge_amount, total_amount, dp_amount, payments(payment_type, status, amount)"
+        "id, booking_code, customer_id, room_id, room_name_snapshot, guest_name, guest_whatsapp, check_in, check_out, nights_count, guest_count, status, hold_expires_at, subtotal_amount, discount_amount, extra_charge_amount, total_amount, dp_amount, payments(payment_type, status, amount)"
       )
       .in("status", ["awaiting_payment", "awaiting_confirmation", "confirmed"])
       .lte("check_in", monthEndIso)
@@ -81,12 +85,12 @@ export async function getAdminSchedulePageData(
       .order("check_in", { ascending: true }),
     supabase
       .from("blocked_dates")
-      .select("id, start_date, end_date, reason, created_at")
+      .select("id, room_id, start_date, end_date, reason, created_at")
       .order("start_date", { ascending: true })
       .limit(500),
     supabase
       .from("special_rates")
-      .select("rate_date, nightly_price, label, updated_at")
+      .select("id, room_id, rate_date, nightly_price, label, updated_at")
       .order("rate_date", { ascending: true })
       .limit(500),
   ]);
@@ -140,6 +144,8 @@ export async function getAdminSchedulePageData(
           id: row.id,
           booking_code: row.booking_code,
           customer_id: row.customer_id,
+          room_id: row.room_id,
+          room_name_snapshot: row.room_name_snapshot,
           guest_name: row.guest_name,
           guest_whatsapp: row.guest_whatsapp,
           check_in: row.check_in,
@@ -159,6 +165,7 @@ export async function getAdminSchedulePageData(
   const blockedDates: ScheduleBlockedDate[] = (blockedRes.data ?? []).map(
     (row) => ({
       id: row.id,
+      room_id: row.room_id ?? null,
       start_date: row.start_date,
       end_date: row.end_date,
       nights_count: Math.max(1, diffDaysIso(row.start_date, row.end_date)),
@@ -169,6 +176,8 @@ export async function getAdminSchedulePageData(
 
   const specialRates: ScheduleSpecialRate[] = (specialRatesRes.data ?? []).map(
     (row) => ({
+      id: row.id,
+      room_id: row.room_id ?? null,
       rate_date: row.rate_date,
       nightly_price: Number(row.nightly_price),
       label: row.label,
@@ -189,6 +198,7 @@ export async function getAdminSchedulePageData(
       check_in_time: cachedSettings.check_in_time,
       check_out_time: cachedSettings.check_out_time,
     },
+    rooms: cachedRooms,
     monthBookings,
     blockedDates,
     specialRates,

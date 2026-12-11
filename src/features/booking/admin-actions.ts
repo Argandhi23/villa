@@ -168,6 +168,7 @@ export async function createAdminBookingAction(
         hasInitialPayment && parsed.data.initialPaymentDate
           ? parsed.data.initialPaymentDate
           : undefined,
+      ...(parsed.data.roomId ? { p_room_id: parsed.data.roomId } : {}),
     });
 
     if (error) {
@@ -239,6 +240,7 @@ export async function rescheduleBookingAction(
       p_new_check_out: parsed.data.newCheckOut,
       p_recalculate_price: parsed.data.recalculatePrice,
       p_reason: parsed.data.reason || undefined,
+      ...(parsed.data.newRoomId ? { p_new_room_id: parsed.data.newRoomId } : {}),
     });
 
     if (error) {

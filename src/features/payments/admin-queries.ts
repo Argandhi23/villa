@@ -101,7 +101,7 @@ export async function getAdminPaymentLedger(
     let ledgerQuery = supabase
       .from("payments")
       .select(
-        "id, booking_id, payment_type, status, amount, payment_method, payment_date, proof_path, sender_note, rejection_reason, admin_notes, verified_at, created_at, bookings!inner(id, booking_code, guest_name, guest_whatsapp, check_in, check_out, status, subtotal_amount, discount_amount, extra_charge_amount, total_amount, dp_amount)",
+        "id, booking_id, payment_type, status, amount, payment_method, payment_date, proof_path, sender_note, rejection_reason, admin_notes, verified_at, created_at, bookings!inner(id, booking_code, room_name_snapshot, guest_name, guest_whatsapp, check_in, check_out, status, subtotal_amount, discount_amount, extra_charge_amount, total_amount, dp_amount)",
         { count: "exact" }
       )
       .order("created_at", { ascending: false });
@@ -292,6 +292,7 @@ export async function getAdminPaymentLedger(
       id: row.id,
       booking_id: row.booking_id,
       booking_code: bookingRel.booking_code,
+      room_name_snapshot: bookingRel.room_name_snapshot,
       guest_name: bookingRel.guest_name,
       guest_whatsapp: bookingRel.guest_whatsapp,
       booking_status: bookingRel.status,
@@ -346,7 +347,7 @@ export async function getAdminPaymentBookingOptions(
   const { data, error } = await supabase
     .from("bookings")
     .select(
-      "id, booking_code, guest_name, guest_whatsapp, check_in, check_out, status, subtotal_amount, discount_amount, extra_charge_amount, total_amount, dp_amount, payments(payment_type, status, amount)"
+      "id, booking_code, room_name_snapshot, guest_name, guest_whatsapp, check_in, check_out, status, subtotal_amount, discount_amount, extra_charge_amount, total_amount, dp_amount, payments(payment_type, status, amount)"
     )
     .order("created_at", { ascending: false })
     .limit(200);
@@ -388,6 +389,7 @@ export async function getAdminPaymentBookingOptions(
     options.push({
       id: row.id,
       booking_code: row.booking_code,
+      room_name_snapshot: row.room_name_snapshot,
       guest_name: row.guest_name,
       guest_whatsapp: row.guest_whatsapp,
       check_in: row.check_in,

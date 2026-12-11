@@ -20,6 +20,14 @@ import {
   FieldLabel,
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
 import {
@@ -28,13 +36,18 @@ import {
 } from "@/features/availability/calendar-utils";
 import { createBlockedDateAction } from "@/features/schedule/actions";
 import { getBlockedInclusiveLastNight } from "@/features/schedule/calendar-helpers";
+import type { PublicVillaRoom } from "@/features/villa/types";
 import { formatDateId, parseIsoDateStrict } from "@/lib/format";
+
+const ALL_ROOMS_VALUE = "all";
 
 interface BlockedDateDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   initialStartDate: string;
   initialEndDate?: string;
+  rooms?: PublicVillaRoom[];
+  initialRoomId?: string | null;
 }
 
 export function BlockedDateDialog({
@@ -42,12 +55,15 @@ export function BlockedDateDialog({
   onOpenChange,
   initialStartDate,
   initialEndDate,
+  rooms = [],
+  initialRoomId = null,
 }: BlockedDateDialogProps) {
   const safeEnd =
     initialEndDate && initialEndDate > initialStartDate
       ? initialEndDate
       : addDaysIso(initialStartDate, 1);
 
+  const [roomId, setRoomId] = useState<string>(initialRoomId ?? ALL_ROOMS_VALUE);
   const [startDate, setStartDate] = useState(initialStartDate);
   const [endDate, setEndDate] = useState(safeEnd);
   const [reason, setReason] = useState("");
@@ -77,6 +93,7 @@ export function BlockedDateDialog({
     setIsSubmitting(true);
 
     const result = await createBlockedDateAction({
+      roomId: roomId === ALL_ROOMS_VALUE ? "" : roomId,
       startDate,
       endDate,
       reason,
@@ -129,6 +146,42 @@ export function BlockedDateDialog({
           ) : null}
 
           <FieldGroup className="gap-4">
+            {rooms.length > 0 ? (
+              <Field>
+                <FieldLabel htmlFor="block-room-scope">
+                  Berlaku Untuk
+                </FieldLabel>
+                <Select
+                  value={roomId}
+                  onValueChange={(value) => {
+                    if (value) setRoomId(value);
+                  }}
+                  disabled={isSubmitting}
+                >
+                  <SelectTrigger id="block-room-scope" className="w-full">
+                    <SelectValue>
+                      {roomId === ALL_ROOMS_VALUE
+                        ? "Semua Tipe Kamar"
+                        : (rooms.find((r) => r.id === roomId)?.name ??
+                          "Semua Tipe Kamar")}
+                    </SelectValue>
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectGroup>
+                      <SelectItem value={ALL_ROOMS_VALUE}>
+                        Semua Tipe Kamar
+                      </SelectItem>
+                      {rooms.map((room) => (
+                        <SelectItem key={room.id} value={room.id}>
+                          {room.name}
+                        </SelectItem>
+                      ))}
+                    </SelectGroup>
+                  </SelectContent>
+                </Select>
+              </Field>
+            ) : null}
+
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <Field data-invalid={Boolean(fieldErrors.startDate) || undefined}>
                 <FieldLabel htmlFor="block-start-date">
@@ -207,7 +260,7 @@ export function BlockedDateDialog({
               <Textarea
                 id="block-reason"
                 rows={3}
-                placeholder="Contoh: Perawatan berkala kolam renang, renovasi kamar utama, atau pemakaian keluarga pemilik"
+                placeholder="Contoh: Perawatan berkala kamar, perbaikan AC, atau pemakaian keluarga pemilik"
                 value={reason}
                 onChange={(e) => setReason(e.target.value)}
                 disabled={isSubmitting}

@@ -100,6 +100,7 @@ export function BookingConfirmationView({
         adminWhatsapp: settings.whatsapp_number,
         bookingCode: receipt.booking_code,
         guestName: receipt.guest_name,
+        roomName: receipt.room_name_snapshot,
         checkIn: receipt.check_in,
         checkOut: receipt.check_out,
         nightsCount: receipt.nights_count,
@@ -389,6 +390,12 @@ export function BookingConfirmationView({
 
           <CardContent className="flex flex-col gap-4 text-sm">
             <dl className="flex flex-col gap-2">
+              <div className="flex justify-between gap-3">
+                <dt className="text-muted-foreground">Tipe Kamar</dt>
+                <dd className="text-right font-semibold text-primary">
+                  {receipt.room_name_snapshot}
+                </dd>
+              </div>
               <div className="flex justify-between gap-3">
                 <dt className="text-muted-foreground">Nama Tamu</dt>
                 <dd className="text-right font-medium text-foreground">

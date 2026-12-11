@@ -14,8 +14,20 @@ const isoDateField = (label: string) =>
       `${label} tidak valid.`
     );
 
+const optionalRoomIdField = z
+  .string()
+  .trim()
+  .optional()
+  .default("")
+  .refine(
+    (value) => value === "" || value === "all" || z.uuid().safeParse(value).success,
+    "Pilihan tipe kamar tidak valid."
+  )
+  .transform((value) => (value === "" || value === "all" ? null : value));
+
 export const createBlockedDateSchema = z
   .object({
+    roomId: optionalRoomIdField,
     startDate: isoDateField("Tanggal mulai blokir"),
     endDate: isoDateField("Tanggal buka kembali"),
     reason: z
@@ -57,6 +69,7 @@ export type DeleteBlockedDateInput = z.input<typeof deleteBlockedDateSchema>;
 
 export const upsertSpecialRatesSchema = z
   .object({
+    roomId: optionalRoomIdField,
     mode: z.enum(["single", "range"]).default("single"),
     startDate: isoDateField("Tanggal mulai tarif khusus"),
     endDate: z
@@ -108,8 +121,14 @@ export const upsertSpecialRatesSchema = z
 
 export type UpsertSpecialRatesInput = z.input<typeof upsertSpecialRatesSchema>;
 
-export const deleteSpecialRateSchema = z.object({
-  rateDate: isoDateField("Tanggal tarif khusus"),
-});
+export const deleteSpecialRateSchema = z
+  .object({
+    id: z.uuid("ID tarif khusus tidak valid.").optional(),
+    rateDate: isoDateField("Tanggal tarif khusus").optional(),
+    roomId: optionalRoomIdField,
+  })
+  .refine((data) => Boolean(data.id || data.rateDate), {
+    message: "ID atau tanggal tarif khusus wajib diisi.",
+  });
 
 export type DeleteSpecialRateInput = z.input<typeof deleteSpecialRateSchema>;

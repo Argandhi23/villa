@@ -6,6 +6,7 @@ import { resolveVillaGalleryPublicUrl } from "@/features/villa/villa-utils";
 import type {
   AdminVillaFacility,
   AdminVillaGalleryItem,
+  AdminVillaRoom,
   AdminVillaSettings,
   AdminVillaSettingsPageData,
 } from "@/features/villa/admin-types";
@@ -19,8 +20,13 @@ import type { Database } from "@/types/database";
 export async function getAdminVillaSettingsPageData(
   supabase: SupabaseClient<Database>
 ): Promise<AdminVillaSettingsPageData> {
-  const [settingsRes, facilitiesRes, galleryRes] = await Promise.all([
+  const [settingsRes, roomsRes, facilitiesRes, galleryRes] = await Promise.all([
     supabase.from("villa_settings").select("*").eq("id", 1).maybeSingle(),
+    supabase
+      .from("rooms")
+      .select("*")
+      .order("sort_order", { ascending: true })
+      .order("created_at", { ascending: true }),
     supabase
       .from("villa_facilities")
       .select("*")
@@ -36,6 +42,12 @@ export async function getAdminVillaSettingsPageData(
   if (settingsRes.error) {
     throw new Error(
       `Gagal memuat pengaturan informasi villa: ${settingsRes.error.message}`
+    );
+  }
+
+  if (roomsRes.error) {
+    throw new Error(
+      `Gagal memuat daftar tipe kamar: ${roomsRes.error.message}`
     );
   }
 
@@ -86,6 +98,25 @@ export async function getAdminVillaSettingsPageData(
       }
     : null;
 
+  const rooms: AdminVillaRoom[] = (roomsRes.data ?? []).map((row) => ({
+    id: row.id,
+    slug: row.slug,
+    name: row.name,
+    short_description: row.short_description,
+    description: row.description,
+    weekday_price: Number(row.weekday_price),
+    weekend_price: Number(row.weekend_price),
+    max_guests: Number(row.max_guests),
+    bed_type: row.bed_type,
+    highlights: Array.isArray(row.highlights)
+      ? row.highlights.filter((item): item is string => typeof item === "string")
+      : [],
+    sort_order: Number(row.sort_order),
+    is_active: Boolean(row.is_active),
+    created_at: row.created_at,
+    updated_at: row.updated_at,
+  }));
+
   const facilities: AdminVillaFacility[] = (facilitiesRes.data ?? []).map(
     (row) => ({
       id: row.id,
@@ -123,12 +154,14 @@ export async function getAdminVillaSettingsPageData(
       alt_text: row.alt_text,
       is_cover: Boolean(row.is_cover),
       sort_order: Number(row.sort_order),
+      room_id: row.room_id ?? null,
       created_at: row.created_at,
     });
   }
 
   return {
     settings,
+    rooms,
     facilities,
     gallery,
   };

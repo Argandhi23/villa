@@ -3,10 +3,28 @@ import type { GalleryCategory } from "@/features/villa/types";
 
 export type AdminSettingsTab =
   | "identitas"
+  | "kamar"
   | "tarif"
   | "fasilitas"
   | "galeri"
   | "kontak";
+
+export interface AdminVillaRoom {
+  id: string;
+  slug: string;
+  name: string;
+  short_description: string;
+  description: string;
+  weekday_price: number;
+  weekend_price: number;
+  max_guests: number;
+  bed_type: string;
+  highlights: string[];
+  sort_order: number;
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+}
 
 export interface AdminVillaSettings {
   id: number;
@@ -61,11 +79,13 @@ export interface AdminVillaGalleryItem {
   alt_text: string;
   is_cover: boolean;
   sort_order: number;
+  room_id: string | null;
   created_at: string;
 }
 
 export interface AdminVillaSettingsPageData {
   settings: AdminVillaSettings | null;
+  rooms: AdminVillaRoom[];
   facilities: AdminVillaFacility[];
   gallery: AdminVillaGalleryItem[];
 }

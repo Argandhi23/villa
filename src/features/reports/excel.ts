@@ -241,6 +241,7 @@ export async function buildFinancialReportWorkbook(
 
   const bookingsHeader = bookingsSheet.addRow([
     "Kode Booking",
+    "Tipe Kamar",
     "Nama Tamu",
     "WhatsApp",
     "Check-in",
@@ -276,6 +277,7 @@ export async function buildFinancialReportWorkbook(
 
     const row = bookingsSheet.addRow([
       booking.booking_code,
+      safeText(booking.room_name_snapshot || "Umum"),
       safeText(booking.guest_name),
       booking.guest_whatsapp,
       booking.check_in,
@@ -293,9 +295,9 @@ export async function buildFinancialReportWorkbook(
       booking.payment_badge,
     ]);
     styleDataRow(row);
-    row.getCell(6).numFmt = EXCEL_INTEGER_FORMAT;
     row.getCell(7).numFmt = EXCEL_INTEGER_FORMAT;
-    for (const colIdx of [10, 11, 12, 13, 14, 15]) {
+    row.getCell(8).numFmt = EXCEL_INTEGER_FORMAT;
+    for (const colIdx of [11, 12, 13, 14, 15, 16]) {
       row.getCell(colIdx).numFmt = EXCEL_RUPIAH_FORMAT;
     }
   }
@@ -303,6 +305,7 @@ export async function buildFinancialReportWorkbook(
   if (bookings.length > 0) {
     const totalRow = bookingsSheet.addRow([
       "TOTAL",
+      "",
       `${bookings.length} pemesanan`,
       "",
       "",
@@ -320,8 +323,8 @@ export async function buildFinancialReportWorkbook(
       "",
     ]);
     styleTotalRow(totalRow);
-    totalRow.getCell(6).numFmt = EXCEL_INTEGER_FORMAT;
-    for (const colIdx of [10, 11, 12, 13, 14, 15]) {
+    totalRow.getCell(7).numFmt = EXCEL_INTEGER_FORMAT;
+    for (const colIdx of [11, 12, 13, 14, 15, 16]) {
       totalRow.getCell(colIdx).numFmt = EXCEL_RUPIAH_FORMAT;
     }
   }

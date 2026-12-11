@@ -61,7 +61,7 @@ export async function getFinancialReportData(
       supabase
         .from("bookings")
         .select(
-          "id, booking_code, guest_name, guest_whatsapp, check_in, check_out, nights_count, guest_count, status, source, subtotal_amount, discount_amount, extra_charge_amount, total_amount, dp_amount, payments(payment_type, status, amount)"
+          "id, booking_code, room_name_snapshot, guest_name, guest_whatsapp, check_in, check_out, nights_count, guest_count, status, source, subtotal_amount, discount_amount, extra_charge_amount, total_amount, dp_amount, payments(payment_type, status, amount)"
         )
         .in("status", ["confirmed", "completed"])
         .gte("check_in", params.from)
@@ -144,6 +144,7 @@ export async function getFinancialReportData(
     return {
       id: row.id,
       booking_code: row.booking_code,
+      room_name_snapshot: row.room_name_snapshot,
       guest_name: row.guest_name,
       guest_whatsapp: row.guest_whatsapp,
       check_in: row.check_in,
@@ -188,7 +189,7 @@ export async function getFinancialReportData(
   });
 
   return {
-    villaName: cachedSettings?.name?.trim() || "Villa",
+    villaName: cachedSettings?.name?.trim() || "Villa Pondok Rumi",
     villaAddress: cachedSettings?.address?.trim() || "",
     timeZone: cachedSettings?.timezone?.trim() || DEFAULT_TIMEZONE,
     generatedAtIso: new Date().toISOString(),

@@ -164,9 +164,9 @@ export function WhatsAppContactForm({
 
         <Field>
           <FieldLabel htmlFor="contact-stay-plan">
-            Rencana Tanggal &amp; Jumlah Tamu{" "}
+            Rencana Tanggal &amp; Tipe Kamar{" "}
             <span className="font-normal text-muted-foreground">
-              (Opsional, maks. {maxGuests} tamu)
+              (Opsional, maks. {maxGuests} tamu total)
             </span>
           </FieldLabel>
           <Input
@@ -174,7 +174,7 @@ export function WhatsAppContactForm({
             name="stayPlan"
             type="text"
             maxLength={120}
-            placeholder="Contoh: 20–22 Desember, 8 orang"
+            placeholder="Contoh: 20–22 Desember, Kamar Premier View (2 orang)"
             value={stayPlan}
             onChange={(event) => setStayPlan(event.target.value)}
             className="h-10 rounded-xl bg-secondary/45"

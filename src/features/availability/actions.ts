@@ -9,11 +9,11 @@ import { actionErr, actionOk, type ActionResult } from "@/types/action";
  * (tanpa stale cache). Dipakai saat terjadi DATE_CONFLICT atau saat tamu kembali
  * memeriksa kalender setelah mengajukan pemesanan.
  */
-export async function refreshPublicAvailabilityAction(): Promise<
-  ActionResult<PublicAvailabilityData>
-> {
+export async function refreshPublicAvailabilityAction(
+  roomId?: string
+): Promise<ActionResult<PublicAvailabilityData>> {
   try {
-    const data = await getFreshPublicAvailability();
+    const data = await getFreshPublicAvailability(undefined, roomId);
     return actionOk(data);
   } catch {
     return actionErr(

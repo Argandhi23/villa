@@ -18,6 +18,7 @@ import {
   ShieldCheckIcon,
   ShowerHeadIcon,
   SofaIcon,
+  SparklesIcon,
   SunIcon,
   TreesIcon,
   TvIcon,
@@ -55,6 +56,7 @@ export type FacilityIconKey =
   | "lock"
   | "key-round"
   | "home"
+  | "sparkles"
   | "check";
 
 const ICON_KEY_ALIASES: Record<string, FacilityIconKey> = {
@@ -75,6 +77,8 @@ const ICON_KEY_ALIASES: Record<string, FacilityIconKey> = {
   coffee: "coffee",
   sun: "sun",
   "shield-check": "shield-check",
+  shield: "shield-check",
+  sparkles: "sparkles",
   refrigerator: "refrigerator",
   "circle-parking": "circle-parking",
   "parking-circle": "circle-parking",
@@ -160,6 +164,8 @@ export function FacilityIcon({ name, className }: FacilityIconProps) {
       return <KeyRoundIcon {...props} />;
     case "home":
       return <HomeIcon {...props} />;
+    case "sparkles":
+      return <SparklesIcon {...props} />;
     case "check":
     default:
       return <CheckIcon {...props} />;

@@ -106,6 +106,9 @@ export default async function AdminBookingDetailPage({
                   ? "Booking Manual"
                   : "Website"}
               </Badge>
+              <Badge variant="info" data-testid="booking-detail-room">
+                {detail.room_name_snapshot}
+              </Badge>
             </div>
 
             <p className="text-xs text-muted-foreground tabular-nums">
@@ -195,7 +198,10 @@ export default async function AdminBookingDetailPage({
                 <span>Jadwal Menginap &amp; Rincian Biaya</span>
               </CardTitle>
               <CardDescription className="tabular-nums">
-                Check-in pukul {detail.villa.check_in_time}{" "}
+                <strong className="font-medium text-foreground">
+                  {detail.room_name_snapshot}
+                </strong>{" "}
+                &bull; Check-in pukul {detail.villa.check_in_time}{" "}
                 {getIndonesianTimeZoneAbbr(detail.villa.timezone)} &bull;
                 Check-out pukul {detail.villa.check_out_time}{" "}
                 {getIndonesianTimeZoneAbbr(detail.villa.timezone)}

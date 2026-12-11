@@ -2,7 +2,7 @@
 
 import { useState, useSyncExternalStore, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowRightIcon, CalendarIcon, UsersIcon } from "lucide-react";
+import { ArrowRightIcon, BedDoubleIcon, CalendarIcon, UsersIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
@@ -20,6 +20,7 @@ import {
   safeAddDaysIso,
   type QuickAvailabilityInvalidField,
 } from "@/features/villa/villa-utils";
+import type { PublicVillaRoom } from "@/features/villa/types";
 import { formatRupiah } from "@/lib/format";
 
 const AVAILABILITY_WINDOW_DAYS = 365;
@@ -31,6 +32,7 @@ interface QuickAvailabilityBarProps {
   startingPrice: number;
   maxNightsOnline?: number;
   timezone?: string;
+  rooms?: PublicVillaRoom[];
 }
 
 const subscribeNoop = () => () => {};
@@ -40,9 +42,14 @@ export function QuickAvailabilityBar({
   startingPrice,
   maxNightsOnline,
   timezone,
+  rooms = [],
 }: QuickAvailabilityBarProps) {
   const router = useRouter();
-  const safeMaxGuests = Math.max(1, maxGuests);
+  const [selectedRoomSlug, setSelectedRoomSlug] = useState(
+    rooms[0]?.slug ?? ""
+  );
+  const activeRoom = rooms.find((room) => room.slug === selectedRoomSlug);
+  const safeMaxGuests = Math.max(1, activeRoom?.max_guests ?? maxGuests);
   const defaultGuests = Math.min(2, safeMaxGuests);
 
   const todayIso = useSyncExternalStore(
@@ -94,6 +101,7 @@ export function QuickAvailabilityBar({
 
     const parsedGuests = Number.parseInt(guests, 10);
     const result = buildQuickAvailabilityHref({
+      kamar: selectedRoomSlug || undefined,
       checkIn,
       checkOut,
       guests: Number.isNaN(parsedGuests) ? undefined : parsedGuests,
@@ -143,6 +151,62 @@ export function QuickAvailabilityBar({
       </div>
 
       <FieldGroup className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_10rem_auto] lg:items-end">
+        {rooms.length > 0 ? (
+          <Field className="sm:col-span-2 lg:col-span-4">
+            <FieldLabel
+              htmlFor="quick-room"
+              className="text-xs text-muted-foreground"
+            >
+              <BedDoubleIcon
+                aria-hidden={true}
+                strokeWidth={1.5}
+                className="size-3.5"
+              />
+              Pilih Tipe Kamar
+            </FieldLabel>
+            <Select
+              value={selectedRoomSlug}
+              onValueChange={(nextValue) => {
+                if (nextValue) {
+                  setSelectedRoomSlug(nextValue);
+                  const nextRoom = rooms.find((r) => r.slug === nextValue);
+                  if (nextRoom && Number.parseInt(guests, 10) > nextRoom.max_guests) {
+                    setGuests(String(nextRoom.max_guests));
+                  }
+                }
+              }}
+            >
+              <SelectTrigger
+                id="quick-room"
+                aria-label="Pilih tipe kamar"
+                className="h-10 w-full tabular-nums"
+              >
+                <SelectValue>
+                  {(value: string | null) => {
+                    const matched = rooms.find((r) => r.slug === value);
+                    return matched
+                      ? `${matched.name} — ${formatRupiah(matched.weekday_price)}/malam`
+                      : "Pilih tipe kamar";
+                  }}
+                </SelectValue>
+              </SelectTrigger>
+              <SelectContent align="start">
+                <SelectGroup>
+                  {rooms.map((room) => (
+                    <SelectItem
+                      key={room.id}
+                      value={room.slug}
+                      className="tabular-nums"
+                    >
+                      {room.name} — {formatRupiah(room.weekday_price)}/malam
+                    </SelectItem>
+                  ))}
+                </SelectGroup>
+              </SelectContent>
+            </Select>
+          </Field>
+        ) : null}
+
         <Field data-invalid={isCheckInInvalid || undefined}>
           <FieldLabel
             htmlFor="quick-check-in"

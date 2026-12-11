@@ -16,6 +16,7 @@ const isoDateField = (label: string) =>
 
 export const guestBookingSchema = z
   .object({
+    roomId: z.uuid("Pilih tipe kamar yang valid.").optional(),
     checkIn: isoDateField("Tanggal check-in"),
     checkOut: isoDateField("Tanggal check-out"),
     fullName: z

@@ -2,6 +2,7 @@ import type {
   BookingPaymentSummary,
   SpecialRateInput,
 } from "@/lib/pricing";
+import type { PublicVillaRoom } from "@/features/villa/types";
 import type {
   BookingStatus,
   NightlyPriceBreakdownItem,
@@ -12,6 +13,7 @@ import type {
 export interface AdminBookingListFilters {
   q: string;
   status: BookingStatus | "all";
+  roomId?: string;
   from: string;
   to: string;
   page: number;
@@ -22,6 +24,8 @@ export interface AdminBookingListItem {
   id: string;
   booking_code: string;
   customer_id: string;
+  room_id: string;
+  room_name_snapshot: string;
   guest_name: string;
   guest_whatsapp: string;
   guest_email: string | null;
@@ -71,6 +75,7 @@ export interface AdminBookingPricingContext {
   checkInTime: string;
   checkOutTime: string;
   specialRates: SpecialRateInput[];
+  rooms: PublicVillaRoom[];
   customers: AdminCustomerOption[];
 }
 
@@ -95,6 +100,8 @@ export interface AdminBookingDetail {
   id: string;
   booking_code: string;
   customer_id: string;
+  room_id: string;
+  room_name_snapshot: string;
   guest_name: string;
   guest_whatsapp: string;
   guest_email: string | null;
@@ -146,4 +153,5 @@ export interface AdminBookingDetail {
     bank_account_holder: string;
   };
   special_rates: SpecialRateInput[];
+  rooms: PublicVillaRoom[];
 }

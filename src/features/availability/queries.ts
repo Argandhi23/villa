@@ -7,6 +7,7 @@ import { addDaysIso } from "@/features/availability/calendar-utils";
 import {
   getCachedBookingVillaSettings,
   getPublicVillaGallery,
+  getPublicVillaRooms,
   getPublicVillaSettings,
 } from "@/features/villa/queries";
 import { resolveHeroAndPreviewPhotos } from "@/features/villa/villa-utils";
@@ -53,7 +54,8 @@ function getTodayIsoInTimeZone(timeZone: string): string {
  * Memakai server client anon/SSR agar RLS publik tetap aktif.
  */
 export async function getFreshPublicAvailability(
-  timeZone?: string
+  timeZone?: string,
+  roomId?: string
 ): Promise<PublicAvailabilityData> {
   noStore();
 
@@ -73,10 +75,11 @@ export async function getFreshPublicAvailability(
     supabase.rpc("get_public_availability", {
       p_from: rangeFrom,
       p_to: rangeTo,
+      ...(roomId ? { p_room_id: roomId } : {}),
     }),
     supabase
       .from("special_rates")
-      .select("rate_date, nightly_price, label")
+      .select("room_id, rate_date, nightly_price, label")
       .gte("rate_date", rangeFrom)
       .lte("rate_date", rangeTo)
       .order("rate_date", { ascending: true }),
@@ -103,6 +106,7 @@ export async function getFreshPublicAvailability(
 
   const specialRates: PublicSpecialRate[] = (specialRatesRes.data ?? []).map(
     (row) => ({
+      room_id: row.room_id ?? null,
       rate_date: row.rate_date,
       nightly_price: Number(row.nightly_price),
       label: row.label,
@@ -118,10 +122,34 @@ export async function getFreshPublicAvailability(
   };
 }
 
+function groupRoomAvailability(
+  rows: ReadonlyArray<{
+    room_id: string;
+    unavailable_date: string;
+    reason_type: string;
+  }>,
+  roomIds: readonly string[]
+): Record<string, UnavailableDateEntry[]> {
+  const map: Record<string, UnavailableDateEntry[]> = {};
+  for (const id of roomIds) {
+    map[id] = [];
+  }
+  for (const row of rows) {
+    if (!map[row.room_id]) {
+      map[row.room_id] = [];
+    }
+    map[row.room_id].push({
+      date: row.unavailable_date,
+      reason: normalizeReasonType(row.reason_type),
+    });
+  }
+  return map;
+}
+
 /**
  * Mengambil seluruh data untuk halaman `/booking` dalam satu paralel fetch:
- * `villa_settings` & sampul galeri dari `unstable_cache` (0 ms), sedangkan
- * `get_public_availability` & `special_rates` selalu segar dari DB.
+ * `villa_settings`, `rooms`, & galeri dari `unstable_cache` (0 ms), sedangkan
+ * `get_all_rooms_public_availability` & `special_rates` selalu segar dari DB.
  */
 export async function getBookingPageInitialData(): Promise<BookingPageInitialData> {
   noStore();
@@ -131,29 +159,35 @@ export async function getBookingPageInitialData(): Promise<BookingPageInitialDat
   const rangeFrom = todayJakarta;
   const rangeTo = addDaysIso(todayJakarta, AVAILABILITY_WINDOW_DAYS);
 
-  const [cachedSettings, cachedGallery, availabilityRes, specialRatesRes] =
-    await Promise.all([
-      getCachedBookingVillaSettings(),
-      getPublicVillaGallery(),
-      supabase.rpc("get_public_availability", {
-        p_from: rangeFrom,
-        p_to: rangeTo,
-      }),
-      supabase
-        .from("special_rates")
-        .select("rate_date, nightly_price, label")
-        .gte("rate_date", rangeFrom)
-        .lte("rate_date", rangeTo)
-        .order("rate_date", { ascending: true }),
-    ]);
+  const [
+    cachedSettings,
+    cachedRooms,
+    cachedGallery,
+    allRoomsAvailRes,
+    specialRatesRes,
+  ] = await Promise.all([
+    getCachedBookingVillaSettings(),
+    getPublicVillaRooms(),
+    getPublicVillaGallery(),
+    supabase.rpc("get_all_rooms_public_availability", {
+      p_from: rangeFrom,
+      p_to: rangeTo,
+    }),
+    supabase
+      .from("special_rates")
+      .select("room_id, rate_date, nightly_price, label")
+      .gte("rate_date", rangeFrom)
+      .lte("rate_date", rangeTo)
+      .order("rate_date", { ascending: true }),
+  ]);
 
   if (!cachedSettings) {
     throw new Error("Pengaturan Villa belum tersedia.");
   }
 
-  if (availabilityRes.error) {
+  if (allRoomsAvailRes.error) {
     throw new Error(
-      `Gagal memuat ketersediaan jadwal villa: ${availabilityRes.error.message}`
+      `Gagal memuat ketersediaan jadwal kamar: ${allRoomsAvailRes.error.message}`
     );
   }
 
@@ -169,14 +203,10 @@ export async function getBookingPageInitialData(): Promise<BookingPageInitialDat
 
   let finalRangeFrom = rangeFrom;
   let finalRangeTo = rangeTo;
-  let unavailableDates: UnavailableDateEntry[] = (
-    availabilityRes.data ?? []
-  ).map((row) => ({
-    date: row.unavailable_date,
-    reason: normalizeReasonType(row.reason_type),
-  }));
+  let rawAvailRows = allRoomsAvailRes.data ?? [];
   let specialRates: PublicSpecialRate[] = (specialRatesRes.data ?? []).map(
     (row) => ({
+      room_id: row.room_id ?? null,
       rate_date: row.rate_date,
       nightly_price: Number(row.nightly_price),
       label: row.label,
@@ -184,12 +214,40 @@ export async function getBookingPageInitialData(): Promise<BookingPageInitialDat
   );
 
   if (resolvedTodayIso !== todayJakarta) {
-    const fresh = await getFreshPublicAvailability(cachedSettings.timezone);
-    finalRangeFrom = fresh.rangeFrom;
-    finalRangeTo = fresh.rangeTo;
-    unavailableDates = fresh.unavailableDates;
-    specialRates = fresh.specialRates;
+    finalRangeFrom = resolvedTodayIso;
+    finalRangeTo = addDaysIso(resolvedTodayIso, AVAILABILITY_WINDOW_DAYS);
+    const [freshAvailRes, freshRatesRes] = await Promise.all([
+      supabase.rpc("get_all_rooms_public_availability", {
+        p_from: finalRangeFrom,
+        p_to: finalRangeTo,
+      }),
+      supabase
+        .from("special_rates")
+        .select("room_id, rate_date, nightly_price, label")
+        .gte("rate_date", finalRangeFrom)
+        .lte("rate_date", finalRangeTo)
+        .order("rate_date", { ascending: true }),
+    ]);
+
+    if (!freshAvailRes.error) {
+      rawAvailRows = freshAvailRes.data ?? [];
+    }
+    if (!freshRatesRes.error) {
+      specialRates = (freshRatesRes.data ?? []).map((row) => ({
+        room_id: row.room_id ?? null,
+        rate_date: row.rate_date,
+        nightly_price: Number(row.nightly_price),
+        label: row.label,
+      }));
+    }
   }
+
+  const roomIds = cachedRooms.map((room) => room.id);
+  const unavailableByRoomId = groupRoomAvailability(rawAvailRows, roomIds);
+  const firstRoomId = cachedRooms[0]?.id;
+  const unavailableDates = firstRoomId
+    ? (unavailableByRoomId[firstRoomId] ?? [])
+    : [];
 
   const settings: PublicVillaBookingSettings = {
     name: cachedSettings.name,
@@ -234,8 +292,11 @@ export async function getBookingPageInitialData(): Promise<BookingPageInitialDat
     rangeFrom: finalRangeFrom,
     rangeTo: finalRangeTo,
     unavailableDates,
+    unavailableByRoomId,
     specialRates,
     settings,
+    rooms: cachedRooms,
+    gallery: cachedGallery,
     coverPhoto,
   };
 }

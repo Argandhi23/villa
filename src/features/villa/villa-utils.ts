@@ -15,6 +15,7 @@ import type {
   GalleryFilterValue,
   PublicVillaFacility,
   PublicVillaGalleryItem,
+  PublicVillaRoom,
   PublicVillaSettings,
 } from "@/features/villa/types";
 
@@ -509,7 +510,40 @@ export type QuickAvailabilityResult =
 /**
  * Membangun URL tujuan `/booking` dari Quick Availability Bar dengan validasi penuh.
  */
+/**
+ * Mengembalikan tarif terendah per malam dari daftar tipe kamar aktif (atau pengaturan villa).
+ */
+export function getStartingRoomPrice(
+  rooms: readonly Pick<PublicVillaRoom, "weekday_price" | "weekend_price">[],
+  fallbackSettings?: Pick<PublicVillaSettings, "weekday_price" | "weekend_price"> | null
+): number {
+  const candidates: number[] = [];
+  for (const room of rooms) {
+    if (Number.isFinite(room.weekday_price) && room.weekday_price >= 0) {
+      candidates.push(room.weekday_price);
+    }
+    if (Number.isFinite(room.weekend_price) && room.weekend_price >= 0) {
+      candidates.push(room.weekend_price);
+    }
+  }
+  if (candidates.length > 0) {
+    return Math.min(...candidates);
+  }
+  return fallbackSettings ? getStartingNightlyPrice(fallbackSettings) : 0;
+}
+
+/**
+ * Memilih foto sampul terbaik untuk satu tipe kamar dari daftar galeri publik.
+ */
+export function getRoomPhotos(
+  gallery: readonly PublicVillaGalleryItem[],
+  roomId: string
+): PublicVillaGalleryItem[] {
+  return gallery.filter((photo) => photo.room_id === roomId);
+}
+
 export function buildQuickAvailabilityHref(params: {
+  kamar?: string;
   checkIn?: string;
   checkOut?: string;
   guests?: number;
@@ -517,6 +551,7 @@ export function buildQuickAvailabilityHref(params: {
   maxCheckInIso?: string;
   maxNightsOnline?: number;
 }): QuickAvailabilityResult {
+  const kamar = params.kamar?.trim() ?? "";
   const checkIn = params.checkIn?.trim() ?? "";
   const checkOut = params.checkOut?.trim() ?? "";
   const guests = params.guests;
@@ -606,6 +641,9 @@ export function buildQuickAvailabilityHref(params: {
     }
   }
 
+  if (kamar) {
+    query.set("kamar", kamar);
+  }
   if (checkIn) {
     query.set("checkIn", checkIn);
   }

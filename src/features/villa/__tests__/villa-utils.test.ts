@@ -40,6 +40,7 @@ function makePhoto(
     alt_text: `Foto ${overrides.id}`,
     is_cover: false,
     sort_order: 0,
+    room_id: null,
     ...overrides,
   };
 }
