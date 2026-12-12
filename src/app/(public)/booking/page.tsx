@@ -83,6 +83,9 @@ export default async function BookingPage({ searchParams }: BookingPageProps) {
     initialData.settings
   );
   const roomCount = initialData.rooms.length || initialData.settings.bedrooms;
+  const totalUnitCount =
+    initialData.rooms.reduce((sum, r) => sum + (r.unit_count || 0), 0) ||
+    initialData.settings.bedrooms;
 
   return (
     <main className="flex flex-1 flex-col">
@@ -99,7 +102,7 @@ export default async function BookingPage({ searchParams }: BookingPageProps) {
           </>
         }
         metaPills={[
-          `${roomCount} Pilihan Kamar`,
+          `${roomCount} Tipe (${totalUnitCount} Unit)`,
           `Mulai ${formatRupiah(startingPrice)}/malam`,
           `DP Minimal ${initialData.settings.dp_percentage}%`,
         ]}

@@ -312,6 +312,14 @@ const roomBaseFields = {
     .array(z.string().trim().min(1).max(80))
     .max(8, "Maksimal 8 poin keunggulan kamar.")
     .default([]),
+  facilities: z
+    .array(z.string().trim().min(1).max(80))
+    .max(25, "Maksimal 25 item fasilitas kamar.")
+    .default([]),
+  unitNumbers: z
+    .array(z.string().trim().min(1).max(20))
+    .max(50, "Maksimal 50 nomor unit kamar.")
+    .optional(),
   sortOrder: z.coerce
     .number({ message: "Urutan tampilan harus berupa angka." })
     .int("Urutan tampilan harus berupa bilangan bulat.")

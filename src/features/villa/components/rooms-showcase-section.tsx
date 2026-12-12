@@ -4,6 +4,7 @@ import {
   ArrowRightIcon,
   BedDoubleIcon,
   CameraIcon,
+  CheckIcon,
   ImagesIcon,
   UsersIcon,
 } from "lucide-react";
@@ -71,6 +72,8 @@ export function RoomsShowcaseSection({
             const roomPhotos = getRoomPhotos(gallery, room.id);
             const cover = roomPhotos[0] ?? null;
             const hasWeekendDiff = room.weekend_price !== room.weekday_price;
+            const facilityList =
+              room.facilities.length > 0 ? room.facilities : room.highlights;
 
             return (
               <article
@@ -97,6 +100,12 @@ export function RoomsShowcaseSection({
                       <CameraIcon strokeWidth={1.5} className="size-7" />
                     </div>
                   )}
+
+                  {room.unit_count > 0 ? (
+                    <span className="absolute top-3 left-3 inline-flex items-center rounded-full border border-border/70 bg-card/95 px-2.5 py-0.5 text-[0.6875rem] font-semibold text-foreground tabular-nums">
+                      {room.unit_count} unit kamar
+                    </span>
+                  ) : null}
 
                   {roomPhotos.length > 0 ? (
                     <span className="absolute right-3 bottom-3 inline-flex items-center gap-1 rounded-full bg-foreground/80 px-2.5 py-1 text-[0.6875rem] font-medium text-primary-foreground tabular-nums">
@@ -157,20 +166,30 @@ export function RoomsShowcaseSection({
                     {room.short_description}
                   </p>
 
-                  {room.highlights.length > 0 ? (
-                    <ul
-                      aria-label={`Keunggulan ${room.name}`}
-                      className="flex flex-wrap gap-1.5"
-                    >
-                      {room.highlights.slice(0, 4).map((item) => (
-                        <li
-                          key={item}
-                          className="rounded-full border border-border bg-secondary/70 px-2.5 py-0.5 text-[0.6875rem] font-medium text-foreground/85"
-                        >
-                          {item}
-                        </li>
-                      ))}
-                    </ul>
+                  {facilityList.length > 0 ? (
+                    <div className="flex flex-col gap-2 border-t border-border/80 pt-3.5">
+                      <p className="text-[0.6875rem] font-semibold tracking-[0.06em] text-muted-foreground uppercase">
+                        Fasilitas Kamar ({facilityList.length})
+                      </p>
+                      <ul
+                        aria-label={`Fasilitas ${room.name}`}
+                        className="grid grid-cols-2 gap-x-3 gap-y-1.5 text-xs text-foreground/90"
+                      >
+                        {facilityList.map((item) => (
+                          <li
+                            key={item}
+                            className="flex items-start gap-1.5 leading-snug"
+                          >
+                            <CheckIcon
+                              aria-hidden="true"
+                              strokeWidth={1.75}
+                              className="mt-0.5 size-3.5 shrink-0 text-primary"
+                            />
+                            <span className="min-w-0">{item}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
                   ) : null}
 
                   <div className="mt-auto flex items-center gap-2 border-t border-border pt-4">

@@ -54,10 +54,15 @@ interface AdminRescheduleDialogProps {
   booking: AdminBookingDetail;
 }
 
+const AUTO_UNIT_VALUE = "__auto__";
+
 export function AdminRescheduleDialog({ booking }: AdminRescheduleDialogProps) {
   const [open, setOpen] = useState(false);
 
   const [newRoomId, setNewRoomId] = useState(booking.room_id);
+  const [newRoomUnitId, setNewRoomUnitId] = useState(
+    booking.room_unit_id || AUTO_UNIT_VALUE
+  );
   const [newCheckIn, setNewCheckIn] = useState(booking.check_in);
   const [newCheckOut, setNewCheckOut] = useState(booking.check_out);
   const [recalculatePrice, setRecalculatePrice] = useState(true);
@@ -72,6 +77,10 @@ export function AdminRescheduleDialog({ booking }: AdminRescheduleDialogProps) {
       booking.rooms.find((room) => room.id === booking.room_id) ??
       null,
     [booking.room_id, booking.rooms, newRoomId]
+  );
+  const targetRoomUnits = useMemo(
+    () => targetRoom?.units ?? [],
+    [targetRoom]
   );
 
   const activeSpecialRates = useMemo(
@@ -217,6 +226,7 @@ export function AdminRescheduleDialog({ booking }: AdminRescheduleDialogProps) {
     const result = await rescheduleBookingAction({
       bookingId: booking.id,
       newRoomId: newRoomId !== booking.room_id ? newRoomId : undefined,
+      newRoomUnitId: newRoomUnitId !== AUTO_UNIT_VALUE ? newRoomUnitId : "",
       newCheckIn,
       newCheckOut,
       recalculatePrice,
@@ -244,6 +254,7 @@ export function AdminRescheduleDialog({ booking }: AdminRescheduleDialogProps) {
         setOpen(nextOpen);
         if (nextOpen) {
           setNewRoomId(booking.room_id);
+          setNewRoomUnitId(booking.room_unit_id || AUTO_UNIT_VALUE);
           setNewCheckIn(booking.check_in);
           setNewCheckOut(booking.check_out);
           setRecalculatePrice(true);
@@ -302,7 +313,14 @@ export function AdminRescheduleDialog({ booking }: AdminRescheduleDialogProps) {
                 <Select
                   value={newRoomId}
                   onValueChange={(value) => {
-                    if (value) setNewRoomId(value);
+                    if (value) {
+                      setNewRoomId(value);
+                      setNewRoomUnitId(
+                        value === booking.room_id
+                          ? booking.room_unit_id || AUTO_UNIT_VALUE
+                          : AUTO_UNIT_VALUE
+                      );
+                    }
                   }}
                   disabled={isSubmitting}
                 >
@@ -322,6 +340,44 @@ export function AdminRescheduleDialog({ booking }: AdminRescheduleDialogProps) {
                           className="tabular-nums"
                         >
                           {room.name} — {formatRupiah(room.weekday_price)}/malam
+                        </SelectItem>
+                      ))}
+                    </SelectGroup>
+                  </SelectContent>
+                </Select>
+              </Field>
+            ) : null}
+
+            {targetRoomUnits.length > 0 ? (
+              <Field>
+                <FieldLabel htmlFor="reschedule-room-unit">
+                  Nomor Kamar Fisik
+                </FieldLabel>
+                <Select
+                  value={newRoomUnitId}
+                  onValueChange={(value) => {
+                    if (value) setNewRoomUnitId(value);
+                  }}
+                  disabled={isSubmitting}
+                >
+                  <SelectTrigger id="reschedule-room-unit" className="w-full">
+                    <SelectValue>
+                      {newRoomUnitId === AUTO_UNIT_VALUE
+                        ? "Otomatis (Pilih unit tersedia pertama)"
+                        : (targetRoomUnits.find((u) => u.id === newRoomUnitId)
+                            ?.unit_label ??
+                          booking.room_unit_label_snapshot ??
+                          "Otomatis")}
+                    </SelectValue>
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectGroup>
+                      <SelectItem value={AUTO_UNIT_VALUE}>
+                        Otomatis (Pilih unit tersedia pertama)
+                      </SelectItem>
+                      {targetRoomUnits.map((unit) => (
+                        <SelectItem key={unit.id} value={unit.id}>
+                          {unit.unit_label}
                         </SelectItem>
                       ))}
                     </SelectGroup>

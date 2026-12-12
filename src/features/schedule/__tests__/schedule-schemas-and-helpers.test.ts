@@ -42,6 +42,28 @@ describe("Schedule Zod schemas", () => {
       }).success
     ).toBe(false);
 
+    // Valid dengan roomId dan roomUnitId spesifik
+    expect(
+      createBlockedDateSchema.safeParse({
+        roomId: VALID_UUID,
+        roomUnitId: VALID_UUID,
+        startDate: "2026-12-10",
+        endDate: "2026-12-12",
+        reason: "Perawatan kamar mandi",
+      }).success
+    ).toBe(true);
+
+    // Ditolak bila roomUnitId bukan UUID valid
+    expect(
+      createBlockedDateSchema.safeParse({
+        roomId: VALID_UUID,
+        roomUnitId: "kamar-1",
+        startDate: "2026-12-10",
+        endDate: "2026-12-12",
+        reason: "Perawatan kamar mandi",
+      }).success
+    ).toBe(false);
+
     // Ditolak bila alasan terlalu singkat
     expect(
       createBlockedDateSchema.safeParse({
@@ -220,7 +242,9 @@ describe("Schedule calendar helpers", () => {
       booking_code: "VPR-2612-ABCD",
       customer_id: VALID_UUID,
       room_id: VALID_UUID,
-      room_name_snapshot: "Kamar Standard",
+      room_name_snapshot: "Kamar Standard (No. 1 & 2)",
+      room_unit_id: VALID_UUID,
+      room_unit_label_snapshot: "Kamar 1",
       guest_name: "Budi Santoso Pratama",
       guest_whatsapp: "6281234567890",
       check_in: "2026-12-10",
@@ -245,6 +269,7 @@ describe("Schedule calendar helpers", () => {
     const blocked: ScheduleBlockedDate = {
       id: VALID_UUID,
       room_id: null,
+      room_unit_id: null,
       start_date: "2026-12-15",
       end_date: "2026-12-17",
       nights_count: 2,
@@ -279,14 +304,79 @@ describe("Schedule calendar helpers", () => {
     const day17 = cells.find((c) => c?.isoDate === "2026-12-17");
 
     expect(day10?.booking?.booking_code).toBe("VPR-2612-ABCD");
+    expect(day10?.bookings).toHaveLength(1);
     expect(day11?.booking?.booking_code).toBe("VPR-2612-ABCD");
     expect(day11?.specialRate?.label).toBe("Long Weekend");
     // 12 Des adalah tanggal check-out -> tidak memblokir malam 12 Des, namun tercatat sebagai checkingOutBooking
     expect(day12?.booking).toBeNull();
+    expect(day12?.bookings).toHaveLength(0);
     expect(day12?.checkingOutBooking?.booking_code).toBe("VPR-2612-ABCD");
+    expect(day12?.checkingOutBookings).toHaveLength(1);
 
     expect(day15?.blockedDates).toHaveLength(1);
     expect(day17?.blockedDates).toHaveLength(0);
+  });
+
+  it("menyimpan beberapa pemesanan simultan dari unit berbeda pada tanggal malam yang sama", () => {
+    const unit2Id = "550e8400-e29b-41d4-a716-446655440001";
+    const bookingUnit1: ScheduleActiveBooking = {
+      id: VALID_UUID,
+      booking_code: "VPR-2612-U001",
+      customer_id: VALID_UUID,
+      room_id: VALID_UUID,
+      room_name_snapshot: "Kamar Standard (No. 1 & 2)",
+      room_unit_id: VALID_UUID,
+      room_unit_label_snapshot: "Kamar 1",
+      guest_name: "Tamu Unit Satu",
+      guest_whatsapp: "6281234567890",
+      check_in: "2026-12-10",
+      check_out: "2026-12-12",
+      nights_count: 2,
+      guest_count: 2,
+      status: "confirmed",
+      total_amount: 400000,
+      dp_amount: 200000,
+      hold_expires_at: null,
+      payment_summary: {
+        verified_inflow: 200000,
+        verified_refund: 0,
+        net_paid_amount: 200000,
+        remaining_amount: 200000,
+        overpaid_amount: 0,
+        payment_badge: "DP Masuk",
+        needs_refund: false,
+      },
+    };
+
+    const bookingUnit2: ScheduleActiveBooking = {
+      ...bookingUnit1,
+      id: unit2Id,
+      booking_code: "VPR-2612-U002",
+      room_unit_id: unit2Id,
+      room_unit_label_snapshot: "Kamar 2",
+      guest_name: "Tamu Unit Dua",
+    };
+
+    const cells = buildScheduleMonthDays({
+      yearMonth: { year: 2026, month: 12 },
+      todayIso: "2026-12-05",
+      weekdayPrice: 200000,
+      weekendPrice: 200000,
+      weekendNights: [5, 6],
+      bookings: [bookingUnit1, bookingUnit2],
+      blockedDates: [],
+      specialRates: [],
+    });
+
+    const day10 = cells.find((c) => c?.isoDate === "2026-12-10");
+    const day12 = cells.find((c) => c?.isoDate === "2026-12-12");
+
+    expect(day10?.bookings.map((b) => b.room_unit_label_snapshot)).toEqual([
+      "Kamar 1",
+      "Kamar 2",
+    ]);
+    expect(day12?.bookings).toHaveLength(0);
+    expect(day12?.checkingOutBookings).toHaveLength(2);
   });
 
   it("memendekkan nama tamu dan menghitung malam terakhir blokir secara akurat", () => {

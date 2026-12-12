@@ -125,22 +125,26 @@ function revalidateVillaRoomsCache() {
   revalidatePath("/admin/pemesanan");
 }
 
-function mapAdminRoomRow(row: {
-  id: string;
-  slug: string;
-  name: string;
-  short_description: string;
-  description: string;
-  weekday_price: number;
-  weekend_price: number;
-  max_guests: number;
-  bed_type: string;
-  highlights: string[];
-  sort_order: number;
-  is_active: boolean;
-  created_at: string;
-  updated_at: string;
-}): AdminVillaRoom {
+function mapAdminRoomRow(
+  row: {
+    id: string;
+    slug: string;
+    name: string;
+    short_description: string;
+    description: string;
+    weekday_price: number;
+    weekend_price: number;
+    max_guests: number;
+    bed_type: string;
+    highlights: string[];
+    facilities: string[];
+    sort_order: number;
+    is_active: boolean;
+    created_at: string;
+    updated_at: string;
+  },
+  units: AdminVillaRoom["units"] = []
+): AdminVillaRoom {
   return {
     id: row.id,
     slug: row.slug,
@@ -152,6 +156,8 @@ function mapAdminRoomRow(row: {
     max_guests: Number(row.max_guests),
     bed_type: row.bed_type,
     highlights: Array.isArray(row.highlights) ? row.highlights : [],
+    facilities: Array.isArray(row.facilities) ? row.facilities : [],
+    units,
     sort_order: Number(row.sort_order),
     is_active: Boolean(row.is_active),
     created_at: row.created_at,
@@ -243,6 +249,7 @@ export async function createVillaRoomAction(
         max_guests: parsed.data.maxGuests,
         bed_type: parsed.data.bedType,
         highlights: parsed.data.highlights,
+        facilities: parsed.data.facilities,
         sort_order: parsed.data.sortOrder,
         is_active: parsed.data.isActive,
       })
@@ -270,8 +277,48 @@ export async function createVillaRoomAction(
       );
     }
 
+    const requestedNumbers = Array.from(
+      new Set(
+        (parsed.data.unitNumbers ?? [])
+          .map((n) => n.trim())
+          .filter(Boolean)
+      )
+    );
+    const seedUnits =
+      requestedNumbers.length > 0
+        ? requestedNumbers.map((num, idx) => ({
+            room_id: data.id,
+            unit_number: num,
+            unit_label: /^kamar\b/i.test(num) ? num : `Kamar ${num}`,
+            sort_order: idx + 1,
+            is_active: true,
+          }))
+        : [
+            {
+              room_id: data.id,
+              unit_number: `${parsed.data.slug.slice(0, 14)}-1`,
+              unit_label: `${parsed.data.name} #1`,
+              sort_order: 1,
+              is_active: true,
+            },
+          ];
+
+    const { data: insertedUnits } = await guard.supabase
+      .from("room_units")
+      .insert(seedUnits)
+      .select("id, room_id, unit_number, unit_label, sort_order, is_active");
+
+    const mappedUnits = (insertedUnits ?? []).map((u) => ({
+      id: u.id,
+      room_id: u.room_id,
+      unit_number: u.unit_number,
+      unit_label: u.unit_label,
+      sort_order: Number(u.sort_order),
+      is_active: Boolean(u.is_active),
+    }));
+
     revalidateVillaRoomsCache();
-    return actionOk(mapAdminRoomRow(data));
+    return actionOk(mapAdminRoomRow(data, mappedUnits));
   } catch {
     return actionErr(
       "INTERNAL_ERROR",
@@ -307,6 +354,7 @@ export async function updateVillaRoomAction(
         max_guests: parsed.data.maxGuests,
         bed_type: parsed.data.bedType,
         highlights: parsed.data.highlights,
+        facilities: parsed.data.facilities,
         sort_order: parsed.data.sortOrder,
         is_active: parsed.data.isActive,
       })
@@ -332,8 +380,24 @@ export async function updateVillaRoomAction(
       return actionErr("NOT_FOUND", "Data tipe kamar tidak ditemukan.");
     }
 
+    const { data: unitRows } = await guard.supabase
+      .from("room_units")
+      .select("id, room_id, unit_number, unit_label, sort_order, is_active")
+      .eq("room_id", data.id)
+      .order("sort_order", { ascending: true })
+      .order("unit_number", { ascending: true });
+
+    const mappedUnits = (unitRows ?? []).map((u) => ({
+      id: u.id,
+      room_id: u.room_id,
+      unit_number: u.unit_number,
+      unit_label: u.unit_label,
+      sort_order: Number(u.sort_order),
+      is_active: Boolean(u.is_active),
+    }));
+
     revalidateVillaRoomsCache();
-    return actionOk(mapAdminRoomRow(data));
+    return actionOk(mapAdminRoomRow(data, mappedUnits));
   } catch {
     return actionErr(
       "INTERNAL_ERROR",
@@ -375,8 +439,24 @@ export async function toggleVillaRoomActiveAction(
       return actionErr("NOT_FOUND", "Data tipe kamar tidak ditemukan.");
     }
 
+    const { data: unitRows } = await guard.supabase
+      .from("room_units")
+      .select("id, room_id, unit_number, unit_label, sort_order, is_active")
+      .eq("room_id", data.id)
+      .order("sort_order", { ascending: true })
+      .order("unit_number", { ascending: true });
+
+    const mappedUnits = (unitRows ?? []).map((u) => ({
+      id: u.id,
+      room_id: u.room_id,
+      unit_number: u.unit_number,
+      unit_label: u.unit_label,
+      sort_order: Number(u.sort_order),
+      is_active: Boolean(u.is_active),
+    }));
+
     revalidateVillaRoomsCache();
-    return actionOk(mapAdminRoomRow(data));
+    return actionOk(mapAdminRoomRow(data, mappedUnits));
   } catch {
     return actionErr(
       "INTERNAL_ERROR",

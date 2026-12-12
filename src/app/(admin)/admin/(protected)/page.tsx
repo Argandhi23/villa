@@ -348,6 +348,9 @@ export default async function AdminDashboardPage() {
                       <p className="text-xs text-muted-foreground tabular-nums">
                         <span className="font-medium text-primary">
                           {item.room_name_snapshot}
+                          {item.room_unit_label_snapshot
+                            ? ` (${item.room_unit_label_snapshot})`
+                            : ""}
                         </span>{" "}
                         &bull; {formatDateRangeId(item.check_in, item.check_out)}{" "}
                         &bull; {item.payment_method} &bull; Diunggah{" "}
@@ -448,6 +451,9 @@ export default async function AdminDashboardPage() {
                           <span className="text-xs text-muted-foreground tabular-nums">
                             <span className="font-medium text-primary">
                               {booking.room_name_snapshot}
+                              {booking.room_unit_label_snapshot
+                                ? ` (${booking.room_unit_label_snapshot})`
+                                : ""}
                             </span>{" "}
                             &bull; {booking.booking_code} &bull;{" "}
                             <span className="inline-flex items-center gap-1">

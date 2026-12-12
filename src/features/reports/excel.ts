@@ -277,7 +277,13 @@ export async function buildFinancialReportWorkbook(
 
     const row = bookingsSheet.addRow([
       booking.booking_code,
-      safeText(booking.room_name_snapshot || "Umum"),
+      safeText(
+        booking.room_name_snapshot
+          ? booking.room_unit_label_snapshot
+            ? `${booking.room_name_snapshot} — ${booking.room_unit_label_snapshot}`
+            : booking.room_name_snapshot
+          : "Umum"
+      ),
       safeText(booking.guest_name),
       booking.guest_whatsapp,
       booking.check_in,

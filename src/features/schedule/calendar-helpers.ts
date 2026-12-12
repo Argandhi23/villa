@@ -221,13 +221,15 @@ export function buildScheduleMonthDays(params: {
       specialRateMap,
     });
 
-    const booking =
-      params.bookings.find(
-        (b) => b.check_in <= isoDate && isoDate < b.check_out
-      ) ?? null;
+    const dayBookings = params.bookings.filter(
+      (b) => b.check_in <= isoDate && isoDate < b.check_out
+    );
+    const booking = dayBookings[0] ?? null;
 
-    const checkingOutBooking =
-      params.bookings.find((b) => b.check_out === isoDate) ?? null;
+    const checkingOutBookings = params.bookings.filter(
+      (b) => b.check_out === isoDate
+    );
+    const checkingOutBooking = checkingOutBookings[0] ?? null;
 
     const blockedDates = params.blockedDates.filter(
       (bd) => bd.start_date <= isoDate && isoDate < bd.end_date
@@ -241,7 +243,9 @@ export function buildScheduleMonthDays(params: {
       effectiveRate,
       specialRate,
       booking,
+      bookings: dayBookings,
       checkingOutBooking,
+      checkingOutBookings,
       blockedDates,
     };
   });

@@ -169,6 +169,9 @@ export async function createAdminBookingAction(
           ? parsed.data.initialPaymentDate
           : undefined,
       ...(parsed.data.roomId ? { p_room_id: parsed.data.roomId } : {}),
+      ...(parsed.data.roomUnitId
+        ? { p_room_unit_id: parsed.data.roomUnitId }
+        : {}),
     });
 
     if (error) {
@@ -241,6 +244,9 @@ export async function rescheduleBookingAction(
       p_recalculate_price: parsed.data.recalculatePrice,
       p_reason: parsed.data.reason || undefined,
       ...(parsed.data.newRoomId ? { p_new_room_id: parsed.data.newRoomId } : {}),
+      ...(parsed.data.newRoomUnitId
+        ? { p_new_room_unit_id: parsed.data.newRoomUnitId }
+        : {}),
     });
 
     if (error) {

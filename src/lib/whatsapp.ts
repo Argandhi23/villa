@@ -40,11 +40,24 @@ export function buildWhatsAppUrl(phoneNumber: string, message?: string): string 
   return `https://wa.me/${normalized}?text=${encodeURIComponent(trimmedMessage)}`;
 }
 
+function formatRoomWithUnit(
+  roomName?: string | null,
+  roomUnitLabel?: string | null
+): string | null {
+  const cleanRoom = roomName?.trim() || "";
+  const cleanUnit = roomUnitLabel?.trim() || "";
+  if (cleanRoom && cleanUnit) {
+    return `${cleanRoom} — ${cleanUnit}`;
+  }
+  return cleanRoom || cleanUnit || null;
+}
+
 export interface GuestNewBookingWhatsAppParams {
   adminWhatsapp: string;
   bookingCode: string;
   guestName: string;
   roomName?: string | null;
+  roomUnitLabel?: string | null;
   checkIn: string;
   checkOut: string;
   nightsCount: number;
@@ -68,8 +81,9 @@ export function buildGuestNewBookingMessage(
     `• Nama Tamu: ${params.guestName}`,
   ];
 
-  if (params.roomName) {
-    lines.push(`• Tipe Kamar: ${params.roomName}`);
+  const roomDisplay = formatRoomWithUnit(params.roomName, params.roomUnitLabel);
+  if (roomDisplay) {
+    lines.push(`• Tipe Kamar: ${roomDisplay}`);
   }
 
   lines.push(
@@ -140,6 +154,7 @@ export interface AdminDpReminderWhatsAppParams {
   guestName: string;
   bookingCode: string;
   roomName?: string | null;
+  roomUnitLabel?: string | null;
   dpAmount: number;
   bankName: string;
   bankAccountNumber: string;
@@ -162,8 +177,9 @@ export function buildAdminDpReminderMessage(
     `• Kode Booking: ${params.bookingCode}`,
   ];
 
-  if (params.roomName) {
-    lines.push(`• Tipe Kamar: ${params.roomName}`);
+  const roomDisplay = formatRoomWithUnit(params.roomName, params.roomUnitLabel);
+  if (roomDisplay) {
+    lines.push(`• Tipe Kamar: ${roomDisplay}`);
   }
 
   lines.push(
@@ -197,6 +213,7 @@ export interface AdminBookingConfirmedWhatsAppParams {
   guestName: string;
   bookingCode: string;
   roomName?: string | null;
+  roomUnitLabel?: string | null;
   checkIn: string;
   checkOut: string;
   checkInTime: string;
@@ -217,8 +234,9 @@ export function buildAdminBookingConfirmedMessage(
     `• Kode Booking: ${params.bookingCode}`,
   ];
 
-  if (params.roomName) {
-    lines.push(`• Tipe Kamar: ${params.roomName}`);
+  const roomDisplay = formatRoomWithUnit(params.roomName, params.roomUnitLabel);
+  if (roomDisplay) {
+    lines.push(`• Tipe Kamar: ${roomDisplay}`);
   }
 
   lines.push(
@@ -258,6 +276,7 @@ export interface AdminCheckInReminderWhatsAppParams {
   guestName: string;
   bookingCode: string;
   roomName?: string | null;
+  roomUnitLabel?: string | null;
   checkIn: string;
   checkInTime: string;
   address: string;
@@ -277,8 +296,9 @@ export function buildAdminCheckInReminderMessage(
     `• Kode Booking: ${params.bookingCode}`,
   ];
 
-  if (params.roomName) {
-    lines.push(`• Tipe Kamar: ${params.roomName}`);
+  const roomDisplay = formatRoomWithUnit(params.roomName, params.roomUnitLabel);
+  if (roomDisplay) {
+    lines.push(`• Tipe Kamar: ${roomDisplay}`);
   }
 
   lines.push(

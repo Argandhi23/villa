@@ -92,7 +92,7 @@ export async function fetchVerifiedGuestOrderDetail(
   const { data: booking, error: bookingError } = await supabase
     .from("bookings")
     .select(
-      "id, booking_code, room_id, room_name_snapshot, guest_name, guest_whatsapp, guest_email, check_in, check_out, nights_count, guest_count, special_requests, status, hold_expires_at, price_breakdown, subtotal_amount, discount_amount, discount_reason, extra_charge_amount, extra_charge_note, total_amount, dp_percentage_snapshot, dp_amount, cancellation_reason, confirmed_at, completed_at, cancelled_at, created_at"
+      "id, booking_code, room_id, room_name_snapshot, room_unit_id, room_unit_label_snapshot, guest_name, guest_whatsapp, guest_email, check_in, check_out, nights_count, guest_count, special_requests, status, hold_expires_at, price_breakdown, subtotal_amount, discount_amount, discount_reason, extra_charge_amount, extra_charge_note, total_amount, dp_percentage_snapshot, dp_amount, cancellation_reason, confirmed_at, completed_at, cancelled_at, created_at"
     )
     .eq("booking_code", bookingCode)
     .eq("guest_whatsapp", normalizedWhatsapp)
@@ -186,6 +186,8 @@ export async function fetchVerifiedGuestOrderDetail(
     booking_code: booking.booking_code,
     room_id: booking.room_id,
     room_name_snapshot: booking.room_name_snapshot,
+    room_unit_id: booking.room_unit_id,
+    room_unit_label_snapshot: booking.room_unit_label_snapshot,
     guest_name: booking.guest_name,
     guest_whatsapp: booking.guest_whatsapp,
     guest_email: booking.guest_email,

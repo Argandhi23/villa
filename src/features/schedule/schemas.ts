@@ -28,6 +28,7 @@ const optionalRoomIdField = z
 export const createBlockedDateSchema = z
   .object({
     roomId: optionalRoomIdField,
+    roomUnitId: optionalRoomIdField,
     startDate: isoDateField("Tanggal mulai blokir"),
     endDate: isoDateField("Tanggal buka kembali"),
     reason: z

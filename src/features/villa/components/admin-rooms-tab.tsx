@@ -66,6 +66,8 @@ interface RoomFormState {
   maxGuests: string;
   bedType: string;
   highlightsText: string;
+  facilitiesText: string;
+  unitNumbersText: string;
   sortOrder: string;
   isActive: boolean;
 }
@@ -81,6 +83,8 @@ function emptyRoomForm(nextSortOrder: number): RoomFormState {
     maxGuests: "2",
     bedType: "Double Bed",
     highlightsText: "",
+    facilitiesText: "",
+    unitNumbersText: "",
     sortOrder: String(nextSortOrder),
     isActive: true,
   };
@@ -97,6 +101,8 @@ function roomToForm(room: AdminVillaRoom): RoomFormState {
     maxGuests: String(room.max_guests),
     bedType: room.bed_type,
     highlightsText: room.highlights.join(", "),
+    facilitiesText: room.facilities.join("\n"),
+    unitNumbersText: room.units.map((u) => u.unit_number).join(", "),
     sortOrder: String(room.sort_order),
     isActive: room.is_active,
   };
@@ -108,6 +114,22 @@ function parseHighlights(raw: string): string[] {
     .map((item) => item.trim())
     .filter(Boolean)
     .slice(0, 8);
+}
+
+function parseFacilities(raw: string): string[] {
+  return raw
+    .split(/[\n,]+/)
+    .map((item) => item.replace(/^[-•*]\s*/, "").trim())
+    .filter(Boolean)
+    .slice(0, 25);
+}
+
+function parseUnitNumbers(raw: string): string[] {
+  return raw
+    .split(/[,\n]+/)
+    .map((item) => item.trim())
+    .filter(Boolean)
+    .slice(0, 50);
 }
 
 export function AdminRoomsTab({ rooms }: AdminRoomsTabProps) {
@@ -175,6 +197,10 @@ export function AdminRoomsTab({ rooms }: AdminRoomsTabProps) {
       maxGuests: Number(formState.maxGuests),
       bedType: formState.bedType,
       highlights: parseHighlights(formState.highlightsText),
+      facilities: parseFacilities(formState.facilitiesText),
+      ...(editingRoom
+        ? {}
+        : { unitNumbers: parseUnitNumbers(formState.unitNumbersText) }),
       sortOrder: Number(formState.sortOrder),
       isActive: formState.isActive,
     };
@@ -372,9 +398,28 @@ export function AdminRoomsTab({ rooms }: AdminRoomsTabProps) {
                           <UsersIcon strokeWidth={1.5} className="size-3.5" />
                           Maks. {room.max_guests} tamu
                         </span>
+                        {room.units.length > 0 ? (
+                          <span className="text-muted-foreground">
+                            {room.units.length} unit:{" "}
+                            <strong className="font-medium text-foreground">
+                              {room.units.map((u) => u.unit_label).join(", ")}
+                            </strong>
+                          </span>
+                        ) : null}
                       </div>
 
-                      {room.highlights.length > 0 ? (
+                      {room.facilities.length > 0 ? (
+                        <div className="flex flex-wrap gap-1.5 pt-0.5">
+                          {room.facilities.map((item) => (
+                            <span
+                              key={item}
+                              className="rounded-md border border-border bg-secondary/60 px-2 py-0.5 text-[0.6875rem] text-muted-foreground"
+                            >
+                              {item}
+                            </span>
+                          ))}
+                        </div>
+                      ) : room.highlights.length > 0 ? (
                         <div className="flex flex-wrap gap-1.5 pt-0.5">
                           {room.highlights.map((item) => (
                             <span
@@ -653,10 +698,57 @@ export function AdminRoomsTab({ rooms }: AdminRoomsTabProps) {
                 ) : null}
               </Field>
 
+              <Field>
+                <FieldLabel htmlFor="room-facilities">
+                  Daftar Fasilitas Kamar (1 item per baris atau pisahkan koma)
+                </FieldLabel>
+                <Textarea
+                  id="room-facilities"
+                  rows={4}
+                  value={formState.facilitiesText}
+                  onChange={(e) =>
+                    setFormState((prev) => ({
+                      ...prev,
+                      facilitiesText: e.target.value,
+                    }))
+                  }
+                  placeholder={"Wi-Fi\nTelevisi\nKasur\nAir hangat\nView telaga"}
+                  disabled={isSaving}
+                />
+                <FieldDescription>
+                  Tampil lengkap sebagai daftar centang di kartu tipe kamar dan
+                  halaman booking (maksimal 25 item).
+                </FieldDescription>
+              </Field>
+
+              {!editingRoom ? (
+                <Field>
+                  <FieldLabel htmlFor="room-unit-numbers">
+                    Nomor Unit Kamar Fisik (Pisahkan dengan koma)
+                  </FieldLabel>
+                  <Input
+                    id="room-unit-numbers"
+                    value={formState.unitNumbersText}
+                    onChange={(e) =>
+                      setFormState((prev) => ({
+                        ...prev,
+                        unitNumbersText: e.target.value,
+                      }))
+                    }
+                    placeholder="Contoh: 12, 13, 14"
+                    disabled={isSaving}
+                  />
+                  <FieldDescription>
+                    Tiap nomor menjadi 1 stok kamar fisik di kalender &amp;
+                    booking. Kosongkan untuk membuat 1 unit default otomatis.
+                  </FieldDescription>
+                </Field>
+              ) : null}
+
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-12">
                 <Field className="sm:col-span-9">
                   <FieldLabel htmlFor="room-highlights">
-                    Keunggulan Kamar (Pisahkan dengan koma)
+                    Keunggulan Singkat (Pisahkan dengan koma)
                   </FieldLabel>
                   <Input
                     id="room-highlights"
@@ -667,7 +759,7 @@ export function AdminRoomsTab({ rooms }: AdminRoomsTabProps) {
                         highlightsText: e.target.value,
                       }))
                     }
-                    placeholder="Smart TV, Balkon View Air, Ketel Listrik"
+                    placeholder="View Telaga, Air Hangat, Free Drink, Wi-Fi"
                     disabled={isSaving}
                   />
                   <FieldDescription>

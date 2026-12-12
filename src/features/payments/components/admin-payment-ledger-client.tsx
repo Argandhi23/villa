@@ -266,6 +266,9 @@ export function AdminPaymentLedgerClient({
                       {payment.guest_name}{" "}
                       <span className="text-primary">
                         &bull; {payment.room_name_snapshot}
+                        {payment.room_unit_label_snapshot
+                          ? ` (${payment.room_unit_label_snapshot})`
+                          : ""}
                       </span>
                     </span>
                     <span className="text-[0.6875rem] text-muted-foreground tabular-nums">

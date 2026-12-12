@@ -125,6 +125,7 @@ export function AdminScheduleClient({ data }: AdminScheduleClientProps) {
   const [selectedRoomId, setSelectedRoomId] = useState<string>(
     data.rooms[0]?.id ?? ""
   );
+  const [selectedUnitId, setSelectedUnitId] = useState<string>("all");
   const selectedRoom = useMemo(
     () =>
       data.rooms.find((room) => room.id === selectedRoomId) ??
@@ -133,28 +134,44 @@ export function AdminScheduleClient({ data }: AdminScheduleClientProps) {
     [data.rooms, selectedRoomId]
   );
 
+  const selectedRoomUnits = useMemo(
+    () => selectedRoom?.units ?? [],
+    [selectedRoom]
+  );
+  const effectiveUnitId = useMemo(() => {
+    if (selectedUnitId === "all") return "all";
+    return selectedRoomUnits.some((u) => u.id === selectedUnitId)
+      ? selectedUnitId
+      : "all";
+  }, [selectedRoomUnits, selectedUnitId]);
+
   const activeWeekdayPrice =
     selectedRoom?.weekday_price ?? data.villa.weekday_price;
   const activeWeekendPrice =
     selectedRoom?.weekend_price ?? data.villa.weekend_price;
 
-  const filteredMonthBookings = useMemo(
-    () =>
-      selectedRoom
-        ? data.monthBookings.filter((b) => b.room_id === selectedRoom.id)
-        : data.monthBookings,
-    [data.monthBookings, selectedRoom]
-  );
+  const filteredMonthBookings = useMemo(() => {
+    if (!selectedRoom) return data.monthBookings;
+    return data.monthBookings.filter((b) => {
+      if (b.room_id !== selectedRoom.id) return false;
+      if (effectiveUnitId !== "all" && b.room_unit_id !== effectiveUnitId) {
+        return false;
+      }
+      return true;
+    });
+  }, [data.monthBookings, effectiveUnitId, selectedRoom]);
 
-  const filteredBlockedDates = useMemo(
-    () =>
-      selectedRoom
-        ? data.blockedDates.filter(
-            (bd) => bd.room_id === null || bd.room_id === selectedRoom.id
-          )
-        : data.blockedDates,
-    [data.blockedDates, selectedRoom]
-  );
+  const filteredBlockedDates = useMemo(() => {
+    if (!selectedRoom) return data.blockedDates;
+    return data.blockedDates.filter((bd) => {
+      if (bd.room_id === null && bd.room_unit_id === null) return true;
+      if (effectiveUnitId !== "all") {
+        if (bd.room_unit_id !== null) return bd.room_unit_id === effectiveUnitId;
+        return bd.room_id === selectedRoom.id;
+      }
+      return bd.room_id === selectedRoom.id;
+    });
+  }, [data.blockedDates, effectiveUnitId, selectedRoom]);
 
   const monthCells = useMemo(
     () =>
@@ -377,65 +394,120 @@ export function AdminScheduleClient({ data }: AdminScheduleClientProps) {
         </div>
       </div>
 
-      {/* Pemilih Tipe Kamar (instan 0ms) */}
+      {/* Pemilih Tipe Kamar & Unit Fisik (instan 0ms) */}
       {data.rooms.length > 0 ? (
-        <div
-          role="tablist"
-          aria-label="Pilih tipe kamar untuk melihat kalender jadwal"
-          className="flex flex-wrap items-center gap-2 rounded-lg border border-border bg-card p-3"
-        >
-          <span className="mr-1 inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
-            <BedDoubleIcon strokeWidth={1.5} className="size-3.5 text-primary" />
-            Kalender Kamar:
-          </span>
-          {data.rooms.map((room) => {
-            const isActive = selectedRoom?.id === room.id;
-            const roomBookingCount = data.monthBookings.filter(
-              (b) => b.room_id === room.id
-            ).length;
-            return (
+        <div className="flex flex-col gap-2.5 rounded-lg border border-border bg-card p-3">
+          <div
+            role="tablist"
+            aria-label="Pilih tipe kamar untuk melihat kalender jadwal"
+            className="flex flex-wrap items-center gap-2"
+          >
+            <span className="mr-1 inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+              <BedDoubleIcon strokeWidth={1.5} className="size-3.5 text-primary" />
+              Tipe Kamar:
+            </span>
+            {data.rooms.map((room) => {
+              const isActive = selectedRoom?.id === room.id;
+              const roomBookingCount = data.monthBookings.filter(
+                (b) => b.room_id === room.id
+              ).length;
+              return (
+                <button
+                  key={room.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={isActive}
+                  onClick={() => {
+                    setSelectedRoomId(room.id);
+                    setSelectedUnitId("all");
+                    setInspectedDay(null);
+                  }}
+                  className={cn(
+                    "inline-flex cursor-pointer items-center gap-1.5 rounded-md border px-3 py-1.5 text-xs font-medium transition-colors duration-150 outline-none focus-visible:ring-2 focus-visible:ring-ring tabular-nums",
+                    isActive
+                      ? "border-primary bg-primary text-primary-foreground"
+                      : "border-border bg-background text-muted-foreground hover:bg-secondary hover:text-foreground"
+                  )}
+                >
+                  <span>{room.name}</span>
+                  <span
+                    className={cn(
+                      "text-[0.6875rem]",
+                      isActive
+                        ? "text-primary-foreground/80"
+                        : "text-muted-foreground"
+                    )}
+                  >
+                    ({formatRupiah(room.weekday_price).replace("Rp ", "")})
+                  </span>
+                  {roomBookingCount > 0 ? (
+                    <span
+                      className={cn(
+                        "rounded-full px-1.5 text-[0.625rem] font-semibold",
+                        isActive
+                          ? "bg-primary-foreground/20 text-primary-foreground"
+                          : "bg-primary/15 text-primary"
+                      )}
+                    >
+                      {roomBookingCount}
+                    </span>
+                  ) : null}
+                </button>
+              );
+            })}
+          </div>
+
+          {selectedRoomUnits.length > 0 ? (
+            <div className="flex flex-wrap items-center gap-1.5 border-t border-border pt-2.5">
+              <span className="mr-1 text-xs font-medium text-muted-foreground">
+                Nomor Kamar:
+              </span>
               <button
-                key={room.id}
                 type="button"
-                role="tab"
-                aria-selected={isActive}
                 onClick={() => {
-                  setSelectedRoomId(room.id);
+                  setSelectedUnitId("all");
                   setInspectedDay(null);
                 }}
                 className={cn(
-                  "inline-flex cursor-pointer items-center gap-1.5 rounded-md border px-3 py-1.5 text-xs font-medium transition-colors duration-150 outline-none focus-visible:ring-2 focus-visible:ring-ring tabular-nums",
-                  isActive
-                    ? "border-primary bg-primary text-primary-foreground"
+                  "inline-flex cursor-pointer items-center gap-1 rounded-md border px-2.5 py-1 text-xs font-medium transition-colors tabular-nums",
+                  effectiveUnitId === "all"
+                    ? "border-primary/40 bg-primary/10 text-primary"
                     : "border-border bg-background text-muted-foreground hover:bg-secondary hover:text-foreground"
                 )}
               >
-                <span>{room.name}</span>
-                <span
-                  className={cn(
-                    "text-[0.6875rem]",
-                    isActive
-                      ? "text-primary-foreground/80"
-                      : "text-muted-foreground"
-                  )}
-                >
-                  ({formatRupiah(room.weekday_price).replace("Rp ", "")})
-                </span>
-                {roomBookingCount > 0 ? (
-                  <span
+                Semua Unit ({selectedRoomUnits.length})
+              </button>
+              {selectedRoomUnits.map((unit) => {
+                const isUnitActive = effectiveUnitId === unit.id;
+                const unitBookingCount = data.monthBookings.filter(
+                  (b) => b.room_unit_id === unit.id
+                ).length;
+                return (
+                  <button
+                    key={unit.id}
+                    type="button"
+                    onClick={() => {
+                      setSelectedUnitId(unit.id);
+                      setInspectedDay(null);
+                    }}
                     className={cn(
-                      "rounded-full px-1.5 text-[0.625rem] font-semibold",
-                      isActive
-                        ? "bg-primary-foreground/20 text-primary-foreground"
-                        : "bg-primary/15 text-primary"
+                      "inline-flex cursor-pointer items-center gap-1 rounded-md border px-2.5 py-1 text-xs font-medium transition-colors tabular-nums",
+                      isUnitActive
+                        ? "border-primary/40 bg-primary/10 text-primary"
+                        : "border-border bg-background text-muted-foreground hover:bg-secondary hover:text-foreground"
                     )}
                   >
-                    {roomBookingCount}
-                  </span>
-                ) : null}
-              </button>
-            );
-          })}
+                    <span>{unit.unit_label}</span>
+                    {unitBookingCount > 0 ? (
+                      <span className="rounded-full bg-primary/15 px-1.5 text-[0.625rem] font-semibold text-primary">
+                        {unitBookingCount}
+                      </span>
+                    ) : null}
+                  </button>
+                );
+              })}
+            </div>
+          ) : null}
         </div>
       ) : null}
 
@@ -631,21 +703,31 @@ export function AdminScheduleClient({ data }: AdminScheduleClientProps) {
 
                   {/* Baris Tengah: Status Booking / Blokir / Label Peak */}
                   <div className="flex min-w-0 flex-col gap-1">
-                    {cell.booking ? (
-                      <div
-                        className={cn(
-                          "flex flex-col gap-0.5 rounded-sm border px-1.5 py-1 text-[0.6875rem] leading-tight",
-                          BOOKING_CHIP_CLASSES[cell.booking.status]
-                        )}
-                      >
-                        <span className="truncate font-semibold">
-                          {formatGuestNameSnippet(cell.booking.guest_name)}
-                        </span>
-                        <span className="truncate text-[0.6875rem] opacity-85 tabular-nums">
-                          {isCheckInDay
-                            ? "Check-in"
-                            : cell.booking.booking_code}
-                        </span>
+                    {cell.bookings.length > 0 ? (
+                      <div className="flex flex-col gap-1">
+                        <div
+                          className={cn(
+                            "flex flex-col gap-0.5 rounded-sm border px-1.5 py-1 text-[0.6875rem] leading-tight",
+                            BOOKING_CHIP_CLASSES[cell.bookings[0].status]
+                          )}
+                        >
+                          <span className="truncate font-semibold">
+                            {formatGuestNameSnippet(cell.bookings[0].guest_name)}
+                          </span>
+                          <span className="truncate text-[0.6875rem] opacity-85 tabular-nums">
+                            {cell.bookings[0].room_unit_label_snapshot
+                              ? `${cell.bookings[0].room_unit_label_snapshot} • `
+                              : ""}
+                            {isCheckInDay
+                              ? "Check-in"
+                              : cell.bookings[0].booking_code}
+                          </span>
+                        </div>
+                        {cell.bookings.length > 1 ? (
+                          <span className="truncate rounded-sm border border-primary/25 bg-primary/10 px-1.5 py-0.5 text-[0.625rem] font-semibold text-primary tabular-nums">
+                            +{cell.bookings.length - 1} unit lain terisi
+                          </span>
+                        ) : null}
                       </div>
                     ) : primaryBlock ? (
                       <div className="flex flex-col gap-0.5 rounded-sm border border-status-neutral-border bg-status-neutral px-1.5 py-1 text-[0.6875rem] leading-tight text-status-neutral-foreground">
@@ -915,116 +997,124 @@ export function AdminScheduleClient({ data }: AdminScheduleClientProps) {
 
               <div className="flex flex-col gap-4">
                 {/* Ringkasan Pemesanan Aktif */}
-                {inspectedDay.booking ? (
-                  <div
-                    className="flex flex-col gap-3 rounded-lg border border-border bg-secondary/35 p-4"
-                    data-testid="calendar-booking-summary"
-                  >
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="text-sm font-semibold text-foreground tabular-nums">
-                        {inspectedDay.booking.booking_code}
-                      </span>
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <BookingStatusBadge
-                          status={inspectedDay.booking.status}
-                        />
-                        <PaymentSummaryBadgeTag
-                          badge={
-                            inspectedDay.booking.payment_summary.payment_badge
-                          }
-                        />
-                      </div>
-                    </div>
-
-                    <Separator />
-
-                    <div className="grid grid-cols-1 gap-2 text-xs sm:grid-cols-2">
-                      <div className="flex flex-col gap-0.5">
-                        <span className="text-muted-foreground">Nama Tamu</span>
-                        <span className="font-semibold text-foreground">
-                          {inspectedDay.booking.guest_name}
-                        </span>
-                      </div>
-
-                      <div className="flex flex-col gap-0.5">
-                        <span className="text-muted-foreground">WhatsApp</span>
-                        <span className="inline-flex items-center gap-1 font-medium text-foreground tabular-nums">
-                          <PhoneIcon
-                            strokeWidth={1.5}
-                            className="size-3 text-muted-foreground"
-                          />
-                          {formatWhatsappDisplay(
-                            inspectedDay.booking.guest_whatsapp
-                          )}
-                        </span>
-                      </div>
-
-                      <div className="flex flex-col gap-0.5">
-                        <span className="text-muted-foreground">
-                          Jadwal Menginap
-                        </span>
-                        <span className="font-medium text-foreground tabular-nums">
-                          {formatDateRangeId(
-                            inspectedDay.booking.check_in,
-                            inspectedDay.booking.check_out
-                          )}{" "}
-                          ({inspectedDay.booking.nights_count} malam)
-                        </span>
-                      </div>
-
-                      <div className="flex flex-col gap-0.5">
-                        <span className="text-muted-foreground">
-                          Jumlah Tamu
-                        </span>
-                        <span className="inline-flex items-center gap-1 font-medium text-foreground tabular-nums">
-                          <UsersIcon
-                            strokeWidth={1.5}
-                            className="size-3 text-muted-foreground"
-                          />
-                          {inspectedDay.booking.guest_count} orang
-                        </span>
-                      </div>
-
-                      <div className="flex flex-col gap-0.5">
-                        <span className="text-muted-foreground">
-                          Total Biaya
-                        </span>
-                        <span className="font-semibold text-foreground tabular-nums">
-                          {formatRupiah(inspectedDay.booking.total_amount)}
-                        </span>
-                      </div>
-
-                      <div className="flex flex-col gap-0.5">
-                        <span className="text-muted-foreground">
-                          Terbayar Terverifikasi
-                        </span>
-                        <span className="font-medium text-foreground tabular-nums">
-                          {formatRupiah(
-                            inspectedDay.booking.payment_summary.net_paid_amount
-                          )}
-                        </span>
-                      </div>
-                    </div>
-
-                    <div className="flex justify-end pt-1">
-                      <Button
-                        variant="default"
-                        size="sm"
-                        render={
-                          <Link
-                            href={`/admin/pemesanan/${inspectedDay.booking.id}`}
-                          />
-                        }
-                        nativeButton={false}
-                        data-testid="calendar-booking-detail-link"
+                {inspectedDay.bookings.length > 0 ? (
+                  <div className="flex flex-col gap-3">
+                    {inspectedDay.bookings.map((dayBooking) => (
+                      <div
+                        key={dayBooking.id}
+                        className="flex flex-col gap-3 rounded-lg border border-border bg-secondary/35 p-4"
+                        data-testid="calendar-booking-summary"
                       >
-                        Buka Detail Pemesanan
-                        <ArrowRightIcon
-                          data-icon="inline-end"
-                          strokeWidth={1.5}
-                        />
-                      </Button>
-                    </div>
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="text-sm font-semibold text-foreground tabular-nums">
+                              {dayBooking.booking_code}
+                            </span>
+                            {dayBooking.room_unit_label_snapshot ? (
+                              <Badge variant="outline" className="tabular-nums">
+                                {dayBooking.room_unit_label_snapshot}
+                              </Badge>
+                            ) : null}
+                          </div>
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <BookingStatusBadge status={dayBooking.status} />
+                            <PaymentSummaryBadgeTag
+                              badge={dayBooking.payment_summary.payment_badge}
+                            />
+                          </div>
+                        </div>
+
+                        <Separator />
+
+                        <div className="grid grid-cols-1 gap-2 text-xs sm:grid-cols-2">
+                          <div className="flex flex-col gap-0.5">
+                            <span className="text-muted-foreground">
+                              Nama Tamu
+                            </span>
+                            <span className="font-semibold text-foreground">
+                              {dayBooking.guest_name}
+                            </span>
+                          </div>
+
+                          <div className="flex flex-col gap-0.5">
+                            <span className="text-muted-foreground">
+                              WhatsApp
+                            </span>
+                            <span className="inline-flex items-center gap-1 font-medium text-foreground tabular-nums">
+                              <PhoneIcon
+                                strokeWidth={1.5}
+                                className="size-3 text-muted-foreground"
+                              />
+                              {formatWhatsappDisplay(dayBooking.guest_whatsapp)}
+                            </span>
+                          </div>
+
+                          <div className="flex flex-col gap-0.5">
+                            <span className="text-muted-foreground">
+                              Jadwal Menginap
+                            </span>
+                            <span className="font-medium text-foreground tabular-nums">
+                              {formatDateRangeId(
+                                dayBooking.check_in,
+                                dayBooking.check_out
+                              )}{" "}
+                              ({dayBooking.nights_count} malam)
+                            </span>
+                          </div>
+
+                          <div className="flex flex-col gap-0.5">
+                            <span className="text-muted-foreground">
+                              Jumlah Tamu
+                            </span>
+                            <span className="inline-flex items-center gap-1 font-medium text-foreground tabular-nums">
+                              <UsersIcon
+                                strokeWidth={1.5}
+                                className="size-3 text-muted-foreground"
+                              />
+                              {dayBooking.guest_count} orang
+                            </span>
+                          </div>
+
+                          <div className="flex flex-col gap-0.5">
+                            <span className="text-muted-foreground">
+                              Total Biaya
+                            </span>
+                            <span className="font-semibold text-foreground tabular-nums">
+                              {formatRupiah(dayBooking.total_amount)}
+                            </span>
+                          </div>
+
+                          <div className="flex flex-col gap-0.5">
+                            <span className="text-muted-foreground">
+                              Terbayar Terverifikasi
+                            </span>
+                            <span className="font-medium text-foreground tabular-nums">
+                              {formatRupiah(
+                                dayBooking.payment_summary.net_paid_amount
+                              )}
+                            </span>
+                          </div>
+                        </div>
+
+                        <div className="flex justify-end pt-1">
+                          <Button
+                            variant="default"
+                            size="sm"
+                            render={
+                              <Link href={`/admin/pemesanan/${dayBooking.id}`} />
+                            }
+                            nativeButton={false}
+                            data-testid="calendar-booking-detail-link"
+                          >
+                            Buka Detail Pemesanan
+                            <ArrowRightIcon
+                              data-icon="inline-end"
+                              strokeWidth={1.5}
+                            />
+                          </Button>
+                        </div>
+                      </div>
+                    ))}
                   </div>
                 ) : null}
 
@@ -1141,6 +1231,7 @@ export function AdminScheduleClient({ data }: AdminScheduleClientProps) {
           initialEndDate={blockDialogState.endDate}
           rooms={data.rooms}
           initialRoomId={selectedRoom?.id ?? null}
+          initialRoomUnitId={effectiveUnitId === "all" ? null : effectiveUnitId}
         />
       ) : null}
 

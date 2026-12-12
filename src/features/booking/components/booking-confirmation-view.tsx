@@ -101,6 +101,7 @@ export function BookingConfirmationView({
         bookingCode: receipt.booking_code,
         guestName: receipt.guest_name,
         roomName: receipt.room_name_snapshot,
+        roomUnitLabel: receipt.room_unit_label_snapshot,
         checkIn: receipt.check_in,
         checkOut: receipt.check_out,
         nightsCount: receipt.nights_count,
@@ -396,6 +397,14 @@ export function BookingConfirmationView({
                   {receipt.room_name_snapshot}
                 </dd>
               </div>
+              {receipt.room_unit_label_snapshot ? (
+                <div className="flex justify-between gap-3">
+                  <dt className="text-muted-foreground">Nomor Kamar</dt>
+                  <dd className="text-right font-medium text-foreground tabular-nums">
+                    {receipt.room_unit_label_snapshot}
+                  </dd>
+                </div>
+              ) : null}
               <div className="flex justify-between gap-3">
                 <dt className="text-muted-foreground">Nama Tamu</dt>
                 <dd className="text-right font-medium text-foreground">

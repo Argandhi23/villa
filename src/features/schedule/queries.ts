@@ -77,7 +77,7 @@ export async function getAdminSchedulePageData(
     supabase
       .from("bookings")
       .select(
-        "id, booking_code, customer_id, room_id, room_name_snapshot, guest_name, guest_whatsapp, check_in, check_out, nights_count, guest_count, status, hold_expires_at, subtotal_amount, discount_amount, extra_charge_amount, total_amount, dp_amount, payments(payment_type, status, amount)"
+        "id, booking_code, customer_id, room_id, room_name_snapshot, room_unit_id, room_unit_label_snapshot, guest_name, guest_whatsapp, check_in, check_out, nights_count, guest_count, status, hold_expires_at, subtotal_amount, discount_amount, extra_charge_amount, total_amount, dp_amount, payments(payment_type, status, amount)"
       )
       .in("status", ["awaiting_payment", "awaiting_confirmation", "confirmed"])
       .lte("check_in", monthEndIso)
@@ -85,7 +85,7 @@ export async function getAdminSchedulePageData(
       .order("check_in", { ascending: true }),
     supabase
       .from("blocked_dates")
-      .select("id, room_id, start_date, end_date, reason, created_at")
+      .select("id, room_id, room_unit_id, start_date, end_date, reason, created_at")
       .order("start_date", { ascending: true })
       .limit(500),
     supabase
@@ -146,6 +146,8 @@ export async function getAdminSchedulePageData(
           customer_id: row.customer_id,
           room_id: row.room_id,
           room_name_snapshot: row.room_name_snapshot,
+          room_unit_id: row.room_unit_id,
+          room_unit_label_snapshot: row.room_unit_label_snapshot,
           guest_name: row.guest_name,
           guest_whatsapp: row.guest_whatsapp,
           check_in: row.check_in,
@@ -166,6 +168,7 @@ export async function getAdminSchedulePageData(
     (row) => ({
       id: row.id,
       room_id: row.room_id ?? null,
+      room_unit_id: row.room_unit_id ?? null,
       start_date: row.start_date,
       end_date: row.end_date,
       nights_count: Math.max(1, diffDaysIso(row.start_date, row.end_date)),

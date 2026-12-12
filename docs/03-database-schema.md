@@ -524,3 +524,31 @@ Migrasi [20261211134901_add_multi_room_types_and_villa_pondok_rumi.sql](../supab
    - `public.reschedule_booking(..., p_new_room_id DEFAULT NULL)` (`SECURITY INVOKER` + `private.is_admin()`)
    - `public.create_blocked_date(p_start_date, p_end_date, p_reason, p_room_id DEFAULT NULL)` (`SECURITY INVOKER` + `private.is_admin()`)
    - `public.get_financial_report(p_start, p_end)` — menghitung okupansi multi-kamar (`occupied_room_nights / (period_days * active_rooms)`).
+
+---
+
+## 10. Ekstensi Inventaris Multi-Unit Fisik (17 Kamar) & Revisi Resmi Telaga Sarangan (`20261212123000`)
+
+Migrasi [20261212123000_multi_unit_rooms_sarangan_revision.sql](../supabase/migrations/20261212123000_multi_unit_rooms_sarangan_revision.sql) (diterapkan ke Supabase Cloud melalui dua migrasi berurutan `multi_unit_rooms_schema_and_sarangan_data` dan `multi_unit_atomic_rpcs`) memperluas model multi-tipe kamar menjadi **6 tipe kamar yang didukung 17 unit kamar fisik** sekaligus menyelaraskan seluruh data resmi Villa Pondok Rumi di Telaga Sarangan, Magetan:
+
+1. **Daftar Fasilitas Lengkap Per Tipe (`public.rooms.facilities`):**
+   - Menambahkan kolom `facilities text[] NOT NULL DEFAULT '{}'::text[]` pada `public.rooms` untuk menyimpan daftar fasilitas lengkap resmi (10–13 item per tipe kamar) terpisah dari `highlights` ringkas.
+   - Penamaan resmi tipe kamar menyertakan nomor unit: `Kamar Standard (No. 1 & 2)` (Rp 200.000, 2 unit), `Kamar Superior (No. 15 & 16)` (Rp 225.000, 2 unit), `Kamar Deluxe (No. 5, 6, 7, 8)` (Rp 250.000, 4 unit), `Kamar Executive (No. 4, 20, 21, 22)` (Rp 275.000, 4 unit), `Kamar Suite View (No. 9, 10, 17, 18)` (Rp 300.000, maks 3 tamu, 4 unit), dan `Kamar Premier View (No. 11)` (Rp 350.000, 1 unit).
+2. **Tabel Unit Kamar Fisik `public.room_units` (RLS aktif):**
+   - Kolom: `id uuid PK`, `room_id uuid NOT NULL REFERENCES public.rooms(id) ON DELETE CASCADE`, `unit_number integer NOT NULL UNIQUE`, `unit_label text NOT NULL` (mis. `'Kamar 1'`), `sort_order integer NOT NULL DEFAULT 0`, `is_active boolean NOT NULL DEFAULT true`, `created_at`, `updated_at`.
+   - Indeks: `room_units_room_id_sort_idx (room_id, sort_order, unit_number)`.
+   - Policies: `anon` hanya boleh `SELECT` baris `is_active = true`; `authenticated` penuh CRUD hanya bila `(SELECT private.is_admin())`.
+   - Seed 17 unit fisik aktif: `1, 2, 15, 16, 5, 6, 7, 8, 4, 20, 21, 22, 9, 10, 17, 18, 11`.
+3. **Alokasi Unit Fisik & Anti Double-Booking Per Unit (`bookings` & `blocked_dates`):**
+   - `public.bookings.room_unit_id uuid NOT NULL REFERENCES public.room_units(id) ON DELETE RESTRICT` dan `room_unit_label_snapshot text NOT NULL` dengan indeks FK `bookings_room_unit_id_check_in_idx (room_unit_id, check_in)`.
+   - Constraint GiST ditingkatkan dari per tipe kamar menjadi per unit fisik: `bookings_no_overlap_per_unit EXCLUDE USING gist (room_unit_id WITH =, stay_range WITH &&) WHERE (status IN ('awaiting_payment', 'awaiting_confirmation', 'confirmed'))` sehingga beberapa tamu dapat menginap bersamaan pada unit berbeda dalam tipe kamar yang sama, namun 1 unit fisik tidak mungkin ter-double-booking.
+   - `public.blocked_dates.room_unit_id uuid REFERENCES public.room_units(id) ON DELETE CASCADE` (indeks `blocked_dates_room_unit_id_idx`). Scope blokir mendukung 3 tingkat: seluruh villa (`room_id IS NULL AND room_unit_id IS NULL`), seluruh unit dalam 1 tipe kamar (`room_id IS NOT NULL AND room_unit_id IS NULL`), atau 1 unit kamar fisik spesifik (`room_unit_id IS NOT NULL`). Trigger `private.guard_blocked_dates_overlap()` memeriksa bentrok booking aktif sesuai scope tersebut.
+4. **Pembaruan Data Resmi Lokasi & Kontak (`villa_settings`, `villa_facilities`, `villa_gallery`):**
+   - `whatsapp_number = '628176652835'` (`+62 817-6652-835`), `maps_url = 'https://maps.app.goo.gl/eQ748JzFL7w275Jd8?g_st=ic'`, `address = 'Jl. Sarangan-Cemorosewu RT.01/RW.01, Sarangan, Kec. Plaosan, Kabupaten Magetan, Jawa Timur 63361'`, `bedrooms = 17`, `bathrooms = 17`, `max_guests = 38`.
+   - Seluruh copywriting publik (`tagline`, `description`, fasilitas villa, dan caption galeri) menggunakan terminologi resmi **di Pinggir Telaga** & **Telaga Sarangan**.
+5. **Pembaruan RPC Atomik Multi-Unit:**
+   - `public.get_public_availability(p_from, p_to, p_room_id DEFAULT NULL)` & `public.get_all_rooms_public_availability(p_from, p_to)` (`SECURITY DEFINER`, nol PII): menandai sebuah tanggal penuh (`booked`/`pending`/`blocked`) pada tipe kamar hanya apabila **seluruh unit aktif** pada tipe kamar tersebut tidak tersedia pada tanggal itu.
+   - `public.create_guest_booking(..., p_room_id DEFAULT NULL)` (`SECURITY DEFINER`, `service_role` only): di bawah `pg_advisory_xact_lock`, otomatis mengalokasikan unit fisik pertama yang bebas (`ORDER BY sort_order, unit_number`) pada tipe kamar pilihan dan menyimpan `room_unit_id` + `room_unit_label_snapshot`.
+   - `public.create_admin_booking(..., p_room_id DEFAULT NULL, p_room_unit_id DEFAULT NULL)` & `public.reschedule_booking(..., p_new_room_id DEFAULT NULL, p_new_room_unit_id DEFAULT NULL)` (`SECURITY INVOKER` + `private.is_admin()`): mendukung pemilihan unit fisik spesifik oleh Admin atau alokasi otomatis bila `NULL`.
+   - `public.create_blocked_date(p_start_date, p_end_date, p_reason, p_room_id DEFAULT NULL, p_room_unit_id DEFAULT NULL)` (`SECURITY INVOKER` + `private.is_admin()`): mendukung pemblokiran per unit fisik, per tipe kamar, atau seluruh villa.
+   - `public.get_financial_report(p_start, p_end)` (`SECURITY INVOKER` + `private.is_admin()`): menghitung okupansi berdasarkan `COUNT(DISTINCT (b.room_unit_id, night_date)) / (period_days * active_units)` (17 unit aktif).

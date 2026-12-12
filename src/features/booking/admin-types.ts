@@ -26,6 +26,8 @@ export interface AdminBookingListItem {
   customer_id: string;
   room_id: string;
   room_name_snapshot: string;
+  room_unit_id: string;
+  room_unit_label_snapshot: string;
   guest_name: string;
   guest_whatsapp: string;
   guest_email: string | null;
@@ -102,6 +104,8 @@ export interface AdminBookingDetail {
   customer_id: string;
   room_id: string;
   room_name_snapshot: string;
+  room_unit_id: string;
+  room_unit_label_snapshot: string;
   guest_name: string;
   guest_whatsapp: string;
   guest_email: string | null;

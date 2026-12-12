@@ -42,6 +42,7 @@ export type Database = {
           id: string
           reason: string
           room_id: string | null
+          room_unit_id: string | null
           start_date: string
         }
         ComputedFields: never
@@ -53,6 +54,7 @@ export type Database = {
           id?: string
           reason: string
           room_id?: string | null
+          room_unit_id?: string | null
           start_date: string
         }
         Update: {
@@ -63,6 +65,7 @@ export type Database = {
           id?: string
           reason?: string
           room_id?: string | null
+          room_unit_id?: string | null
           start_date?: string
         }
         Relationships: [
@@ -71,6 +74,13 @@ export type Database = {
             columns: ["room_id"]
             isOneToOne: false
             referencedRelation: "rooms"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "blocked_dates_room_unit_id_fkey"
+            columns: ["room_unit_id"]
+            isOneToOne: false
+            referencedRelation: "room_units"
             referencedColumns: ["id"]
           },
         ]
@@ -104,6 +114,8 @@ export type Database = {
           requester_ip_hash: string | null
           room_id: string
           room_name_snapshot: string
+          room_unit_id: string
+          room_unit_label_snapshot: string
           source: string
           special_requests: string | null
           status: Database["public"]["Enums"]["booking_status"]
@@ -141,6 +153,8 @@ export type Database = {
           requester_ip_hash?: string | null
           room_id: string
           room_name_snapshot?: string
+          room_unit_id: string
+          room_unit_label_snapshot?: string
           source?: string
           special_requests?: string | null
           status?: Database["public"]["Enums"]["booking_status"]
@@ -177,6 +191,8 @@ export type Database = {
           requester_ip_hash?: string | null
           room_id?: string
           room_name_snapshot?: string
+          room_unit_id?: string
+          room_unit_label_snapshot?: string
           source?: string
           special_requests?: string | null
           status?: Database["public"]["Enums"]["booking_status"]
@@ -198,6 +214,13 @@ export type Database = {
             columns: ["room_id"]
             isOneToOne: false
             referencedRelation: "rooms"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "bookings_room_unit_id_fkey"
+            columns: ["room_unit_id"]
+            isOneToOne: false
+            referencedRelation: "room_units"
             referencedColumns: ["id"]
           },
         ]
@@ -321,11 +344,54 @@ export type Database = {
         }
         Relationships: []
       }
+      room_units: {
+        Row: {
+          created_at: string
+          id: string
+          is_active: boolean
+          room_id: string
+          sort_order: number
+          unit_label: string
+          unit_number: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          room_id: string
+          sort_order?: number
+          unit_label: string
+          unit_number: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          room_id?: string
+          sort_order?: number
+          unit_label?: string
+          unit_number?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "room_units_room_id_fkey"
+            columns: ["room_id"]
+            isOneToOne: false
+            referencedRelation: "rooms"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       rooms: {
         Row: {
           bed_type: string
           created_at: string
           description: string
+          facilities: string[]
           highlights: string[]
           id: string
           is_active: boolean
@@ -343,6 +409,7 @@ export type Database = {
           bed_type?: string
           created_at?: string
           description: string
+          facilities?: string[]
           highlights?: string[]
           id?: string
           is_active?: boolean
@@ -359,6 +426,7 @@ export type Database = {
           bed_type?: string
           created_at?: string
           description?: string
+          facilities?: string[]
           highlights?: string[]
           id?: string
           is_active?: boolean
@@ -615,6 +683,7 @@ export type Database = {
           p_initial_payment_type?: Database["public"]["Enums"]["payment_type"]
           p_initial_status?: Database["public"]["Enums"]["booking_status"]
           p_room_id?: string
+          p_room_unit_id?: string
           p_special_requests?: string
         }
         Returns: {
@@ -632,6 +701,8 @@ export type Database = {
           nights_count: number
           room_id: string
           room_name_snapshot: string
+          room_unit_id: string
+          room_unit_label_snapshot: string
           status: Database["public"]["Enums"]["booking_status"]
           subtotal_amount: number
           total_amount: number
@@ -642,6 +713,7 @@ export type Database = {
           p_end_date: string
           p_reason: string
           p_room_id?: string
+          p_room_unit_id?: string
           p_start_date: string
         }
         Returns: {
@@ -651,6 +723,7 @@ export type Database = {
           id: string
           reason: string
           room_id: string
+          room_unit_id: string
           start_date: string
         }[]
       }
@@ -683,6 +756,8 @@ export type Database = {
           price_breakdown: Json
           room_id: string
           room_name_snapshot: string
+          room_unit_id: string
+          room_unit_label_snapshot: string
           status: Database["public"]["Enums"]["booking_status"]
           subtotal_amount: number
           total_amount: number
@@ -775,6 +850,7 @@ export type Database = {
           p_new_check_in: string
           p_new_check_out: string
           p_new_room_id?: string
+          p_new_room_unit_id?: string
           p_reason?: string
           p_recalculate_price?: boolean
         }
@@ -792,6 +868,8 @@ export type Database = {
           remaining_amount: number
           room_id: string
           room_name_snapshot: string
+          room_unit_id: string
+          room_unit_label_snapshot: string
           subtotal_amount: number
           total_amount: number
         }[]

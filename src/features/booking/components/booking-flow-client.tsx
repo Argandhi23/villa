@@ -566,7 +566,8 @@ export function BookingFlowClient({
                             className="size-3 shrink-0"
                           />
                           <span>
-                            Maks. {room.max_guests} tamu &bull; {room.bed_type}
+                            {room.unit_count > 0 ? `${room.unit_count} unit • ` : ""}
+                            Maks. {room.max_guests} tamu
                           </span>
                         </p>
                       </div>
@@ -574,6 +575,41 @@ export function BookingFlowClient({
                   );
                 })}
               </div>
+
+              {selectedRoom &&
+              (selectedRoom.facilities.length > 0 ||
+                selectedRoom.highlights.length > 0) ? (
+                <div className="mt-4 flex flex-col gap-2.5 rounded-xl border border-border bg-secondary/45 p-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="text-xs font-semibold tracking-[0.06em] text-foreground uppercase">
+                      Fasilitas {selectedRoom.name}
+                    </p>
+                    {selectedRoom.unit_count > 0 ? (
+                      <span className="text-xs text-muted-foreground tabular-nums">
+                        {selectedRoom.unit_count} unit tersedia di tipe ini
+                      </span>
+                    ) : null}
+                  </div>
+                  <ul className="grid grid-cols-2 gap-x-4 gap-y-1.5 text-xs text-foreground/90 sm:grid-cols-3">
+                    {(selectedRoom.facilities.length > 0
+                      ? selectedRoom.facilities
+                      : selectedRoom.highlights
+                    ).map((item) => (
+                      <li
+                        key={item}
+                        className="flex items-start gap-1.5 leading-snug"
+                      >
+                        <CheckIcon
+                          aria-hidden="true"
+                          strokeWidth={1.75}
+                          className="mt-0.5 size-3.5 shrink-0 text-primary"
+                        />
+                        <span>{item}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ) : null}
             </CardContent>
           </Card>
         ) : null}

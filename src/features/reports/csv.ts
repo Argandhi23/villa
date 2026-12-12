@@ -169,7 +169,11 @@ export function buildFinancialReportCsv(
     rows.push(
       serializeRow([
         booking.booking_code,
-        booking.room_name_snapshot ?? "-",
+        booking.room_name_snapshot
+          ? booking.room_unit_label_snapshot
+            ? `${booking.room_name_snapshot} — ${booking.room_unit_label_snapshot}`
+            : booking.room_name_snapshot
+          : "Umum",
         booking.guest_name,
         booking.guest_whatsapp,
         booking.check_in,

@@ -312,6 +312,7 @@ export function OrderLookupClient({
         bookingCode: order.booking_code,
         guestName: order.guest_name,
         roomName: order.room_name_snapshot,
+        roomUnitLabel: order.room_unit_label_snapshot,
         checkIn: order.check_in,
         checkOut: order.check_out,
         nightsCount: order.nights_count,
@@ -553,6 +554,14 @@ export function OrderLookupClient({
                     {order.room_name_snapshot}
                   </dd>
                 </div>
+                {order.room_unit_label_snapshot ? (
+                  <div className="flex justify-between gap-3">
+                    <dt className="text-muted-foreground">Nomor Kamar</dt>
+                    <dd className="text-right font-medium text-foreground tabular-nums">
+                      {order.room_unit_label_snapshot}
+                    </dd>
+                  </div>
+                ) : null}
                 <div className="flex justify-between gap-3">
                   <dt className="text-muted-foreground">Check-in</dt>
                   <dd className="text-right font-medium text-foreground tabular-nums">

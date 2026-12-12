@@ -20,24 +20,30 @@ import type { Database } from "@/types/database";
 export async function getAdminVillaSettingsPageData(
   supabase: SupabaseClient<Database>
 ): Promise<AdminVillaSettingsPageData> {
-  const [settingsRes, roomsRes, facilitiesRes, galleryRes] = await Promise.all([
-    supabase.from("villa_settings").select("*").eq("id", 1).maybeSingle(),
-    supabase
-      .from("rooms")
-      .select("*")
-      .order("sort_order", { ascending: true })
-      .order("created_at", { ascending: true }),
-    supabase
-      .from("villa_facilities")
-      .select("*")
-      .order("sort_order", { ascending: true })
-      .order("created_at", { ascending: true }),
-    supabase
-      .from("villa_gallery")
-      .select("*")
-      .order("sort_order", { ascending: true })
-      .order("created_at", { ascending: true }),
-  ]);
+  const [settingsRes, roomsRes, unitsRes, facilitiesRes, galleryRes] =
+    await Promise.all([
+      supabase.from("villa_settings").select("*").eq("id", 1).maybeSingle(),
+      supabase
+        .from("rooms")
+        .select("*")
+        .order("sort_order", { ascending: true })
+        .order("created_at", { ascending: true }),
+      supabase
+        .from("room_units")
+        .select("*")
+        .order("sort_order", { ascending: true })
+        .order("unit_number", { ascending: true }),
+      supabase
+        .from("villa_facilities")
+        .select("*")
+        .order("sort_order", { ascending: true })
+        .order("created_at", { ascending: true }),
+      supabase
+        .from("villa_gallery")
+        .select("*")
+        .order("sort_order", { ascending: true })
+        .order("created_at", { ascending: true }),
+    ]);
 
   if (settingsRes.error) {
     throw new Error(
@@ -48,6 +54,12 @@ export async function getAdminVillaSettingsPageData(
   if (roomsRes.error) {
     throw new Error(
       `Gagal memuat daftar tipe kamar: ${roomsRes.error.message}`
+    );
+  }
+
+  if (unitsRes.error) {
+    throw new Error(
+      `Gagal memuat daftar unit fisik kamar: ${unitsRes.error.message}`
     );
   }
 
@@ -98,6 +110,20 @@ export async function getAdminVillaSettingsPageData(
       }
     : null;
 
+  const unitsByRoomId = new Map<string, AdminVillaRoom["units"]>();
+  for (const unit of unitsRes.data ?? []) {
+    const list = unitsByRoomId.get(unit.room_id) ?? [];
+    list.push({
+      id: unit.id,
+      room_id: unit.room_id,
+      unit_number: unit.unit_number,
+      unit_label: unit.unit_label,
+      sort_order: Number(unit.sort_order),
+      is_active: Boolean(unit.is_active),
+    });
+    unitsByRoomId.set(unit.room_id, list);
+  }
+
   const rooms: AdminVillaRoom[] = (roomsRes.data ?? []).map((row) => ({
     id: row.id,
     slug: row.slug,
@@ -111,6 +137,10 @@ export async function getAdminVillaSettingsPageData(
     highlights: Array.isArray(row.highlights)
       ? row.highlights.filter((item): item is string => typeof item === "string")
       : [],
+    facilities: Array.isArray(row.facilities)
+      ? row.facilities.filter((item): item is string => typeof item === "string")
+      : [],
+    units: unitsByRoomId.get(row.id) ?? [],
     sort_order: Number(row.sort_order),
     is_active: Boolean(row.is_active),
     created_at: row.created_at,

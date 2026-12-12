@@ -13,6 +13,8 @@ export interface ScheduleActiveBooking {
   customer_id: string;
   room_id: string;
   room_name_snapshot: string;
+  room_unit_id: string;
+  room_unit_label_snapshot: string;
   guest_name: string;
   guest_whatsapp: string;
   check_in: string;
@@ -29,6 +31,7 @@ export interface ScheduleActiveBooking {
 export interface ScheduleBlockedDate {
   id: string;
   room_id: string | null;
+  room_unit_id: string | null;
   start_date: string;
   end_date: string;
   nights_count: number;
@@ -69,7 +72,9 @@ export interface ScheduleDayDetail {
   effectiveRate: EffectiveNightlyRate;
   specialRate: ScheduleSpecialRate | null;
   booking: ScheduleActiveBooking | null;
+  bookings: ScheduleActiveBooking[];
   checkingOutBooking: ScheduleActiveBooking | null;
+  checkingOutBookings: ScheduleActiveBooking[];
   blockedDates: ScheduleBlockedDate[];
 }
 

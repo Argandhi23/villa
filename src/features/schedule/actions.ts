@@ -50,6 +50,7 @@ export async function createBlockedDateAction(
   ActionResult<{
     id: string;
     room_id: string | null;
+    room_unit_id: string | null;
     start_date: string;
     end_date: string;
     reason: string;
@@ -72,6 +73,9 @@ export async function createBlockedDateAction(
       p_end_date: parsed.data.endDate,
       p_reason: parsed.data.reason,
       ...(parsed.data.roomId ? { p_room_id: parsed.data.roomId } : {}),
+      ...(parsed.data.roomUnitId
+        ? { p_room_unit_id: parsed.data.roomUnitId }
+        : {}),
     });
 
     if (error) {
@@ -91,6 +95,7 @@ export async function createBlockedDateAction(
     return actionOk({
       id: row.id,
       room_id: row.room_id ?? null,
+      room_unit_id: row.room_unit_id ?? null,
       start_date: row.start_date,
       end_date: row.end_date,
       reason: row.reason,

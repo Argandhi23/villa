@@ -331,6 +331,9 @@ export function PrintableReportView({
                           {booking.room_name_snapshot ? (
                             <span className="text-[0.6875rem] text-muted-foreground">
                               {booking.room_name_snapshot}
+                              {booking.room_unit_label_snapshot
+                                ? ` • ${booking.room_unit_label_snapshot}`
+                                : ""}
                             </span>
                           ) : null}
                         </div>

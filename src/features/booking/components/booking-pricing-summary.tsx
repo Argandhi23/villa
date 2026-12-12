@@ -118,8 +118,8 @@ export function BookingPricingSummary({
         </CardTitle>
         <CardDescription className="tabular-nums">
           {selectedRoom
-            ? `${settings.name} • ${selectedRoom.bed_type} • Maks. ${selectedRoom.max_guests} Tamu`
-            : `${settings.bedrooms} Kamar Tidur • ${settings.bathrooms} Kamar Mandi • Maks. ${settings.max_guests} Tamu`}
+            ? `${settings.name} • ${selectedRoom.unit_count > 0 ? `${selectedRoom.unit_count} Unit • ` : ""}${selectedRoom.bed_type} • Maks. ${selectedRoom.max_guests} Tamu`
+            : `${settings.bedrooms} Unit Kamar • ${settings.bathrooms} Kamar Mandi • Maks. ${settings.max_guests} Tamu`}
         </CardDescription>
       </CardHeader>
 

@@ -71,6 +71,8 @@ export default async function GaleriPage() {
   const tzAbbr = getIndonesianTimeZoneAbbr(settings.timezone);
   const startingPrice = getStartingRoomPrice(rooms, settings);
   const roomCount = rooms.length > 0 ? rooms.length : settings.bedrooms;
+  const totalUnitCount =
+    rooms.reduce((sum, r) => sum + (r.unit_count || 0), 0) || settings.bedrooms;
   const bookingPolicyItems = splitPolicyItems(settings.booking_policy);
   const cancellationPolicyItems = splitPolicyItems(
     settings.cancellation_policy
@@ -83,7 +85,7 @@ export default async function GaleriPage() {
         title="Galeri Foto & Informasi"
         description={`Lihat dokumentasi asli seluruh ${roomCount} tipe kamar, fasilitas tersedia, daftar tarif, lokasi, dan ketentuan menginap di ${settings.name}.`}
         metaPills={[
-          `${roomCount} Tipe Kamar`,
+          `${roomCount} Tipe (${totalUnitCount} Unit)`,
           `Mulai ${formatRupiah(startingPrice)}/malam`,
           `${gallery.length} Foto Ruangan`,
         ]}

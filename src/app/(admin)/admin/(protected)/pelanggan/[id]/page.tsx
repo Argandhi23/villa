@@ -248,6 +248,9 @@ export default async function AdminCustomerDetailPage({
                           <div className="flex flex-col gap-0.5 tabular-nums">
                             <span className="text-xs font-semibold text-primary">
                               {booking.room_name_snapshot}
+                              {booking.room_unit_label_snapshot
+                                ? ` • ${booking.room_unit_label_snapshot}`
+                                : ""}
                             </span>
                             <span className="text-foreground">
                               {formatDateRangeId(
@@ -328,6 +331,9 @@ export default async function AdminCustomerDetailPage({
                           </span>
                           <span className="text-xs font-medium text-primary">
                             {booking.room_name_snapshot}
+                            {booking.room_unit_label_snapshot
+                              ? ` • ${booking.room_unit_label_snapshot}`
+                              : ""}
                           </span>
                           <span className="text-xs text-muted-foreground tabular-nums">
                             {formatDateRangeId(

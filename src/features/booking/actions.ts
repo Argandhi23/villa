@@ -133,6 +133,8 @@ export async function createGuestBookingAction(
       customer_id: row.customer_id,
       room_id: row.room_id,
       room_name_snapshot: row.room_name_snapshot,
+      room_unit_id: row.room_unit_id,
+      room_unit_label_snapshot: row.room_unit_label_snapshot,
       guest_name: parsed.data.fullName,
       guest_whatsapp: normalizedWhatsapp,
       guest_email: cleanEmail ?? null,

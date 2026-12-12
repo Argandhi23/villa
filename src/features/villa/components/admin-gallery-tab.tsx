@@ -606,7 +606,7 @@ export function AdminGalleryTab({ gallery, rooms = [] }: AdminGalleryTabProps) {
                         name="altText"
                         value={uploadAltText}
                         onChange={(e) => setUploadAltText(e.target.value)}
-                        placeholder="Contoh: Kamar Premier View dengan balkon menghadap danau"
+                        placeholder="Contoh: Kamar Premier View dengan privat balkon menghadap Telaga Sarangan"
                         disabled={isUploading}
                         aria-invalid={
                           Boolean(uploadFieldErrors.altText) || undefined

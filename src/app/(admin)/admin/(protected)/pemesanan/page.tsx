@@ -230,6 +230,9 @@ export default async function AdminBookingsPage({
                       <div className="flex flex-col gap-0.5 tabular-nums">
                         <span className="text-xs font-semibold text-primary">
                           {booking.room_name_snapshot}
+                          {booking.room_unit_label_snapshot
+                            ? ` • ${booking.room_unit_label_snapshot}`
+                            : ""}
                         </span>
                         <span className="text-foreground">
                           {formatDateRangeId(
@@ -315,6 +318,9 @@ export default async function AdminBookingsPage({
                   <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground tabular-nums">
                     <span className="font-medium text-primary">
                       {booking.room_name_snapshot}
+                      {booking.room_unit_label_snapshot
+                        ? ` • ${booking.room_unit_label_snapshot}`
+                        : ""}
                     </span>
                     <span>
                       {formatDateRangeId(booking.check_in, booking.check_out)} (

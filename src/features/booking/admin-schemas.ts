@@ -73,6 +73,16 @@ export function isValidAdminStatusTransition(
 export const adminCreateBookingSchema = z
   .object({
     roomId: z.uuid("Pilih tipe kamar yang valid.").optional(),
+    roomUnitId: z
+      .string()
+      .trim()
+      .optional()
+      .default("")
+      .refine(
+        (value) => value === "" || z.uuid().safeParse(value).success,
+        "Pilih nomor kamar fisik yang valid."
+      )
+      .transform((value) => (value === "" ? undefined : value)),
     checkIn: isoDateField("Tanggal check-in"),
     checkOut: isoDateField("Tanggal check-out"),
     guestName: z
@@ -199,6 +209,16 @@ export const adminRescheduleBookingSchema = z
   .object({
     bookingId: z.uuid("ID pemesanan tidak valid."),
     newRoomId: z.uuid("Pilih tipe kamar tujuan yang valid.").optional(),
+    newRoomUnitId: z
+      .string()
+      .trim()
+      .optional()
+      .default("")
+      .refine(
+        (value) => value === "" || z.uuid().safeParse(value).success,
+        "Pilih nomor kamar fisik tujuan yang valid."
+      )
+      .transform((value) => (value === "" ? undefined : value)),
     newCheckIn: isoDateField("Tanggal check-in baru"),
     newCheckOut: isoDateField("Tanggal check-out baru"),
     recalculatePrice: z.boolean().default(true),

@@ -9,6 +9,15 @@ export type AdminSettingsTab =
   | "galeri"
   | "kontak";
 
+export interface AdminVillaRoomUnit {
+  id: string;
+  room_id: string;
+  unit_number: string;
+  unit_label: string;
+  sort_order: number;
+  is_active: boolean;
+}
+
 export interface AdminVillaRoom {
   id: string;
   slug: string;
@@ -20,6 +29,8 @@ export interface AdminVillaRoom {
   max_guests: number;
   bed_type: string;
   highlights: string[];
+  facilities: string[];
+  units: AdminVillaRoomUnit[];
   sort_order: number;
   is_active: boolean;
   created_at: string;

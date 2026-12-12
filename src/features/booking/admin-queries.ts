@@ -91,7 +91,7 @@ export async function getAdminBookingList(
   let query = supabase
     .from("bookings")
     .select(
-      "id, booking_code, customer_id, room_id, room_name_snapshot, guest_name, guest_whatsapp, guest_email, check_in, check_out, nights_count, guest_count, status, source, hold_expires_at, subtotal_amount, discount_amount, extra_charge_amount, total_amount, dp_amount, created_at, payments(payment_type, status, amount)",
+      "id, booking_code, customer_id, room_id, room_name_snapshot, room_unit_id, room_unit_label_snapshot, guest_name, guest_whatsapp, guest_email, check_in, check_out, nights_count, guest_count, status, source, hold_expires_at, subtotal_amount, discount_amount, extra_charge_amount, total_amount, dp_amount, created_at, payments(payment_type, status, amount)",
       { count: "exact" }
     )
     .order("created_at", { ascending: false });
@@ -122,6 +122,7 @@ export async function getAdminBookingList(
       `booking_code.ilike.%${sanitizedSearch}%`,
       `guest_name.ilike.%${sanitizedSearch}%`,
       `guest_whatsapp.ilike.%${sanitizedSearch}%`,
+      `room_unit_label_snapshot.ilike.%${sanitizedSearch}%`,
     ];
 
     // Bila admin mengetik nomor WA lokal (mis. 0812...), cari juga format kanonik 628...
@@ -186,6 +187,8 @@ export async function getAdminBookingList(
       customer_id: row.customer_id,
       room_id: row.room_id,
       room_name_snapshot: row.room_name_snapshot,
+      room_unit_id: row.room_unit_id,
+      room_unit_label_snapshot: row.room_unit_label_snapshot,
       guest_name: row.guest_name,
       guest_whatsapp: row.guest_whatsapp,
       guest_email: row.guest_email,
@@ -317,7 +320,7 @@ export async function getAdminBookingDetail(
       supabase
         .from("bookings")
         .select(
-          "id, booking_code, customer_id, room_id, room_name_snapshot, guest_name, guest_whatsapp, guest_email, check_in, check_out, nights_count, guest_count, special_requests, status, source, hold_expires_at, price_breakdown, subtotal_amount, discount_amount, discount_reason, extra_charge_amount, extra_charge_note, total_amount, dp_percentage_snapshot, dp_amount, cancellation_reason, admin_notes, confirmed_at, completed_at, cancelled_at, created_at, updated_at, customers(address, internal_notes)"
+          "id, booking_code, customer_id, room_id, room_name_snapshot, room_unit_id, room_unit_label_snapshot, guest_name, guest_whatsapp, guest_email, check_in, check_out, nights_count, guest_count, special_requests, status, source, hold_expires_at, price_breakdown, subtotal_amount, discount_amount, discount_reason, extra_charge_amount, extra_charge_note, total_amount, dp_percentage_snapshot, dp_amount, cancellation_reason, admin_notes, confirmed_at, completed_at, cancelled_at, created_at, updated_at, customers(address, internal_notes)"
         )
         .eq("id", bookingId)
         .maybeSingle(),
@@ -423,6 +426,8 @@ export async function getAdminBookingDetail(
     customer_id: booking.customer_id,
     room_id: booking.room_id,
     room_name_snapshot: booking.room_name_snapshot,
+    room_unit_id: booking.room_unit_id,
+    room_unit_label_snapshot: booking.room_unit_label_snapshot,
     guest_name: booking.guest_name,
     guest_whatsapp: booking.guest_whatsapp,
     guest_email: booking.guest_email,

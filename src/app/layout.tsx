@@ -23,7 +23,7 @@ export const metadata: Metadata = {
     template: "%s | Villa Pondok Rumi",
   },
   description:
-    "Website resmi pemesanan dan informasi Villa Pondok Rumi — 6 pilihan tipe kamar nyaman mulai Rp 200.000/malam dengan panorama perairan.",
+    "Website resmi pemesanan dan informasi Villa Pondok Rumi di pinggir Telaga Sarangan — 6 pilihan tipe kamar (17 unit) mulai Rp 200.000/malam dengan panorama Telaga Sarangan.",
 };
 
 export default function RootLayout({

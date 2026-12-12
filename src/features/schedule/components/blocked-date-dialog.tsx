@@ -48,6 +48,7 @@ interface BlockedDateDialogProps {
   initialEndDate?: string;
   rooms?: PublicVillaRoom[];
   initialRoomId?: string | null;
+  initialRoomUnitId?: string | null;
 }
 
 export function BlockedDateDialog({
@@ -57,6 +58,7 @@ export function BlockedDateDialog({
   initialEndDate,
   rooms = [],
   initialRoomId = null,
+  initialRoomUnitId = null,
 }: BlockedDateDialogProps) {
   const safeEnd =
     initialEndDate && initialEndDate > initialStartDate
@@ -64,6 +66,20 @@ export function BlockedDateDialog({
       : addDaysIso(initialStartDate, 1);
 
   const [roomId, setRoomId] = useState<string>(initialRoomId ?? ALL_ROOMS_VALUE);
+  const [roomUnitId, setRoomUnitId] = useState<string>(
+    initialRoomUnitId ?? ALL_ROOMS_VALUE
+  );
+  const selectedRoomObj = useMemo(
+    () =>
+      roomId === ALL_ROOMS_VALUE
+        ? null
+        : (rooms.find((r) => r.id === roomId) ?? null),
+    [roomId, rooms]
+  );
+  const availableUnits = useMemo(
+    () => selectedRoomObj?.units ?? [],
+    [selectedRoomObj]
+  );
   const [startDate, setStartDate] = useState(initialStartDate);
   const [endDate, setEndDate] = useState(safeEnd);
   const [reason, setReason] = useState("");
@@ -94,6 +110,10 @@ export function BlockedDateDialog({
 
     const result = await createBlockedDateAction({
       roomId: roomId === ALL_ROOMS_VALUE ? "" : roomId,
+      roomUnitId:
+        roomId === ALL_ROOMS_VALUE || roomUnitId === ALL_ROOMS_VALUE
+          ? ""
+          : roomUnitId,
       startDate,
       endDate,
       reason,
@@ -154,14 +174,17 @@ export function BlockedDateDialog({
                 <Select
                   value={roomId}
                   onValueChange={(value) => {
-                    if (value) setRoomId(value);
+                    if (value) {
+                      setRoomId(value);
+                      setRoomUnitId(ALL_ROOMS_VALUE);
+                    }
                   }}
                   disabled={isSubmitting}
                 >
                   <SelectTrigger id="block-room-scope" className="w-full">
                     <SelectValue>
                       {roomId === ALL_ROOMS_VALUE
-                        ? "Semua Tipe Kamar"
+                        ? "Semua Tipe Kamar (Seluruh 17 Unit)"
                         : (rooms.find((r) => r.id === roomId)?.name ??
                           "Semua Tipe Kamar")}
                     </SelectValue>
@@ -169,11 +192,47 @@ export function BlockedDateDialog({
                   <SelectContent>
                     <SelectGroup>
                       <SelectItem value={ALL_ROOMS_VALUE}>
-                        Semua Tipe Kamar
+                        Semua Tipe Kamar (Seluruh 17 Unit)
                       </SelectItem>
                       {rooms.map((room) => (
                         <SelectItem key={room.id} value={room.id}>
                           {room.name}
+                        </SelectItem>
+                      ))}
+                    </SelectGroup>
+                  </SelectContent>
+                </Select>
+              </Field>
+            ) : null}
+
+            {selectedRoomObj && availableUnits.length > 0 ? (
+              <Field>
+                <FieldLabel htmlFor="block-room-unit-scope">
+                  Nomor Kamar Fisik (Opsional)
+                </FieldLabel>
+                <Select
+                  value={roomUnitId}
+                  onValueChange={(value) => {
+                    if (value) setRoomUnitId(value);
+                  }}
+                  disabled={isSubmitting}
+                >
+                  <SelectTrigger id="block-room-unit-scope" className="w-full">
+                    <SelectValue>
+                      {roomUnitId === ALL_ROOMS_VALUE
+                        ? `Semua Unit di Tipe Ini (${availableUnits.length} unit)`
+                        : (availableUnits.find((u) => u.id === roomUnitId)
+                            ?.unit_label ?? "Semua Unit")}
+                    </SelectValue>
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectGroup>
+                      <SelectItem value={ALL_ROOMS_VALUE}>
+                        Semua Unit di Tipe Ini ({availableUnits.length} unit)
+                      </SelectItem>
+                      {availableUnits.map((unit) => (
+                        <SelectItem key={unit.id} value={unit.id}>
+                          {unit.unit_label}
                         </SelectItem>
                       ))}
                     </SelectGroup>

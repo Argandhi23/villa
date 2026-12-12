@@ -303,7 +303,7 @@ export function splitPolicyItems(text: string): string[] {
 
 /**
  * Mengekstrak ringkasan area lokasi dari alamat lengkap untuk meta hero
- * (mis. "Jl. Raya Cisarua Asri No. 18, Cisarua, Kabupaten Bogor, Jawa Barat 16750" -> "Cisarua, Kabupaten Bogor").
+ * (mis. "Jl. Sarangan-Cemorosewu RT.01/RW.01, Sarangan, Kec. Plaosan, Kabupaten Magetan, Jawa Timur 63361" -> "Sarangan, Kec. Plaosan").
  */
 export function extractShortLocation(address: string): string {
   const cleaned = address.trim();

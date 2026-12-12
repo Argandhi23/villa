@@ -141,7 +141,7 @@ export async function getAdminCustomerDetail(
     supabase
       .from("bookings")
       .select(
-        "id, booking_code, room_name_snapshot, check_in, check_out, nights_count, guest_count, status, source, subtotal_amount, discount_amount, extra_charge_amount, total_amount, dp_amount, created_at, payments(payment_type, status, amount)"
+        "id, booking_code, room_name_snapshot, room_unit_label_snapshot, check_in, check_out, nights_count, guest_count, status, source, subtotal_amount, discount_amount, extra_charge_amount, total_amount, dp_amount, created_at, payments(payment_type, status, amount)"
       )
       .eq("customer_id", customerId)
       .order("check_in", { ascending: false })
@@ -204,6 +204,7 @@ export async function getAdminCustomerDetail(
       id: row.id,
       booking_code: row.booking_code,
       room_name_snapshot: row.room_name_snapshot,
+      room_unit_label_snapshot: row.room_unit_label_snapshot,
       check_in: row.check_in,
       check_out: row.check_out,
       nights_count: Number(row.nights_count),

@@ -236,7 +236,7 @@ export function AdminIdentityTab({ settings }: AdminIdentityTabProps) {
                 rows={2}
                 value={address}
                 onChange={(e) => setAddress(e.target.value)}
-                placeholder="Jl. Raya Cisarua Asri No. 18, Cisarua, Kabupaten Bogor, Jawa Barat"
+                placeholder="Jl. Sarangan-Cemorosewu RT.01/RW.01, Sarangan, Kec. Plaosan, Kabupaten Magetan, Jawa Timur 63361"
                 disabled={isSaving}
                 aria-invalid={Boolean(fieldErrors.address) || undefined}
               />

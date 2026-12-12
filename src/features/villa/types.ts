@@ -46,6 +46,14 @@ export interface PublicVillaFacility {
   sort_order: number;
 }
 
+export interface PublicVillaRoomUnit {
+  id: string;
+  room_id: string;
+  unit_number: string;
+  unit_label: string;
+  sort_order: number;
+}
+
 export interface PublicVillaRoom {
   id: string;
   slug: string;
@@ -57,6 +65,9 @@ export interface PublicVillaRoom {
   max_guests: number;
   bed_type: string;
   highlights: string[];
+  facilities: string[];
+  unit_count: number;
+  units: PublicVillaRoomUnit[];
   sort_order: number;
 }
 

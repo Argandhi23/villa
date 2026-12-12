@@ -89,7 +89,7 @@ const fetchCachedVillaSettings = unstable_cache(
       cancellation_policy: data.cancellation_policy,
     };
   },
-  ["public-villa-settings-v1"],
+  ["public-villa-settings-v2"],
   {
     revalidate: PUBLIC_VILLA_REVALIDATE_SECONDS,
     tags: [VILLA_CACHE_TAGS.settings],
@@ -120,7 +120,7 @@ const fetchCachedVillaFacilities = unstable_cache(
       sort_order: Number(row.sort_order),
     }));
   },
-  ["public-villa-facilities-v1"],
+  ["public-villa-facilities-v2"],
   {
     revalidate: PUBLIC_VILLA_REVALIDATE_SECONDS,
     tags: [VILLA_CACHE_TAGS.facilities],
@@ -131,36 +131,68 @@ const fetchCachedVillaRooms = unstable_cache(
   async (): Promise<PublicVillaRoom[]> => {
     const supabase = createPublicCacheSupabaseClient();
 
-    const { data, error } = await supabase
-      .from("rooms")
-      .select(
-        "id, slug, name, short_description, description, weekday_price, weekend_price, max_guests, bed_type, highlights, sort_order"
-      )
-      .eq("is_active", true)
-      .order("sort_order", { ascending: true })
-      .order("created_at", { ascending: true });
+    const [roomsRes, unitsRes] = await Promise.all([
+      supabase
+        .from("rooms")
+        .select(
+          "id, slug, name, short_description, description, weekday_price, weekend_price, max_guests, bed_type, highlights, facilities, sort_order"
+        )
+        .eq("is_active", true)
+        .order("sort_order", { ascending: true })
+        .order("created_at", { ascending: true }),
+      supabase
+        .from("room_units")
+        .select("id, room_id, unit_number, unit_label, sort_order")
+        .eq("is_active", true)
+        .order("sort_order", { ascending: true })
+        .order("unit_number", { ascending: true }),
+    ]);
 
-    if (error) {
-      throw new Error(`Gagal memuat daftar tipe kamar: ${error.message}`);
+    if (roomsRes.error) {
+      throw new Error(`Gagal memuat daftar tipe kamar: ${roomsRes.error.message}`);
+    }
+    if (unitsRes.error) {
+      throw new Error(`Gagal memuat daftar unit kamar: ${unitsRes.error.message}`);
     }
 
-    return (data ?? []).map((row) => ({
-      id: row.id,
-      slug: row.slug,
-      name: row.name,
-      short_description: row.short_description,
-      description: row.description,
-      weekday_price: Number(row.weekday_price),
-      weekend_price: Number(row.weekend_price),
-      max_guests: Number(row.max_guests),
-      bed_type: row.bed_type,
-      highlights: Array.isArray(row.highlights)
-        ? row.highlights.filter((item): item is string => typeof item === "string")
-        : [],
-      sort_order: Number(row.sort_order),
-    }));
+    const unitsByRoomId = new Map<string, PublicVillaRoom["units"]>();
+    for (const unit of unitsRes.data ?? []) {
+      const list = unitsByRoomId.get(unit.room_id) ?? [];
+      list.push({
+        id: unit.id,
+        room_id: unit.room_id,
+        unit_number: unit.unit_number,
+        unit_label: unit.unit_label,
+        sort_order: Number(unit.sort_order),
+      });
+      unitsByRoomId.set(unit.room_id, list);
+    }
+
+    return (roomsRes.data ?? []).map((row) => {
+      const units = unitsByRoomId.get(row.id) ?? [];
+      return {
+        id: row.id,
+        slug: row.slug,
+        name: row.name,
+        short_description: row.short_description,
+        description: row.description,
+        weekday_price: Number(row.weekday_price),
+        weekend_price: Number(row.weekend_price),
+        max_guests: Number(row.max_guests),
+        bed_type: row.bed_type,
+        highlights: Array.isArray(row.highlights)
+          ? row.highlights.filter((item): item is string => typeof item === "string")
+          : [],
+        facilities: Array.isArray(row.facilities)
+          ? row.facilities.filter((item): item is string => typeof item === "string")
+          : [],
+        unit_count: units.length,
+        units,
+        sort_order: Number(row.sort_order),
+      };
+    });
   },
-  ["public-villa-rooms-v1"],
+  ["public-villa-rooms-v2"],
   {
     revalidate: PUBLIC_VILLA_REVALIDATE_SECONDS,
     tags: [VILLA_CACHE_TAGS.rooms],
@@ -217,7 +249,7 @@ const fetchCachedVillaGallery = unstable_cache(
 
     return items;
   },
-  ["public-villa-gallery-v2"],
+  ["public-villa-gallery-v3"],
   {
     revalidate: PUBLIC_VILLA_REVALIDATE_SECONDS,
     tags: [VILLA_CACHE_TAGS.gallery],
@@ -283,7 +315,7 @@ const fetchCachedBookingVillaSettings = unstable_cache(
       cancellation_policy: data.cancellation_policy,
     };
   },
-  ["public-villa-booking-settings-v1"],
+  ["public-villa-booking-settings-v2"],
   {
     revalidate: PUBLIC_VILLA_REVALIDATE_SECONDS,
     tags: [VILLA_CACHE_TAGS.settings],

@@ -95,6 +95,8 @@ export default async function HomePage() {
       ? Math.max(...rooms.map((r) => Math.max(r.weekday_price, r.weekend_price)))
       : Math.max(settings.weekday_price, settings.weekend_price);
   const roomCount = rooms.length > 0 ? rooms.length : settings.bedrooms;
+  const totalUnitCount =
+    rooms.reduce((sum, r) => sum + (r.unit_count || 0), 0) || settings.bedrooms;
   const maxRoomGuests =
     rooms.length > 0
       ? Math.max(...rooms.map((r) => r.max_guests))
@@ -135,7 +137,7 @@ export default async function HomePage() {
     {
       id: "pilihan-kamar-tarif",
       question: "Tipe kamar apa saja yang tersedia dan berapa tarifnya?",
-      answer: `Tersedia ${roomCount} pilihan tipe kamar dengan tarif transparan per malam: ${roomPriceSummaryText}. Tarif standar berlaku flat untuk hari biasa maupun akhir pekan (kecuali terdapat tarif tanggal khusus libur tertentu yang ditampilkan jelas pada kalender).`,
+      answer: `Tersedia ${roomCount} pilihan tipe kamar (${totalUnitCount} unit kamar) dengan tarif transparan per malam: ${roomPriceSummaryText}. Tarif standar berlaku flat untuk hari biasa maupun akhir pekan (kecuali terdapat tarif tanggal khusus libur tertentu yang ditampilkan jelas pada kalender).`,
     },
     {
       id: "jam-check-in-out",
@@ -145,7 +147,7 @@ export default async function HomePage() {
     {
       id: "kapasitas-fasilitas",
       question: "Berapa kapasitas tamu per kamar dan fasilitas apa yang tersedia?",
-      answer: `Kapasitas per kamar berkisar 2 hingga ${maxRoomGuests} tamu tergantung tipe kamar pilihan Anda. Seluruh kamar dilengkapi kamar mandi dalam, TV LED/Smart TV, serta jaringan Wi-Fi, sementara tipe Suite View & Premier View memiliki balkon menghadap panorama perairan.`,
+      answer: `Kapasitas per kamar berkisar 2 hingga ${maxRoomGuests} tamu tergantung tipe kamar pilihan Anda. Seluruh ${totalUnitCount} unit kamar dilengkapi kamar mandi dalam dengan air hangat, handuk, televisi, serta Wi-Fi; sementara tipe Standard, Superior, Suite View, dan Premier View menghadirkan view serta balkon panorama Telaga Sarangan.`,
     },
     {
       id: "reschedule-batal",
@@ -167,7 +169,7 @@ export default async function HomePage() {
             <div className="bg-villa-pattern-sand relative flex flex-col justify-between gap-8 p-7 sm:p-10 lg:col-span-6 lg:p-12">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="inline-flex items-center gap-2 rounded-full border border-border bg-card/95 px-3.5 py-1 text-[0.6875rem] font-semibold tracking-[0.08em] text-primary uppercase tabular-nums">
-                  {roomCount} Pilihan Tipe Kamar
+                  {roomCount} Tipe &bull; {totalUnitCount} Unit Kamar
                 </span>
                 {shortLocation ? (
                   <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card/95 px-3 py-1 text-xs font-medium text-muted-foreground">
@@ -183,7 +185,7 @@ export default async function HomePage() {
 
               <div className="flex flex-col gap-4 py-2">
                 <p className="type-editorial-accent text-balance text-foreground">
-                  Istirahat Tenang di Tepian Air
+                  Istirahat Tenang di Pinggir Telaga
                 </p>
                 <p className="max-w-md font-serif text-lg leading-relaxed text-foreground/85 italic sm:text-xl">
                   &ldquo;{settings.tagline}&rdquo;
@@ -192,7 +194,7 @@ export default async function HomePage() {
 
               <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border/80 pt-4 text-xs text-muted-foreground sm:text-sm">
                 <span className="tabular-nums">
-                  {roomCount} Tipe Kamar &bull; Kamar Mandi Dalam &bull; Wi-Fi &amp; TV
+                  {roomCount} Tipe ({totalUnitCount} Unit) &bull; Air Hangat &bull; Wi-Fi &amp; TV
                 </span>
                 <span className="font-semibold text-foreground tabular-nums">
                   Mulai {formatRupiah(startingPrice)}
@@ -297,7 +299,9 @@ export default async function HomePage() {
                     strokeWidth={1.5}
                     className="size-4 text-primary"
                   />
-                  <span>{roomCount} Tipe Kamar</span>
+                  <span>
+                    {roomCount} Tipe ({totalUnitCount} Unit)
+                  </span>
                 </li>
                 <li className="inline-flex items-center gap-1.5 tabular-nums">
                   <BathIcon
@@ -305,7 +309,7 @@ export default async function HomePage() {
                     strokeWidth={1.5}
                     className="size-4 text-primary"
                   />
-                  <span>Kamar Mandi Dalam</span>
+                  <span>Kamar Mandi Dalam &amp; Air Hangat</span>
                 </li>
                 <li className="inline-flex items-center gap-1.5 tabular-nums">
                   <UsersIcon
@@ -388,8 +392,9 @@ export default async function HomePage() {
                         <span className="text-xs font-semibold text-primary-foreground tabular-nums">
                           {formatRupiah(room.weekday_price)} / malam
                         </span>
-                        <span className="line-clamp-1 text-[0.6875rem] text-primary-foreground/80">
-                          {room.bed_type} &bull; Maks. {room.max_guests} tamu
+                        <span className="line-clamp-1 text-[0.6875rem] text-primary-foreground/80 tabular-nums">
+                          {room.unit_count > 0 ? `${room.unit_count} unit • ` : ""}
+                          Maks. {room.max_guests} tamu
                         </span>
                       </div>
                     </Link>
@@ -445,8 +450,8 @@ export default async function HomePage() {
               </h2>
               <p className="text-sm leading-relaxed text-muted-foreground sm:text-base">
                 Lihat dokumentasi asli seluruh {roomCount} tipe kamar di{" "}
-                {settings.name}, mulai dari ruang tidur, balkon panorama
-                perairan, ruang duduk, hingga kamar mandi dalam.
+                {settings.name}, mulai dari ruang tidur, balkon panorama Telaga
+                Sarangan, ruang duduk, hingga kamar mandi dalam.
               </p>
             </div>
 

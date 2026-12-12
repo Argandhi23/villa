@@ -53,6 +53,7 @@ import {
 } from "@/lib/pricing";
 
 const NEW_CUSTOMER_VALUE = "__new__";
+const AUTO_UNIT_VALUE = "__auto__";
 
 const INITIAL_STATUS_LABELS: Record<"awaiting_payment" | "confirmed", string> =
   {
@@ -93,12 +94,18 @@ export function AdminManualBookingDialog({
   const [selectedRoomId, setSelectedRoomId] = useState<string>(
     context.rooms[0]?.id ?? ""
   );
+  const [selectedRoomUnitId, setSelectedRoomUnitId] =
+    useState<string>(AUTO_UNIT_VALUE);
   const selectedRoom = useMemo(
     () =>
       context.rooms.find((room) => room.id === selectedRoomId) ??
       context.rooms[0] ??
       null,
     [context.rooms, selectedRoomId]
+  );
+  const availableRoomUnits = useMemo(
+    () => selectedRoom?.units ?? [],
+    [selectedRoom]
   );
 
   const activeWeekdayPrice = selectedRoom?.weekday_price ?? context.weekdayPrice;
@@ -213,6 +220,7 @@ export function AdminManualBookingDialog({
     initialPaymentAmount >= pricingPreview.pricing.dp_amount;
 
   function resetForm() {
+    setSelectedRoomUnitId(AUTO_UNIT_VALUE);
     setSelectedCustomerId(NEW_CUSTOMER_VALUE);
     setGuestName("");
     setGuestWhatsapp("");
@@ -278,6 +286,8 @@ export function AdminManualBookingDialog({
 
     const result = await createAdminBookingAction({
       roomId: selectedRoom?.id,
+      roomUnitId:
+        selectedRoomUnitId !== AUTO_UNIT_VALUE ? selectedRoomUnitId : "",
       checkIn,
       checkOut,
       guestName,
@@ -533,6 +543,7 @@ export function AdminManualBookingDialog({
                     onValueChange={(value) => {
                       if (value) {
                         setSelectedRoomId(value);
+                        setSelectedRoomUnitId(AUTO_UNIT_VALUE);
                         const nextRoom = context.rooms.find(
                           (r) => r.id === value
                         );
@@ -563,6 +574,43 @@ export function AdminManualBookingDialog({
                           >
                             {room.name} — {formatRupiah(room.weekday_price)}/malam
                             (Maks. {room.max_guests} tamu)
+                          </SelectItem>
+                        ))}
+                      </SelectGroup>
+                    </SelectContent>
+                  </Select>
+                </Field>
+              ) : null}
+
+              {availableRoomUnits.length > 0 ? (
+                <Field>
+                  <FieldLabel htmlFor="manual-room-unit-id">
+                    Nomor Kamar Fisik (Opsional)
+                  </FieldLabel>
+                  <Select
+                    value={selectedRoomUnitId}
+                    onValueChange={(value) => {
+                      if (value) setSelectedRoomUnitId(value);
+                    }}
+                    disabled={isSubmitting}
+                  >
+                    <SelectTrigger id="manual-room-unit-id" className="w-full">
+                      <SelectValue>
+                        {selectedRoomUnitId === AUTO_UNIT_VALUE
+                          ? `Otomatis (Pilih unit tersedia pertama dari ${availableRoomUnits.length} unit)`
+                          : (availableRoomUnits.find(
+                              (u) => u.id === selectedRoomUnitId
+                            )?.unit_label ?? "Otomatis")}
+                      </SelectValue>
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectGroup>
+                        <SelectItem value={AUTO_UNIT_VALUE}>
+                          Otomatis (Pilih unit tersedia pertama)
+                        </SelectItem>
+                        {availableRoomUnits.map((unit) => (
+                          <SelectItem key={unit.id} value={unit.id}>
+                            {unit.unit_label}
                           </SelectItem>
                         ))}
                       </SelectGroup>

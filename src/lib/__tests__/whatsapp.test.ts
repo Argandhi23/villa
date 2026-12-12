@@ -65,6 +65,27 @@ describe("Template Click-to-WhatsApp Customer -> Admin", () => {
     );
   });
 
+  it("menyertakan tipe kamar dan nomor unit fisik pada template konfirmasi booking baru", () => {
+    const url = buildGuestNewBookingWhatsAppUrl({
+      adminWhatsapp: "+62 817-6652-835",
+      bookingCode: "VPR-2612-0043",
+      guestName: "Rina Wulandari",
+      roomName: "Kamar Deluxe (No. 5, 6, 7, 8)",
+      roomUnitLabel: "Kamar 5",
+      checkIn: "2026-12-18",
+      checkOut: "2026-12-20",
+      nightsCount: 2,
+      guestCount: 2,
+      totalAmount: 500_000,
+      dpAmount: 250_000,
+      siteUrl: "https://villa.id",
+    });
+
+    expect(url.startsWith("https://wa.me/628176652835?text=")).toBe(true);
+    const text = decodeWhatsAppText(url);
+    expect(text).toContain("Tipe Kamar: Kamar Deluxe (No. 5, 6, 7, 8) — Kamar 5");
+  });
+
   it("membangun URL pemberitahuan unggah bukti pembayaran", () => {
     const url = buildGuestProofUploadedWhatsAppUrl({
       adminWhatsapp: "+62 812-9999-8888",

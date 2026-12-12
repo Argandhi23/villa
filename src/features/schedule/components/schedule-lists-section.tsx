@@ -68,6 +68,15 @@ export function ScheduleListsSection({
     () => new Map(rooms.map((r) => [r.id, r.name])),
     [rooms]
   );
+  const unitLabelById = useMemo(
+    () =>
+      new Map(
+        rooms.flatMap((r) =>
+          (r.units ?? []).map((u) => [u.id, u.unit_label] as const)
+        )
+      ),
+    [rooms]
+  );
   const [prevBlockedDates, setPrevBlockedDates] = useState(blockedDates);
   const [localBlockedDates, setLocalBlockedDates] = useState(blockedDates);
   if (blockedDates !== prevBlockedDates) {
@@ -222,9 +231,11 @@ export function ScheduleListsSection({
                             {item.nights_count} malam
                           </Badge>
                           <Badge variant="info">
-                            {item.room_id
-                              ? (roomNameById.get(item.room_id) ?? "Kamar")
-                              : "Semua Kamar"}
+                            {item.room_unit_id
+                              ? `${unitLabelById.get(item.room_unit_id) ?? "Unit"} • ${item.room_id ? (roomNameById.get(item.room_id) ?? "Kamar") : ""}`
+                              : item.room_id
+                                ? (roomNameById.get(item.room_id) ?? "Kamar")
+                                : "Semua Kamar"}
                           </Badge>
                           {isOngoing ? (
                             <Badge variant="pending">Sedang Berlangsung</Badge>
