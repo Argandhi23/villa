@@ -2,8 +2,7 @@ import "server-only";
 
 import { cache } from "react";
 import { unstable_cache } from "next/cache";
-import { createClient } from "@supabase/supabase-js";
-import type { Database } from "@/types/database";
+import { createPublicSupabaseClient } from "@/lib/supabase/public";
 import {
   VILLA_CACHE_TAGS,
   type PublicVillaFacility,
@@ -14,41 +13,26 @@ import {
 } from "@/features/villa/types";
 import { resolveVillaGalleryPublicUrl } from "@/features/villa/villa-utils";
 
-const PUBLIC_VILLA_REVALIDATE_SECONDS = 3600;
+// Cache 6 jam untuk katalog publik; setiap mutasi dari Panel Admin langsung
+// memanggil `updateTag(...)` + `revalidatePath(...)` agar perubahan tampil instan
+// sekaligus menghemat kuota query & egress Supabase Free Tier.
+const PUBLIC_VILLA_REVALIDATE_SECONDS = 21600;
 
-/**
- * Stateless public Supabase client tanpa cookie untuk fungsi `unstable_cache`.
- * Hanya menggunakan publishable/anon key sehingga tetap tunduk penuh pada RLS `anon`
- * (baca-saja untuk tabel katalog publik `villa_settings`, `villa_facilities`, `villa_gallery`).
- */
-function createPublicCacheSupabaseClient() {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const key =
-    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ??
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-
-  if (!url || !key) {
-    throw new Error(
-      "Konfigurasi Supabase publik belum lengkap. Pastikan NEXT_PUBLIC_SUPABASE_URL dan NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY telah diisi."
-    );
-  }
-
-  return createClient<Database>(url, key, {
-    auth: {
-      autoRefreshToken: false,
-      persistSession: false,
-    },
-  });
+export interface CachedBookingVillaSettings extends PublicVillaSettings {
+  bank_name: string;
+  bank_account_number: string;
+  bank_account_holder: string;
+  payment_notes: string | null;
 }
 
-const fetchCachedVillaSettings = unstable_cache(
-  async (): Promise<PublicVillaSettings | null> => {
-    const supabase = createPublicCacheSupabaseClient();
+const fetchCachedVillaSettingsFull = unstable_cache(
+  async (): Promise<CachedBookingVillaSettings | null> => {
+    const supabase = createPublicSupabaseClient();
 
     const { data, error } = await supabase
       .from("villa_settings")
       .select(
-        "name, tagline, short_description, full_description, address, maps_url, max_guests, bedrooms, bathrooms, check_in_time, check_out_time, timezone, weekday_price, weekend_price, weekend_nights, dp_percentage, hold_hours, max_nights_online, whatsapp_number, contact_email, instagram_handle, booking_policy, cancellation_policy"
+        "name, tagline, short_description, full_description, address, maps_url, max_guests, bedrooms, bathrooms, check_in_time, check_out_time, timezone, weekday_price, weekend_price, weekend_nights, dp_percentage, hold_hours, max_nights_online, bank_name, bank_account_number, bank_account_holder, payment_notes, whatsapp_number, contact_email, instagram_handle, booking_policy, cancellation_policy"
       )
       .eq("id", 1)
       .maybeSingle();
@@ -82,6 +66,10 @@ const fetchCachedVillaSettings = unstable_cache(
       dp_percentage: Number(data.dp_percentage),
       hold_hours: Number(data.hold_hours),
       max_nights_online: Number(data.max_nights_online),
+      bank_name: data.bank_name,
+      bank_account_number: data.bank_account_number,
+      bank_account_holder: data.bank_account_holder,
+      payment_notes: data.payment_notes,
       whatsapp_number: data.whatsapp_number,
       contact_email: data.contact_email,
       instagram_handle: data.instagram_handle,
@@ -89,7 +77,7 @@ const fetchCachedVillaSettings = unstable_cache(
       cancellation_policy: data.cancellation_policy,
     };
   },
-  ["public-villa-settings-v2"],
+  ["public-villa-settings-full-v3"],
   {
     revalidate: PUBLIC_VILLA_REVALIDATE_SECONDS,
     tags: [VILLA_CACHE_TAGS.settings],
@@ -98,7 +86,7 @@ const fetchCachedVillaSettings = unstable_cache(
 
 const fetchCachedVillaFacilities = unstable_cache(
   async (): Promise<PublicVillaFacility[]> => {
-    const supabase = createPublicCacheSupabaseClient();
+    const supabase = createPublicSupabaseClient();
 
     const { data, error } = await supabase
       .from("villa_facilities")
@@ -129,7 +117,7 @@ const fetchCachedVillaFacilities = unstable_cache(
 
 const fetchCachedVillaRooms = unstable_cache(
   async (): Promise<PublicVillaRoom[]> => {
-    const supabase = createPublicCacheSupabaseClient();
+    const supabase = createPublicSupabaseClient();
 
     const [roomsRes, unitsRes] = await Promise.all([
       supabase
@@ -201,7 +189,7 @@ const fetchCachedVillaRooms = unstable_cache(
 
 const fetchCachedVillaGallery = unstable_cache(
   async (): Promise<PublicVillaGalleryItem[]> => {
-    const supabase = createPublicCacheSupabaseClient();
+    const supabase = createPublicSupabaseClient();
 
     const { data, error } = await supabase
       .from("villa_gallery")
@@ -256,77 +244,43 @@ const fetchCachedVillaGallery = unstable_cache(
   }
 );
 
-export interface CachedBookingVillaSettings extends PublicVillaSettings {
-  bank_name: string;
-  bank_account_number: string;
-  bank_account_holder: string;
-  payment_notes: string | null;
-}
-
-const fetchCachedBookingVillaSettings = unstable_cache(
-  async (): Promise<CachedBookingVillaSettings | null> => {
-    const supabase = createPublicCacheSupabaseClient();
-
-    const { data, error } = await supabase
-      .from("villa_settings")
-      .select(
-        "name, tagline, short_description, full_description, address, maps_url, max_guests, bedrooms, bathrooms, check_in_time, check_out_time, timezone, weekday_price, weekend_price, weekend_nights, dp_percentage, hold_hours, max_nights_online, bank_name, bank_account_number, bank_account_holder, payment_notes, whatsapp_number, contact_email, instagram_handle, booking_policy, cancellation_policy"
-      )
-      .eq("id", 1)
-      .maybeSingle();
-
-    if (error) {
-      throw new Error(
-        `Gagal memuat informasi pengaturan villa: ${error.message}`
-      );
-    }
-
-    if (!data) {
+/**
+ * Mengambil pengaturan publik villa (tanpa kolom rekening; berbagi 1 entri `unstable_cache`
+ * bertag `villa-settings` + dedup per request agar hemat kuota database).
+ */
+export const getPublicVillaSettings = cache(
+  async (): Promise<PublicVillaSettings | null> => {
+    const full = await fetchCachedVillaSettingsFull();
+    if (!full) {
       return null;
     }
 
     return {
-      name: data.name,
-      tagline: data.tagline,
-      short_description: data.short_description,
-      full_description: data.full_description,
-      address: data.address,
-      maps_url: data.maps_url,
-      max_guests: Number(data.max_guests),
-      bedrooms: Number(data.bedrooms),
-      bathrooms: Number(data.bathrooms),
-      check_in_time: data.check_in_time,
-      check_out_time: data.check_out_time,
-      timezone: data.timezone,
-      weekday_price: Number(data.weekday_price),
-      weekend_price: Number(data.weekend_price),
-      weekend_nights: (data.weekend_nights ?? [5, 6]).map(Number),
-      dp_percentage: Number(data.dp_percentage),
-      hold_hours: Number(data.hold_hours),
-      max_nights_online: Number(data.max_nights_online),
-      bank_name: data.bank_name,
-      bank_account_number: data.bank_account_number,
-      bank_account_holder: data.bank_account_holder,
-      payment_notes: data.payment_notes,
-      whatsapp_number: data.whatsapp_number,
-      contact_email: data.contact_email,
-      instagram_handle: data.instagram_handle,
-      booking_policy: data.booking_policy,
-      cancellation_policy: data.cancellation_policy,
+      name: full.name,
+      tagline: full.tagline,
+      short_description: full.short_description,
+      full_description: full.full_description,
+      address: full.address,
+      maps_url: full.maps_url,
+      max_guests: full.max_guests,
+      bedrooms: full.bedrooms,
+      bathrooms: full.bathrooms,
+      check_in_time: full.check_in_time,
+      check_out_time: full.check_out_time,
+      timezone: full.timezone,
+      weekday_price: full.weekday_price,
+      weekend_price: full.weekend_price,
+      weekend_nights: full.weekend_nights,
+      dp_percentage: full.dp_percentage,
+      hold_hours: full.hold_hours,
+      max_nights_online: full.max_nights_online,
+      whatsapp_number: full.whatsapp_number,
+      contact_email: full.contact_email,
+      instagram_handle: full.instagram_handle,
+      booking_policy: full.booking_policy,
+      cancellation_policy: full.cancellation_policy,
     };
-  },
-  ["public-villa-booking-settings-v2"],
-  {
-    revalidate: PUBLIC_VILLA_REVALIDATE_SECONDS,
-    tags: [VILLA_CACHE_TAGS.settings],
   }
-);
-
-/**
- * Mengambil pengaturan publik villa (ter-cache tag `villa-settings` + dedup per request).
- */
-export const getPublicVillaSettings = cache(async () =>
-  fetchCachedVillaSettings()
 );
 
 /**
@@ -334,7 +288,7 @@ export const getPublicVillaSettings = cache(async () =>
  * dan langsung di-invalidate via `updateTag` saat pengelola menyimpan pengaturan).
  */
 export const getCachedBookingVillaSettings = cache(async () =>
-  fetchCachedBookingVillaSettings()
+  fetchCachedVillaSettingsFull()
 );
 
 /**

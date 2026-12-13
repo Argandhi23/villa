@@ -1,0 +1,47 @@
+name: Supabase Keep-Alive
+
+on:
+  schedule:
+    # Jalankan setiap 3 hari pukul 04:00 WIB (21:00 UTC) sebagai cadangan
+    # anti-pause Supabase Free Tier (batas inaktivitas 7 hari).
+    - cron: "0 21 */3 * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: supabase-keepalive
+  cancel-in-progress: true
+
+jobs:
+  keepalive:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Ping keep-alive endpoint or Supabase REST safely
+        env:
+          KEEPALIVE_URL: ${{ secrets.KEEPALIVE_URL }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
+        run: |
+          set -euo pipefail
+
+          if [ -n "$KEEPALIVE_URL" ] && [ -n "$CRON_SECRET" ]; then
+            echo "Mengirim keep-alive terautentikasi ke endpoint aplikasi..."
+            curl --fail --silent --show-error --max-time 20 --retry 2 --retry-delay 5 \
+              -H "Authorization: Bearer ${CRON_SECRET}" \
+              "${KEEPALIVE_URL}" > /dev/null
+            echo "Keep-alive endpoint berhasil."
+          elif [ -n "$SUPABASE_URL" ] && [ -n "$SUPABASE_PUBLISHABLE_KEY" ]; then
+            echo "Mengirim keep-alive baca-saja ringan ke Supabase REST..."
+            CLEAN_URL="${SUPABASE_URL%/}"
+            curl --fail --silent --show-error --max-time 20 --retry 2 --retry-delay 5 \
+              -H "apikey: ${SUPABASE_PUBLISHABLE_KEY}" \
+              -H "Authorization: Bearer ${SUPABASE_PUBLISHABLE_KEY}" \
+              "${CLEAN_URL}/rest/v1/villa_settings?select=id&limit=1" > /dev/null
+            echo "Keep-alive Supabase REST berhasil."
+          else
+            echo "::notice::Secret KEEPALIVE_URL+CRON_SECRET (atau SUPABASE_URL+SUPABASE_PUBLISHABLE_KEY) belum diatur di GitHub Actions. Keep-alive utama tetap berjalan melalui Vercel Cron jika CRON_SECRET sudah diatur di Vercel."
+          fi

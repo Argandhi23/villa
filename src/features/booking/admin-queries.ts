@@ -27,6 +27,7 @@ import {
   parseIsoDateStrict,
 } from "@/lib/format";
 import { normalizeIndonesianPhone } from "@/lib/phone";
+import { resolveSafeSiteUrl } from "@/lib/security";
 import {
   calculateBookingPaymentSummary,
   type SpecialRateInput,
@@ -417,8 +418,7 @@ export async function getAdminBookingDetail(
 
   const timeZone = cachedSettings.timezone?.trim() || DEFAULT_TIMEZONE;
   const todayIso = getTodayIsoInTimeZone(timeZone);
-  const siteUrl =
-    process.env.NEXT_PUBLIC_SITE_URL?.trim() || "http://localhost:3000";
+  const siteUrl = resolveSafeSiteUrl();
 
   return {
     id: booking.id,

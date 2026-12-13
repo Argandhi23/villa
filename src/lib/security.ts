@@ -1,4 +1,4 @@
-import { createHash, randomUUID } from "node:crypto";
+import { createHash, randomUUID, timingSafeEqual } from "node:crypto";
 import {
   MAX_PROOF_FILE_SIZE_BYTES,
   MAX_PROOF_UPLOADS_PER_BOOKING,
@@ -49,25 +49,137 @@ function readHeader(headers: HeaderLike, key: string): string | null {
   return null;
 }
 
+const SAFE_HOST_PATTERN =
+  /^[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)*(?::\d{1,5})?$/;
+const SAFE_IP_PATTERN = /^[0-9a-fA-F:.,\s-]{3,64}$/;
+
+function sanitizeIpCandidate(raw: string | null): string | null {
+  if (!raw) {
+    return null;
+  }
+  const first = raw.split(",")[0]?.trim() ?? "";
+  if (!first || first.length > 64 || !SAFE_IP_PATTERN.test(first)) {
+    return null;
+  }
+  return first;
+}
+
 /**
- * Mengambil alamat IP klien dari header proxy Vercel (`x-forwarded-for` entri pertama
- * atau `x-real-ip`). Mengembalikan `"unknown"` jika tidak tersedia.
+ * Mengambil alamat IP klien dari header proxy terpercaya.
+ * Memprioritaskan header edge yang di-overwrite platform (`x-vercel-forwarded-for`,
+ * `cf-connecting-ip`, `x-real-ip`) sebelum fallback `x-forwarded-for` untuk mencegah
+ * spoof IP guna melewati rate limit.
  */
 export function extractClientIp(headers: HeaderLike): string {
-  const forwardedFor = readHeader(headers, "x-forwarded-for");
-  if (forwardedFor) {
-    const firstIp = forwardedFor.split(",")[0]?.trim();
-    if (firstIp) {
-      return firstIp;
-    }
+  const vercelIp = sanitizeIpCandidate(
+    readHeader(headers, "x-vercel-forwarded-for")
+  );
+  if (vercelIp) {
+    return vercelIp;
   }
 
-  const realIp = readHeader(headers, "x-real-ip")?.trim();
+  const cloudflareIp = sanitizeIpCandidate(
+    readHeader(headers, "cf-connecting-ip")
+  );
+  if (cloudflareIp) {
+    return cloudflareIp;
+  }
+
+  const realIp = sanitizeIpCandidate(readHeader(headers, "x-real-ip"));
   if (realIp) {
     return realIp;
   }
 
+  const forwardedFor = sanitizeIpCandidate(
+    readHeader(headers, "x-forwarded-for")
+  );
+  if (forwardedFor) {
+    return forwardedFor;
+  }
+
   return "unknown";
+}
+
+/**
+ * Menyelesaikan base URL situs yang aman terhadap Host Header Injection.
+ * Urutan prioritas: `NEXT_PUBLIC_SITE_URL` -> `VERCEL_PROJECT_PRODUCTION_URL`
+ * -> `VERCEL_URL` -> header `host` tervalidasi -> `http://localhost:3000`.
+ */
+export function resolveSafeSiteUrl(requestHeaders?: HeaderLike): string {
+  const configured = process.env.NEXT_PUBLIC_SITE_URL?.trim();
+  if (configured) {
+    try {
+      const parsed = new URL(configured);
+      if (parsed.protocol === "https:" || parsed.protocol === "http:") {
+        return parsed.origin;
+      }
+    } catch {
+      // Lanjutkan ke fallback aman
+    }
+  }
+
+  const vercelProdHost = process.env.VERCEL_PROJECT_PRODUCTION_URL?.trim();
+  if (vercelProdHost && SAFE_HOST_PATTERN.test(vercelProdHost)) {
+    return `https://${vercelProdHost}`;
+  }
+
+  const vercelPreviewHost = process.env.VERCEL_URL?.trim();
+  if (vercelPreviewHost && SAFE_HOST_PATTERN.test(vercelPreviewHost)) {
+    return `https://${vercelPreviewHost}`;
+  }
+
+  if (requestHeaders) {
+    const rawHost =
+      readHeader(requestHeaders, "x-forwarded-host")?.split(",")[0]?.trim() ||
+      readHeader(requestHeaders, "host")?.trim() ||
+      "";
+    if (rawHost && SAFE_HOST_PATTERN.test(rawHost)) {
+      const isLocal =
+        rawHost.startsWith("localhost") || rawHost.startsWith("127.0.0.1");
+      const rawProto = readHeader(requestHeaders, "x-forwarded-proto")
+        ?.split(",")[0]
+        ?.trim()
+        .toLowerCase();
+      const safeProto =
+        rawProto === "http" || rawProto === "https"
+          ? rawProto
+          : isLocal
+            ? "http"
+            : "https";
+      return `${safeProto}://${rawHost}`;
+    }
+  }
+
+  return "http://localhost:3000";
+}
+
+/**
+ * Memverifikasi header `Authorization: Bearer <token>` dengan perbandingan
+ * constant-time berbasis digest SHA-256 (tahan timing attack & length leak).
+ * Fail-closed apabila secret kosong atau kurang dari 16 karakter.
+ */
+export function verifyBearerTokenTimingSafe(
+  authorizationHeader: string | null | undefined,
+  expectedSecret: string | null | undefined
+): boolean {
+  const cleanSecret = expectedSecret?.trim() ?? "";
+  if (cleanSecret.length < 16) {
+    return false;
+  }
+
+  const cleanAuth = authorizationHeader?.trim() ?? "";
+  if (!cleanAuth.toLowerCase().startsWith("bearer ")) {
+    return false;
+  }
+
+  const presentedToken = cleanAuth.slice(7).trim();
+  if (!presentedToken) {
+    return false;
+  }
+
+  const expectedDigest = createHash("sha256").update(cleanSecret).digest();
+  const presentedDigest = createHash("sha256").update(presentedToken).digest();
+  return timingSafeEqual(expectedDigest, presentedDigest);
 }
 
 /**

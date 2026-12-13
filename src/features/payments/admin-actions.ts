@@ -67,12 +67,10 @@ export async function fetchAdminPaymentBookingOptionsAction(): Promise<
   try {
     const options = await getAdminPaymentBookingOptions(guard.supabase);
     return actionOk(options);
-  } catch (err) {
+  } catch {
     return actionErr(
       "INTERNAL_ERROR",
-      err instanceof Error
-        ? err.message
-        : "Gagal memuat daftar pemesanan untuk pencatatan pembayaran."
+      "Gagal memuat daftar pemesanan untuk pencatatan pembayaran."
     );
   }
 }

@@ -5,6 +5,7 @@ import { CalendarIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { OrderLookupClient } from "@/features/payments/components/order-lookup-client";
 import { PublicSubpageHeader } from "@/features/villa/components/public-subpage-header";
+import { resolveSafeSiteUrl } from "@/lib/security";
 
 export const dynamic = "force-dynamic";
 
@@ -42,23 +43,7 @@ export default async function CekPesananPage({
   // dan nol data pesanan dirender pada HTML awal sebelum verifikasi server-side.
   const initialBookingCode = sanitizeBookingCodeParam(resolvedParams.kode);
 
-  const configuredSiteUrl = process.env.NEXT_PUBLIC_SITE_URL?.trim();
-  const forwardedHost =
-    requestHeaders.get("x-forwarded-host")?.split(",")[0]?.trim() ||
-    requestHeaders.get("host")?.trim();
-  const forwardedProto =
-    requestHeaders.get("x-forwarded-proto")?.split(",")[0]?.trim() ||
-    (forwardedHost &&
-    (forwardedHost.startsWith("localhost") ||
-      forwardedHost.startsWith("127.0.0.1"))
-      ? "http"
-      : "https");
-
-  const siteUrl =
-    configuredSiteUrl ||
-    (forwardedHost
-      ? `${forwardedProto}://${forwardedHost}`
-      : "http://localhost:3000");
+  const siteUrl = resolveSafeSiteUrl(requestHeaders);
 
   return (
     <main className="flex flex-1 flex-col">

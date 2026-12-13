@@ -14,7 +14,9 @@ import {
   extractClientIp,
   hashClientIp,
   MAX_PROOF_FILE_SIZE_BYTES,
+  resolveSafeSiteUrl,
   validatePaymentProofFile,
+  verifyBearerTokenTimingSafe,
 } from "@/lib/security";
 
 describe("format helpers", () => {
@@ -44,13 +46,24 @@ describe("format helpers", () => {
 });
 
 describe("security helpers", () => {
-  it("mengekstrak IP pertama dari x-forwarded-for dan melakukan salted SHA-256 hash", () => {
-    const headers = new Headers({
+  it("memprioritaskan header proxy terpercaya (x-vercel-forwarded-for / x-real-ip) dan melakukan salted SHA-256 hash", () => {
+    const vercelHeaders = new Headers({
+      "x-vercel-forwarded-for": "198.51.100.42",
       "x-forwarded-for": "203.0.113.10, 10.0.0.1",
       "x-real-ip": "198.51.100.2",
     });
+    expect(extractClientIp(vercelHeaders)).toBe("198.51.100.42");
 
-    const ip = extractClientIp(headers);
+    const realIpHeaders = new Headers({
+      "x-forwarded-for": "203.0.113.10, 10.0.0.1",
+      "x-real-ip": "198.51.100.2",
+    });
+    expect(extractClientIp(realIpHeaders)).toBe("198.51.100.2");
+
+    const fallbackHeaders = new Headers({
+      "x-forwarded-for": "203.0.113.10, 10.0.0.1",
+    });
+    const ip = extractClientIp(fallbackHeaders);
     expect(ip).toBe("203.0.113.10");
 
     const hashA = hashClientIp(ip, "salt-rahasia-1");
@@ -59,6 +72,62 @@ describe("security helpers", () => {
     expect(hashA).not.toContain(ip);
     expect(hashA).not.toBe(hashB);
     expect(hashClientIp(ip, "salt-rahasia-1")).toBe(hashA);
+  });
+
+  it("memverifikasi Bearer CRON_SECRET secara constant-time dan fail-closed", () => {
+    const secret = "cron-secret-minimal-16-karakter-aman";
+    expect(verifyBearerTokenTimingSafe(`Bearer ${secret}`, secret)).toBe(true);
+    expect(verifyBearerTokenTimingSafe(`bearer ${secret}`, secret)).toBe(true);
+    expect(verifyBearerTokenTimingSafe("Bearer salah-token", secret)).toBe(
+      false
+    );
+    expect(verifyBearerTokenTimingSafe(secret, secret)).toBe(false);
+    expect(verifyBearerTokenTimingSafe(`Bearer ${secret}`, "terlalu-pendek")).toBe(
+      false
+    );
+    expect(verifyBearerTokenTimingSafe(`Bearer ${secret}`, "")).toBe(false);
+    expect(verifyBearerTokenTimingSafe(null, secret)).toBe(false);
+  });
+
+  it("melindungi resolveSafeSiteUrl dari Host Header Injection", () => {
+    const prevSiteUrl = process.env.NEXT_PUBLIC_SITE_URL;
+    const prevVercelProd = process.env.VERCEL_PROJECT_PRODUCTION_URL;
+    const prevVercelUrl = process.env.VERCEL_URL;
+    try {
+      delete process.env.NEXT_PUBLIC_SITE_URL;
+      delete process.env.VERCEL_PROJECT_PRODUCTION_URL;
+      delete process.env.VERCEL_URL;
+
+      expect(
+        resolveSafeSiteUrl(
+          new Headers({
+            "x-forwarded-host": "evil.com/phish?x=1",
+            "x-forwarded-proto": "javascript",
+          })
+        )
+      ).toBe("http://localhost:3000");
+
+      expect(
+        resolveSafeSiteUrl(
+          new Headers({
+            host: "localhost:3000",
+          })
+        )
+      ).toBe("http://localhost:3000");
+
+      process.env.NEXT_PUBLIC_SITE_URL = "https://villapondokrumi.id/subpath";
+      expect(
+        resolveSafeSiteUrl(new Headers({ host: "attacker.example" }))
+      ).toBe("https://villapondokrumi.id");
+    } finally {
+      if (prevSiteUrl === undefined) delete process.env.NEXT_PUBLIC_SITE_URL;
+      else process.env.NEXT_PUBLIC_SITE_URL = prevSiteUrl;
+      if (prevVercelProd === undefined)
+        delete process.env.VERCEL_PROJECT_PRODUCTION_URL;
+      else process.env.VERCEL_PROJECT_PRODUCTION_URL = prevVercelProd;
+      if (prevVercelUrl === undefined) delete process.env.VERCEL_URL;
+      else process.env.VERCEL_URL = prevVercelUrl;
+    }
   });
 
   it("memvalidasi magic bytes JPEG, PNG, WEBP, dan PDF serta menolak file palsu/kebesaran", () => {

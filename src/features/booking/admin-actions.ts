@@ -86,12 +86,10 @@ export async function fetchAdminManualBookingContextAction(): Promise<
   try {
     const context = await getAdminManualBookingContext(guard.supabase);
     return actionOk(context);
-  } catch (err) {
+  } catch {
     return actionErr(
       "INTERNAL_ERROR",
-      err instanceof Error
-        ? err.message
-        : "Gagal memuat data referensi booking manual."
+      "Gagal memuat data referensi booking manual."
     );
   }
 }

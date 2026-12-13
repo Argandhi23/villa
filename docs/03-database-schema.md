@@ -552,3 +552,21 @@ Migrasi [20261212123000_multi_unit_rooms_sarangan_revision.sql](../supabase/migr
    - `public.create_admin_booking(..., p_room_id DEFAULT NULL, p_room_unit_id DEFAULT NULL)` & `public.reschedule_booking(..., p_new_room_id DEFAULT NULL, p_new_room_unit_id DEFAULT NULL)` (`SECURITY INVOKER` + `private.is_admin()`): mendukung pemilihan unit fisik spesifik oleh Admin atau alokasi otomatis bila `NULL`.
    - `public.create_blocked_date(p_start_date, p_end_date, p_reason, p_room_id DEFAULT NULL, p_room_unit_id DEFAULT NULL)` (`SECURITY INVOKER` + `private.is_admin()`): mendukung pemblokiran per unit fisik, per tipe kamar, atau seluruh villa.
    - `public.get_financial_report(p_start, p_end)` (`SECURITY INVOKER` + `private.is_admin()`): menghitung okupansi berdasarkan `COUNT(DISTINCT (b.room_unit_id, night_date)) / (period_days * active_units)` (17 unit aktif).
+
+---
+
+## 11. Pengerasan Keamanan, Retensi Log `pg_cron` & Anti-Pause Free Tier (`20261213102000`)
+
+Migrasi [20261213102000_security_hardening_and_cron_maintenance.sql](../supabase/migrations/20261213102000_security_hardening_and_cron_maintenance.sql) memperkeras hak akses database dan melindungi kuota Supabase Free Tier jangka panjang:
+
+1. **Prinsip Least-Privilege Tabel (`REVOKE TRUNCATE, REFERENCES, TRIGGER`):**
+   - Mencabut hak `TRUNCATE` (yang dapat melewati RLS di PostgreSQL), `REFERENCES`, dan `TRIGGER` dari role `anon` dan `authenticated` pada seluruh tabel `public` serta `ALTER DEFAULT PRIVILEGES`.
+2. **Batas Rentang Tanggal RPC Publik & Pemesanan Tamu:**
+   - `get_public_availability` & `get_all_rooms_public_availability` membatasi `v_from` pada `[CURRENT_DATE - 31, CURRENT_DATE + 730]` dan `v_to <= LEAST(v_from + 365, CURRENT_DATE + 1095)` untuk mencegah overflow tanggal ekstrem & scraping historis.
+   - `create_guest_booking` menolak `p_check_in > (v_today + 365)` secara otoritatif di level database (batas 12 bulan ke depan).
+3. **Pembersihan Indeks Duplikat & Retensi Log `pg_cron`:**
+   - Menghapus indeks duplikat `public.payments_status_idx` karena `payments_status_created_at_idx (status, created_at)` sudah mencakup pencarian berdasarkan `status`.
+   - Memperbarui jadwal `villa-maintenance` (`*/15 * * * *`) agar turut membersihkan `cron.job_run_details` yang lebih lama dari 7 hari sehingga database 500 MB Free Tier tidak pernah penuh oleh log riwayat cron.
+4. **Anti-Pause Eksternal 2 Lapis (Free Tier 7-Day Inactivity Protection):**
+   - Lapisan 1: Vercel Cron harian (`0 20 * * *` / 03:00 WIB) di `vercel.json` memanggil `GET /api/cron/keepalive` yang dilindungi `CRON_SECRET` (`crypto.timingSafeEqual`, fail-closed).
+   - Lapisan 2: GitHub Actions cadangan 3-harian (`.github/workflows/supabase-keepalive.yml`).

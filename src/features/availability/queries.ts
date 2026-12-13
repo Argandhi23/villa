@@ -2,7 +2,7 @@ import "server-only";
 
 import { unstable_noStore as noStore } from "next/cache";
 import { getTodayJakartaIso } from "@/lib/format";
-import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { createPublicSupabaseClient } from "@/lib/supabase/public";
 import { addDaysIso } from "@/features/availability/calendar-utils";
 import {
   getCachedBookingVillaSettings,
@@ -59,10 +59,10 @@ export async function getFreshPublicAvailability(
 ): Promise<PublicAvailabilityData> {
   noStore();
 
-  const [supabase, cachedSettings] = await Promise.all([
-    createServerSupabaseClient(),
-    timeZone?.trim() ? Promise.resolve(null) : getPublicVillaSettings(),
-  ]);
+  const supabase = createPublicSupabaseClient();
+  const cachedSettings = timeZone?.trim()
+    ? null
+    : await getPublicVillaSettings();
 
   const resolvedTimeZone =
     timeZone?.trim() || cachedSettings?.timezone?.trim() || "Asia/Jakarta";
@@ -154,7 +154,7 @@ function groupRoomAvailability(
 export async function getBookingPageInitialData(): Promise<BookingPageInitialData> {
   noStore();
 
-  const supabase = await createServerSupabaseClient();
+  const supabase = createPublicSupabaseClient();
   const todayJakarta = getTodayJakartaIso();
   const rangeFrom = todayJakarta;
   const rangeTo = addDaysIso(todayJakarta, AVAILABILITY_WINDOW_DAYS);

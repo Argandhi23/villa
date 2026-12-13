@@ -9,6 +9,7 @@ import { BookingFlowClient } from "@/features/booking/components/booking-flow-cl
 import { PublicSubpageHeader } from "@/features/villa/components/public-subpage-header";
 import { getStartingRoomPrice } from "@/features/villa/villa-utils";
 import { formatRupiah } from "@/lib/format";
+import { resolveSafeSiteUrl } from "@/lib/security";
 
 export const dynamic = "force-dynamic";
 
@@ -60,23 +61,7 @@ export default async function BookingPage({ searchParams }: BookingPageProps) {
     unavailableSet,
   });
 
-  const configuredSiteUrl = process.env.NEXT_PUBLIC_SITE_URL?.trim();
-  const forwardedHost =
-    requestHeaders.get("x-forwarded-host")?.split(",")[0]?.trim() ||
-    requestHeaders.get("host")?.trim();
-  const forwardedProto =
-    requestHeaders.get("x-forwarded-proto")?.split(",")[0]?.trim() ||
-    (forwardedHost &&
-    (forwardedHost.startsWith("localhost") ||
-      forwardedHost.startsWith("127.0.0.1"))
-      ? "http"
-      : "https");
-
-  const siteUrl =
-    configuredSiteUrl ||
-    (forwardedHost
-      ? `${forwardedProto}://${forwardedHost}`
-      : "http://localhost:3000");
+  const siteUrl = resolveSafeSiteUrl(requestHeaders);
 
   const startingPrice = getStartingRoomPrice(
     initialData.rooms,

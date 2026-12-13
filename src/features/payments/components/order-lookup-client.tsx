@@ -46,6 +46,7 @@ import {
   getIndonesianTimeZoneAbbr,
 } from "@/lib/format";
 import { formatWhatsappDisplay } from "@/lib/phone";
+import { sanitizeExternalUrl } from "@/features/villa/villa-utils";
 import {
   buildGuestNewBookingWhatsAppUrl,
   buildGuestProofUploadedWhatsAppUrl,
@@ -855,9 +856,9 @@ export function OrderLookupClient({
                     Lokasi {order.villa.name}
                   </span>
                   <span>{order.villa.address}</span>
-                  {order.villa.maps_url ? (
+                  {sanitizeExternalUrl(order.villa.maps_url) ? (
                     <a
-                      href={order.villa.maps_url}
+                      href={sanitizeExternalUrl(order.villa.maps_url) ?? undefined}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="font-medium text-primary underline underline-offset-4 hover:text-primary-hover"
