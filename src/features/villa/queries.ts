@@ -77,7 +77,7 @@ const fetchCachedVillaSettingsFull = unstable_cache(
       cancellation_policy: data.cancellation_policy,
     };
   },
-  ["public-villa-settings-full-v3"],
+  ["public-villa-settings-full-v4"],
   {
     revalidate: PUBLIC_VILLA_REVALIDATE_SECONDS,
     tags: [VILLA_CACHE_TAGS.settings],
@@ -108,7 +108,7 @@ const fetchCachedVillaFacilities = unstable_cache(
       sort_order: Number(row.sort_order),
     }));
   },
-  ["public-villa-facilities-v2"],
+  ["public-villa-facilities-v3"],
   {
     revalidate: PUBLIC_VILLA_REVALIDATE_SECONDS,
     tags: [VILLA_CACHE_TAGS.facilities],
@@ -180,7 +180,7 @@ const fetchCachedVillaRooms = unstable_cache(
       };
     });
   },
-  ["public-villa-rooms-v2"],
+  ["public-villa-rooms-v3"],
   {
     revalidate: PUBLIC_VILLA_REVALIDATE_SECONDS,
     tags: [VILLA_CACHE_TAGS.rooms],
