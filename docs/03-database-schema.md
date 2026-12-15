@@ -570,3 +570,10 @@ Migrasi [20261213102000_security_hardening_and_cron_maintenance.sql](../supabase
 4. **Anti-Pause Eksternal 2 Lapis (Free Tier 7-Day Inactivity Protection):**
    - Lapisan 1: Vercel Cron harian (`0 20 * * *` / 03:00 WIB) di `vercel.json` memanggil `GET /api/cron/keepalive` yang dilindungi `CRON_SECRET` (`crypto.timingSafeEqual`, fail-closed).
    - Lapisan 2: GitHub Actions cadangan 3-harian (`.github/workflows/supabase-keepalive.yml`).
+
+---
+
+## 12. Pembaruan Moto & Penamaan Bersih Tipe Kamar Publik (`20261215110000` – `20261215111500`)
+
+- Migrasi [20261215110000_update_villa_motto_tagline.sql](../supabase/migrations/20261215110000_update_villa_motto_tagline.sql): memperbarui `villa_settings.tagline` menjadi `'Keindahan Alam, Kenyamanan Menginap.'`.
+- Migrasi [20261215111500_clean_room_names_remove_numbers.sql](../supabase/migrations/20261215111500_clean_room_names_remove_numbers.sql): membersihkan nomor kamar dari penamaan dan deskripsi publik pada `public.rooms` (`Kamar Standard`, `Kamar Superior`, `Kamar Deluxe`, `Kamar Executive`, `Kamar Suite View`, `Kamar Premier View`), `villa_settings.full_description`, serta `villa_facilities` (`Free Drink & Snack`) sambil mempertahankan seluruh tarif per malam (Rp 200.000–Rp 350.000) dan 17 unit fisik `public.room_units` tetap utuh.

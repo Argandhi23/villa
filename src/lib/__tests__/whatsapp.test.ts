@@ -70,7 +70,7 @@ describe("Template Click-to-WhatsApp Customer -> Admin", () => {
       adminWhatsapp: "+62 817-6652-835",
       bookingCode: "VPR-2612-0043",
       guestName: "Rina Wulandari",
-      roomName: "Kamar Deluxe (No. 5, 6, 7, 8)",
+      roomName: "Kamar Deluxe",
       roomUnitLabel: "Kamar 5",
       checkIn: "2026-12-18",
       checkOut: "2026-12-20",
@@ -83,7 +83,7 @@ describe("Template Click-to-WhatsApp Customer -> Admin", () => {
 
     expect(url.startsWith("https://wa.me/628176652835?text=")).toBe(true);
     const text = decodeWhatsAppText(url);
-    expect(text).toContain("Tipe Kamar: Kamar Deluxe (No. 5, 6, 7, 8) — Kamar 5");
+    expect(text).toContain("Tipe Kamar: Kamar Deluxe — Kamar 5");
   });
 
   it("membangun URL pemberitahuan unggah bukti pembayaran", () => {
