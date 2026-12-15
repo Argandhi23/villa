@@ -39,7 +39,7 @@ export function RoomsShowcaseSection({
       <div className="mx-auto flex w-full max-w-6xl flex-col gap-9 px-5 sm:px-8">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div className="flex max-w-2xl flex-col gap-2">
-            <span className="text-xs font-semibold tracking-[0.08em] text-primary uppercase">
+            <span className="text-xs font-semibold tracking-[0.08em] text-accent-forest uppercase">
               Daftar Tipe Kamar &amp; Tarif Resmi
             </span>
             <h2 className="type-section text-foreground">
@@ -102,7 +102,7 @@ export function RoomsShowcaseSection({
                   )}
 
                   {room.unit_count > 0 ? (
-                    <span className="absolute top-3 left-3 inline-flex items-center rounded-full border border-border/70 bg-card/95 px-2.5 py-0.5 text-[0.6875rem] font-semibold text-foreground tabular-nums">
+                    <span className="absolute top-3 left-3 inline-flex items-center rounded-full border border-accent-forest-border bg-accent-forest-soft/95 px-2.5 py-0.5 text-[0.6875rem] font-semibold text-accent-forest tabular-nums">
                       {room.unit_count} unit kamar
                     </span>
                   ) : null}
@@ -131,7 +131,7 @@ export function RoomsShowcaseSection({
                           <BedDoubleIcon
                             aria-hidden="true"
                             strokeWidth={1.5}
-                            className="size-3.5 text-primary"
+                            className="size-3.5 text-accent-forest"
                           />
                           {room.bed_type}
                         </span>
@@ -139,7 +139,7 @@ export function RoomsShowcaseSection({
                           <UsersIcon
                             aria-hidden="true"
                             strokeWidth={1.5}
-                            className="size-3.5 text-primary"
+                            className="size-3.5 text-accent-forest"
                           />
                           Maks. {room.max_guests} tamu
                         </span>
@@ -183,7 +183,7 @@ export function RoomsShowcaseSection({
                             <CheckIcon
                               aria-hidden="true"
                               strokeWidth={1.75}
-                              className="mt-0.5 size-3.5 shrink-0 text-primary"
+                              className="mt-0.5 size-3.5 shrink-0 text-accent-forest"
                             />
                             <span className="min-w-0">{item}</span>
                           </li>

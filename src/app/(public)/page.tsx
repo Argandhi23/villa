@@ -172,11 +172,11 @@ export default async function HomePage() {
                   {roomCount} Tipe &bull; {totalUnitCount} Unit Kamar
                 </span>
                 {shortLocation ? (
-                  <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card/95 px-3 py-1 text-xs font-medium text-muted-foreground">
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-accent-forest-border bg-accent-forest-soft/95 px-3 py-1 text-xs font-medium text-accent-forest">
                     <MapPinIcon
                       aria-hidden="true"
                       strokeWidth={1.5}
-                      className="size-3.5 text-primary"
+                      className="size-3.5 text-accent-forest"
                     />
                     {shortLocation}
                   </span>
@@ -185,7 +185,7 @@ export default async function HomePage() {
 
               <div className="flex flex-col gap-4 py-2">
                 <p className="type-editorial-accent text-balance text-foreground">
-                  Istirahat Tenang di Pinggir Telaga
+                  A Moment by the Lake
                 </p>
                 <p className="max-w-md font-serif text-lg leading-relaxed text-foreground/85 italic sm:text-xl">
                   &ldquo;{settings.tagline}&rdquo;
@@ -297,7 +297,7 @@ export default async function HomePage() {
                   <BedDoubleIcon
                     aria-hidden="true"
                     strokeWidth={1.5}
-                    className="size-4 text-primary"
+                    className="size-4 text-accent-forest"
                   />
                   <span>
                     {roomCount} Tipe ({totalUnitCount} Unit)
@@ -307,7 +307,7 @@ export default async function HomePage() {
                   <BathIcon
                     aria-hidden="true"
                     strokeWidth={1.5}
-                    className="size-4 text-primary"
+                    className="size-4 text-accent-forest"
                   />
                   <span>Kamar Mandi Dalam &amp; Air Hangat</span>
                 </li>
@@ -315,7 +315,7 @@ export default async function HomePage() {
                   <UsersIcon
                     aria-hidden="true"
                     strokeWidth={1.5}
-                    className="size-4 text-primary"
+                    className="size-4 text-accent-forest"
                   />
                   <span>
                     {formatRupiah(startingPrice)} – {formatRupiah(highestPrice)}
@@ -495,11 +495,11 @@ export default async function HomePage() {
               {featuredFacilities.map((facility) => (
                 <li
                   key={facility.id}
-                  className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-6 transition-colors duration-150 hover:border-primary/35"
+                  className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-6 transition-colors duration-150 hover:border-accent-forest/45"
                 >
                   <FacilityIcon
                     name={facility.icon_name}
-                    className="size-6 shrink-0 text-primary"
+                    className="size-6 shrink-0 text-accent-forest"
                   />
                   <div className="flex flex-col gap-1.5">
                     <h3 className="text-base font-semibold tracking-tight text-foreground">
@@ -610,7 +610,7 @@ export default async function HomePage() {
 
             <article className="flex flex-col justify-between gap-4 rounded-2xl border border-border bg-card p-6">
               <div className="flex flex-col gap-2">
-                <span className="text-xs font-semibold tracking-[0.06em] text-primary uppercase">
+                <span className="text-xs font-semibold tracking-[0.06em] text-accent-forest uppercase">
                   Waktu &amp; Pembayaran DP
                 </span>
                 <dl className="mt-1 flex flex-col gap-2 text-sm">
@@ -655,7 +655,7 @@ export default async function HomePage() {
                   <ShieldCheckIcon
                     aria-hidden="true"
                     strokeWidth={1.5}
-                    className="size-5 text-primary"
+                    className="size-5 text-accent-forest"
                   />
                   <h3 className="text-lg font-semibold tracking-tight text-foreground">
                     Tentang {settings.name}
@@ -705,7 +705,7 @@ export default async function HomePage() {
                   <ol className="flex flex-col gap-3 text-sm leading-relaxed text-muted-foreground">
                     {bookingPolicyPreview.map((item, index) => (
                       <li key={index} className="flex items-start gap-2.5">
-                        <span className="mt-0.5 inline-flex size-5 shrink-0 items-center justify-center rounded-full border border-border bg-card text-xs font-semibold text-primary tabular-nums">
+                        <span className="mt-0.5 inline-flex size-5 shrink-0 items-center justify-center rounded-full border border-accent-forest-border bg-accent-forest-soft text-xs font-semibold text-accent-forest tabular-nums">
                           {index + 1}
                         </span>
                         <span>{item}</span>
@@ -775,7 +775,7 @@ export default async function HomePage() {
                   <MapPinIcon
                     aria-hidden="true"
                     strokeWidth={1.5}
-                    className="mt-0.5 size-4 shrink-0 text-primary"
+                    className="mt-0.5 size-4 shrink-0 text-accent-forest"
                   />
                   <div className="flex flex-col gap-1">
                     <span className="font-medium text-foreground">
@@ -824,7 +824,7 @@ export default async function HomePage() {
                   <PhoneIcon
                     aria-hidden="true"
                     strokeWidth={1.5}
-                    className="mt-0.5 size-4 shrink-0 text-primary"
+                    className="mt-0.5 size-4 shrink-0 text-accent-forest"
                   />
                   <div className="flex flex-col gap-0.5">
                     <span className="font-medium text-foreground">
@@ -887,7 +887,7 @@ export default async function HomePage() {
                     >
                       <MessageCircleIcon
                         strokeWidth={1.5}
-                        className="size-3.5 text-primary"
+                        className="size-3.5 text-accent-forest"
                       />
                       <span>
                         {formatWhatsappDisplay(settings.whatsapp_number)}
@@ -904,7 +904,7 @@ export default async function HomePage() {
                     >
                       <MapPinIcon
                         strokeWidth={1.5}
-                        className="size-3.5 text-primary"
+                        className="size-3.5 text-accent-forest"
                       />
                       <span>Google Maps</span>
                     </a>

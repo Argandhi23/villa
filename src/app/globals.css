@@ -8,7 +8,7 @@
   --font-serif: var(--font-cormorant-garamond), Georgia, "Times New Roman", serif;
   --font-heading: var(--font-plus-jakarta-sans), ui-sans-serif, system-ui, sans-serif;
 
-  /* Palet Inti: Warm Tropical Minimalist (Linen & Earth) */
+  /* Palet Inti: Warm Lakeside Wood & Nature (Mahogany Kayu & Hijau Asri) */
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -24,6 +24,10 @@
   --color-muted-foreground: var(--muted-foreground);
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
+  --color-accent-forest: var(--accent-forest);
+  --color-accent-forest-soft: var(--accent-forest-soft);
+  --color-accent-forest-border: var(--accent-forest-border);
+  --color-accent-forest-foreground: var(--accent-forest-foreground);
   --color-accent-terracotta: var(--accent-terracotta);
   --color-accent-terracotta-foreground: var(--accent-terracotta-foreground);
   --color-destructive: var(--destructive);
@@ -82,74 +86,78 @@
 
 @theme {
   /* Elevasi Datar Berbasis Hairline + shadow halus khusus floating dock/popover */
-  --shadow-xs: 0 1px 2px rgb(31 29 26 / 0.04);
-  --shadow-sm: 0 4px 16px rgb(31 29 26 / 0.06);
+  --shadow-xs: 0 1px 2px rgb(35 26 21 / 0.05);
+  --shadow-sm: 0 4px 16px rgb(35 26 21 / 0.07);
 }
 
 :root {
   --radius: 0.5rem;
 
-  /* Palet Linen & Earth (docs/04-design-system.md) */
-  --background: #faf8f4;
-  --foreground: #1f1d1a;
+  /* Palet Mahogany Kayu & Hijau Asri (docs/04-design-system.md) */
+  --background: #faf7f2;
+  --foreground: #231a15;
   --card: #ffffff;
-  --card-foreground: #1f1d1a;
+  --card-foreground: #231a15;
   --popover: #ffffff;
-  --popover-foreground: #1f1d1a;
-  --primary: #3a4d39;
-  --primary-hover: #2c3b2b;
-  --primary-foreground: #faf8f4;
-  --secondary: #f2ede4;
-  --secondary-foreground: #1f1d1a;
-  --muted: #f2ede4;
-  --muted-foreground: #635d54;
-  --accent: #f2ede4;
-  --accent-foreground: #1f1d1a;
-  --accent-terracotta: #a05a3c;
-  --accent-terracotta-foreground: #faf8f4;
-  --destructive: #843225;
-  --destructive-foreground: #faf8f4;
-  --border: #e5ddd0;
-  --input: #e5ddd0;
-  --ring: #3a4d39;
+  --popover-foreground: #231a15;
+  --primary: #5e2c1e;
+  --primary-hover: #482015;
+  --primary-foreground: #faf7f2;
+  --secondary: #f2eae0;
+  --secondary-foreground: #231a15;
+  --muted: #f2eae0;
+  --muted-foreground: #64564b;
+  --accent: #f2eae0;
+  --accent-foreground: #231a15;
+  --accent-forest: #2e5339;
+  --accent-forest-soft: #ebf3ec;
+  --accent-forest-border: #c5d9c8;
+  --accent-forest-foreground: #faf7f2;
+  --accent-terracotta: #9e4e2e;
+  --accent-terracotta-foreground: #faf7f2;
+  --destructive: #9b2c24;
+  --destructive-foreground: #faf7f2;
+  --border: #e3d6c7;
+  --input: #e3d6c7;
+  --ring: #5e2c1e;
 
-  /* Warna Semantik Status (Muted Earthy) */
-  --status-confirmed: #eaf1ea;
-  --status-confirmed-foreground: #2b462c;
-  --status-confirmed-border: #c8dbc9;
+  /* Warna Semantik Status (Muted Earthy — Hijau Asri & Nada Kayu) */
+  --status-confirmed: #eaf3ec;
+  --status-confirmed-foreground: #24472d;
+  --status-confirmed-border: #c3dbc8;
 
-  --status-pending: #f8f1e1;
-  --status-pending-foreground: #7a5317;
-  --status-pending-border: #e9d6ae;
+  --status-pending: #f8f0df;
+  --status-pending-foreground: #7a4e15;
+  --status-pending-border: #e8d3a8;
 
   --status-info: #eaeff3;
   --status-info-foreground: #2c4a5e;
   --status-info-border: #c9d8e2;
 
-  --status-danger: #f8eae7;
-  --status-danger-foreground: #843225;
-  --status-danger-border: #e7c5be;
+  --status-danger: #f9eae7;
+  --status-danger-foreground: #8f2a22;
+  --status-danger-border: #e8c3bc;
 
-  --status-neutral: #efece6;
-  --status-neutral-foreground: #575148;
-  --status-neutral-border: #ddd7cc;
+  --status-neutral: #efe9e1;
+  --status-neutral-foreground: #594e45;
+  --status-neutral-border: #ddd3c6;
 
-  /* Sidebar Admin */
-  --sidebar: #f2ede4;
-  --sidebar-foreground: #1f1d1a;
-  --sidebar-primary: #3a4d39;
-  --sidebar-primary-foreground: #faf8f4;
-  --sidebar-accent: #e8e1d5;
-  --sidebar-accent-foreground: #1f1d1a;
-  --sidebar-border: #e5ddd0;
-  --sidebar-ring: #3a4d39;
+  /* Sidebar Admin (Warm Cedar Sand + Mahogany) */
+  --sidebar: #f2eae0;
+  --sidebar-foreground: #231a15;
+  --sidebar-primary: #5e2c1e;
+  --sidebar-primary-foreground: #faf7f2;
+  --sidebar-accent: #e7dacb;
+  --sidebar-accent-foreground: #231a15;
+  --sidebar-border: #e3d6c7;
+  --sidebar-ring: #5e2c1e;
 
-  /* Chart Earthy */
-  --chart-1: #3a4d39;
-  --chart-2: #a05a3c;
-  --chart-3: #6b7f6a;
-  --chart-4: #b8936a;
-  --chart-5: #635d54;
+  /* Chart Mahogany & Forest */
+  --chart-1: #5e2c1e;
+  --chart-2: #2e5339;
+  --chart-3: #9e4e2e;
+  --chart-4: #5b7a62;
+  --chart-5: #64564b;
 }
 
 @utility type-hero {

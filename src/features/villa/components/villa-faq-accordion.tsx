@@ -40,7 +40,7 @@ export function VillaFaqAccordion({
           <HelpCircleIcon
             aria-hidden="true"
             strokeWidth={1.75}
-            className="size-7 text-primary"
+            className="size-7 text-accent-forest"
           />
           <h2 className="type-section text-foreground">Pertanyaan Umum</h2>
         </div>
@@ -48,7 +48,7 @@ export function VillaFaqAccordion({
           Temukan jawaban cepat seputar reservasi, fasilitas, tarif, dan
           ketentuan menginap.
         </p>
-        <span className="rounded-full border border-border bg-secondary px-3.5 py-1 text-xs font-medium text-muted-foreground tabular-nums">
+        <span className="rounded-full border border-accent-forest-border bg-accent-forest-soft px-3.5 py-1 text-xs font-medium text-accent-forest tabular-nums">
           {items.length} pertanyaan populer
         </span>
       </div>

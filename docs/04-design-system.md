@@ -1,7 +1,7 @@
 # 04 — Design System & Anti-AI-Slop Spec: Villa
 
-**Arah Visual:** *Warm Tropical Minimalist (Linen & Earth)* dengan pola tata letak terinspirasi Vilarian untuk sisi Customer + *Quiet Operational Clarity* untuk sisi Admin.  
-**Identitas Brand & Logo:** Nama netral **Villa** dengan monogram arsitektural minimalis huruf **V** berpadu garis atap tropis bersih (`VillaLogoMark` / `VillaBrandLockup` + `src/app/icon.svg`, monokrom berbasis token, tanpa gradien).  
+**Arah Visual:** *Warm Lakeside Wood & Nature (Mahogany Kayu & Hijau Asri)* dengan pola tata letak editorial bersih untuk sisi Customer + *Quiet Operational Clarity* untuk sisi Admin.  
+**Identitas Brand & Logo:** **Villa Pondok Rumi** dengan emblem arsitektural **rumah villa/pondok ber-atap pelana modern + pintu lengkung + riak tenang Telaga Sarangan** (`VillaLogoMark` / `VillaBrandLockup` + `src/app/icon.svg`, berbasis token Mahogany & Hijau Asri tanpa gradien).  
 **Prinsip Inti:** Sederhana, minimalis, hangat, mudah dipakai tamu segala usia (termasuk di HP), dan **sama sekali tidak terlihat seperti template generik AI**.
 
 ---
@@ -14,32 +14,35 @@
 
 ---
 
-## 2. Sistem Token Warna (Linen & Earth)
+## 2. Sistem Token Warna (Mahogany Kayu & Hijau Asri)
 
 ### Palet Inti & Pemetaan CSS Variables (Tailwind v4 + shadcn/ui)
 
 | Peran | Nama Token | Hex | OKLCH (Referensi) | Penggunaan |
 | :--- | :--- | :--- | :--- | :--- |
-| Canvas Utama | `--background` | `#FAF8F4` | `oklch(0.980 0.006 85)` | Latar halaman Customer & area kerja Admin |
-| Permukaan Sekunder | `--secondary` / `--muted` | `#F2EDE4` | `oklch(0.946 0.012 82)` | Seksi selang-seling, sidebar Admin, skeleton loading |
+| Canvas Utama | `--background` | `#FAF7F2` | `oklch(0.976 0.008 75)` | Latar halaman Customer & area kerja Admin (linen kayu hangat) |
+| Permukaan Sekunder | `--secondary` / `--muted` | `#F2EAE0` | `oklch(0.938 0.015 72)` | Seksi selang-seling, sidebar Admin, skeleton loading |
 | Kartu / Elevated | `--card` | `#FFFFFF` | `oklch(1 0 0)` | Kartu form booking, tabel Admin, modal |
-| Garis Hairline | `--border` / `--input` | `#E5DDD0` | `oklch(0.896 0.014 78)` | Pembatas `1px` halus pengganti shadow berat |
-| Teks Utama | `--foreground` | `#1F1D1A` | `oklch(0.228 0.007 75)` | Judul, isi utama, angka KPI (kontras tinggi AAA) |
-| Teks Sekunder | `--muted-foreground` | `#635D54` | `oklch(0.478 0.014 75)` | Deskripsi, metadata, label kolom tabel |
-| Aksen Primer | `--primary` | `#3A4D39` | `oklch(0.398 0.044 142)` | Tombol CTA utama (*Booking Sekarang*, *Simpan*), state aktif |
-| Aksen Primer Hover | `--primary-hover` | `#2C3B2B` | `oklch(0.328 0.040 142)` | Hover tombol primer |
-| Teks di Atas Primer | `--primary-foreground` | `#FAF8F4` | `oklch(0.980 0.006 85)` | Teks tombol primer |
-| Aksen Hangat | `--accent-terracotta` | `#A05A3C` | `oklch(0.515 0.095 45)` | Penekanan sangat hemat: indikator *Peak Season*, batas waktu mendesak |
+| Garis Hairline | `--border` / `--input` | `#E3D6C7` | `oklch(0.878 0.019 68)` | Pembatas `1px` halus bernuansa kayu pengganti shadow berat |
+| Teks Utama | `--foreground` | `#231A15` | `oklch(0.228 0.018 48)` | Judul, isi utama, angka KPI (kontras tinggi AAA) |
+| Teks Sekunder | `--muted-foreground` | `#64564B` | `oklch(0.462 0.020 55)` | Deskripsi, metadata, label kolom tabel |
+| Aksen Primer (Mahogany) | `--primary` | `#5E2C1E` | `oklch(0.365 0.072 36)` | Tombol CTA utama (*Booking Sekarang*, *Simpan*), logo rumah, state aktif |
+| Aksen Primer Hover | `--primary-hover` | `#482015` | `oklch(0.295 0.062 36)` | Hover tombol primer |
+| Teks di Atas Primer | `--primary-foreground` | `#FAF7F2` | `oklch(0.976 0.008 75)` | Teks tombol primer |
+| Aksen Alam (Hijau Asri) | `--accent-forest` | `#2E5339` | `oklch(0.402 0.064 150)` | Ikon fasilitas, badge lokasi Sarangan, checklist kamar, riak logo, motif garis |
+| Permukaan Hijau Lembut | `--accent-forest-soft` | `#EBF3EC` | `oklch(0.952 0.016 148)` | Latar pill lokasi, badge jumlah unit, nomor kebijakan |
+| Border Hijau Lembut | `--accent-forest-border` | `#C5D9C8` | `oklch(0.862 0.030 148)` | Hairline pill/badge bernuansa hijau asri |
+| Aksen Hangat (Teak) | `--accent-terracotta` | `#9E4E2E` | `oklch(0.495 0.102 42)` | Penekanan hemat: indikator *Peak Season*, tarif khusus, batas waktu mendesak |
 
-### Warna Semantik Status (Muted Earthy — Bukan Neon)
+### Warna Semantik Status (Muted Earthy — Hijau Asri & Nada Kayu)
 
 | Status Booking / Bayar | Background Badge | Teks Badge | Border |
 | :--- | :--- | :--- | :--- |
-| `confirmed` / `verified` / `Lunas` | `#EAF1EA` | `#2B462C` | `#C8DBC9` |
-| `awaiting_payment` / `pending_verification` | `#F8F1E1` | `#7A5317` | `#E9D6AE` |
+| `confirmed` / `verified` / `Lunas` | `#EAF3EC` | `#24472D` | `#C3DBC8` |
+| `awaiting_payment` / `pending_verification` | `#F8F0DF` | `#7A4E15` | `#E8D3A8` |
 | `awaiting_confirmation` / `DP Masuk` | `#EAEFF3` | `#2C4A5E` | `#C9D8E2` |
-| `cancelled` / `rejected` / `destructive` | `#F8EAE7` | `#843225` | `#E7C5BE` |
-| `completed` / `expired` | `#EFECE6` | `#575148` | `#DDD7CC` |
+| `cancelled` / `rejected` / `destructive` | `#F9EAE7` | `#8F2A22` | `#E8C3BC` |
+| `completed` / `expired` | `#EFE9E1` | `#594E45` | `#DDD3C6` |
 
 ---
 
@@ -52,7 +55,7 @@ Gunakan `next/font/google` dengan dua keluarga huruf yang ringan dan legibel (Hi
 
 | Level | Gaya | Contoh Penggunaan |
 | :--- | :--- | :--- |
-| Editorial Accent (Customer Hero) | Serif, `clamp(2.125rem, 4.2vw, 3.375rem)`, `leading-[1.04]` | *"Tenang di Tengah Hijau"* |
+| Editorial Accent (Customer Hero) | Serif, `clamp(2.125rem, 4.2vw, 3.375rem)`, `leading-[1.04]` | *"A Moment by the Lake"* + moto *"Keindahan Alam, Kenyamanan Menginap."* |
 | Hero / Subpage Title (Customer) | Sans Bold, `clamp(2rem, 4vw, 3.25rem)`, `leading-[1.08]` | *"Galeri Foto & Informasi"* |
 | Section Title (Customer) | Sans Bold, `clamp(1.5rem, 2.5vw, 2.125rem)`, `leading-[1.15]` | *"Eksplorasi Ruangan & Galeri"* |
 | Page Title (Admin) | Sans `1.5rem` (`24px`), `font-semibold`, `tracking-tight` | *"Manajemen Pemesanan"* |

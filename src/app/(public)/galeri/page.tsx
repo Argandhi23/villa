@@ -153,7 +153,7 @@ export default async function GaleriPage() {
                 >
                   <FacilityIcon
                     name={facility.icon_name}
-                    className="size-6 shrink-0 text-primary"
+                    className="size-6 shrink-0 text-accent-forest"
                   />
                   <div className="flex flex-col gap-1.5">
                     <h3 className="text-base font-semibold tracking-tight text-foreground">
@@ -250,11 +250,11 @@ export default async function GaleriPage() {
                 </p>
               </div>
 
-              <div className="flex items-start gap-3 rounded-xl border border-border bg-secondary/45 p-4 text-sm leading-relaxed text-foreground">
+              <div className="flex items-start gap-3 rounded-xl border border-accent-forest-border bg-accent-forest-soft/65 p-4 text-sm leading-relaxed text-foreground">
                 <MapPinIcon
                   aria-hidden={true}
                   strokeWidth={1.5}
-                  className="mt-0.5 size-4 shrink-0 text-primary"
+                  className="mt-0.5 size-4 shrink-0 text-accent-forest"
                 />
                 <p>{settings.address}</p>
               </div>
@@ -376,7 +376,7 @@ export default async function GaleriPage() {
                 <ol className="flex flex-col gap-3 text-sm leading-relaxed text-muted-foreground">
                   {bookingPolicyItems.map((item, index) => (
                     <li key={index} className="flex items-start gap-2.5">
-                      <span className="mt-0.5 inline-flex size-5 shrink-0 items-center justify-center rounded-full border border-border bg-secondary text-xs font-semibold text-primary tabular-nums">
+                      <span className="mt-0.5 inline-flex size-5 shrink-0 items-center justify-center rounded-full border border-accent-forest-border bg-accent-forest-soft text-xs font-semibold text-accent-forest tabular-nums">
                         {index + 1}
                       </span>
                       <span>{item}</span>
@@ -398,7 +398,7 @@ export default async function GaleriPage() {
                 <ol className="flex flex-col gap-3 text-sm leading-relaxed text-muted-foreground">
                   {cancellationPolicyItems.map((item, index) => (
                     <li key={index} className="flex items-start gap-2.5">
-                      <span className="mt-0.5 inline-flex size-5 shrink-0 items-center justify-center rounded-full border border-border bg-secondary text-xs font-semibold text-primary tabular-nums">
+                      <span className="mt-0.5 inline-flex size-5 shrink-0 items-center justify-center rounded-full border border-accent-forest-border bg-accent-forest-soft text-xs font-semibold text-accent-forest tabular-nums">
                         {index + 1}
                       </span>
                       <span>{item}</span>

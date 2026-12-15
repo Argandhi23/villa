@@ -179,7 +179,7 @@ export function FloatingConciergeDock({
           <VillaLogoMark variant="plain" className="size-6" />
           <span
             aria-hidden="true"
-            className="absolute top-0 right-0 size-3.5 rounded-full border-2 border-card bg-status-confirmed-foreground"
+            className="absolute top-0 right-0 size-3.5 rounded-full border-2 border-card bg-accent-forest"
           />
         </a>
       ) : null}

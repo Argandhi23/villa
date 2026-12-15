@@ -362,14 +362,14 @@ describe("gallery image validation & metadata helpers (Tab 4)", () => {
     const valid = adminRoomCreateSchema.safeParse({
       name: "Kamar Premier View",
       slug: "kamar-premier-view",
-      shortDescription: "Kamar terbaik dengan balkon langsung menghadap perairan.",
+      shortDescription: "Kamar terbaik dengan balkon langsung menghadap Telaga Sarangan.",
       description:
-        "Kamar Premier View dilengkapi kasur quilted putih, TV layar lebar, dan balkon panorama danau.",
+        "Kamar Premier View dilengkapi kasur quilted putih, TV layar lebar, dan balkon panorama Telaga Sarangan.",
       weekdayPrice: 350000,
       weekendPrice: 350000,
       maxGuests: 2,
       bedType: "Queen Bed Quilted",
-      highlights: ["Balkon View Air", "Meja Rias LED"],
+      highlights: ["Balkon View Telaga", "Meja Rias LED"],
       sortOrder: 6,
       isActive: true,
     });

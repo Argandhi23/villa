@@ -63,7 +63,7 @@ export function PublicFooter({ settings }: PublicFooterProps) {
                 <ClockIcon
                   aria-hidden={true}
                   strokeWidth={1.5}
-                  className="size-3.5 shrink-0 text-primary"
+                  className="size-3.5 shrink-0 text-accent-forest"
                 />
                 <span>
                   Check-in {settings.check_in_time} {tzAbbr} &bull; Check-out{" "}
@@ -128,7 +128,7 @@ export function PublicFooter({ settings }: PublicFooterProps) {
                     <MapPinIcon
                       aria-hidden={true}
                       strokeWidth={1.5}
-                      className="mt-0.5 size-4 shrink-0 text-primary"
+                      className="mt-0.5 size-4 shrink-0 text-accent-forest"
                     />
                     <span>{settings.address}</span>
                   </span>
@@ -161,7 +161,7 @@ export function PublicFooter({ settings }: PublicFooterProps) {
                     <MessageCircleIcon
                       aria-hidden={true}
                       strokeWidth={1.5}
-                      className="size-4 shrink-0 text-primary"
+                      className="size-4 shrink-0 text-accent-forest"
                     />
                     <span>{formatWhatsappDisplay(settings.whatsapp_number)}</span>
                   </a>
